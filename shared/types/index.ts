@@ -411,3 +411,33 @@ export interface SiteInfo {
   /** Bot protection widget for sign-up and visitor forms; null when off. */
   captcha: { provider: CaptchaProvider; siteKey: string } | null
 }
+
+export type AutomationTrigger = (typeof AUTOMATION_TRIGGERS)[number]
+export type AutomationOperator = (typeof AUTOMATION_OPERATORS)[number]
+export interface AutomationCondition {
+  /** A field of the event's data: `status`, `title`, `internal`… */
+  field: string
+  op: AutomationOperator
+  value?: string
+}
+export type AutomationAction =
+  | { type: 'ticket.set_status'; status: TicketStatus }
+  | { type: 'ticket.assign'; userId: string | null }
+  | { type: 'ticket.comment'; body: string; internal: boolean }
+  | { type: 'task.assign'; userId: string | null }
+  | { type: 'task.set_priority'; priority: TaskPriority }
+  | { type: 'task.comment'; body: string }
+  | { type: 'notify'; userId: string; message: string }
+export interface AutomationDTO {
+  id: string
+  name: string
+  enabled: boolean
+  trigger: AutomationTrigger
+  conditions: AutomationCondition[]
+  actions: AutomationAction[]
+  runCount: number
+  lastRunAt: string | number | Date | null
+  lastError: string | null
+  lastErrorAt: string | number | Date | null
+  createdAt: string | number | Date
+}

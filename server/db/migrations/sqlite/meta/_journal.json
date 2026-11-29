@@ -106,6 +106,13 @@
       "when": 1795958518097,
       "tag": "0014_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1795960178021,
+      "tag": "0015_automations",
+      "breakpoints": true
     }
   ]
 }

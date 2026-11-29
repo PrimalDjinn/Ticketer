@@ -4,7 +4,7 @@ definePageMeta({ middleware: ['auth', 'admin'] })
 
 type Mail = { transport: 'cloudflare' | 'smtp' | 'none'; from: { value: string } }
 const { site } = useSite()
-const [{ data: mail }, { data: providers }, { data: settings }, { data: reminders }, { data: captcha }, { data: github }, { data: api }, { data: hooks }, { data: apps }] = await Promise.all([
+const [{ data: mail }, { data: providers }, { data: settings }, { data: reminders }, { data: captcha }, { data: github }, { data: api }, { data: hooks }, { data: apps }, { data: autos }] = await Promise.all([
   useFetch<Mail>('/api/settings/mail'),
   useFetch<{ password: boolean; oidc: { name: string } | null }>('/api/auth/providers'),
   useFetch<{ signup: SignupMode }>('/api/settings'),
@@ -14,6 +14,7 @@ const [{ data: mail }, { data: providers }, { data: settings }, { data: reminder
   useFetch<{ enabled: boolean; tokens: unknown[] }>('/api/settings/api'),
   useFetch<{ webhooks: { enabled: boolean; failingSince: string | null; disabledReason: string | null }[] }>('/api/settings/webhooks'),
   useFetch<{ apps: { enabled: boolean; pendingScopes: string[] | null }[] }>('/api/settings/apps'),
+  useFetch<{ automations: { enabled: boolean; lastError: string | null }[] }>('/api/settings/automations'),
 ])
 
 const signupLabel: Record<SignupMode, string> = {
@@ -99,6 +100,17 @@ const rows = computed(() => [
     to: '/settings/integrations',
     ok: true,
     status: 'Let other apps send their users here',
+  },
+  {
+    icon: 'i-lucide-workflow',
+    title: 'Automations',
+    to: '/settings/automations',
+    ok: !autos.value?.automations.some((a) => a.enabled && a.lastError),
+    status: !autos.value?.automations.length
+      ? 'None — act on new tickets, comments and tasks by themselves'
+      : autos.value.automations.some((a) => a.enabled && a.lastError)
+        ? 'An automation failed'
+        : `${autos.value.automations.filter((a) => a.enabled).length} on`,
   },
   {
     icon: 'i-lucide-blocks',

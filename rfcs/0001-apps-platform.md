@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Phases 0 to 6 implemented (see [Implementation status](#implementation-status)); the rest is a proposal |
+| Status | Phases 0 to 7 implemented (see [Implementation status](#implementation-status)); the rest is a proposal |
 | Date | 2026-11-26 |
 | Scope | How other software extends Ticketer and calls it: a public API, webhooks, installable apps, UI extensions, and AI agents |
 
@@ -33,7 +33,7 @@ build a Slack or Linear bridge. They take roughly two months of focused work for
 
 ## Implementation status
 
-Built in November 2026. Phases 0 to 6 are done, adapted as follows.
+Built in November 2026. Phases 0 to 7 are done, adapted as follows.
 
 - **Phase 0, the event log.** Events are recorded where Ticketer already announces changes to the team in realtime
   (`publish` in `server/utils/realtime.ts` feeds `server/utils/events.ts`). That covers every route, GitHub sync and
@@ -77,6 +77,12 @@ Built in November 2026. Phases 0 to 6 are done, adapted as follows.
   `/api/v1/events`. Prompts from internal notes are withheld from apps without `notes:read`. Questions and responses
   post comments through the API as the app. Changes made with app tokens never start sessions (loop prevention).
   Sessions update live; staff can stop one.
+- **Phase 7, automations.** `automations` table; Settings → Automations (admins). Triggers are the ticket and task
+  events; conditions are field tests on the event's data (`changed` reads the event's `changes`); actions are status,
+  assignee, priority, note or comment, and notify. The engine (`server/utils/automations.ts`) runs after each event is
+  written, and acts through `/api/v1` in-process as a hidden "Automations" account (`users.bot_app_id = 'automations'`),
+  passed in Nitro's `_platform` context, which outside requests can't set. Events it causes have actor type
+  `automation` and never start automations (loop prevention). Failures are recorded on the rule, not retried.
 
 ## Contents
 

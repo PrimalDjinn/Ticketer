@@ -32,6 +32,7 @@ const icons: Record<string, string> = {
   reminder: 'i-lucide-alarm-clock',
   webhook: 'i-lucide-webhook',
   app: 'i-lucide-blocks',
+  automation: 'i-lucide-workflow',
 }
 </script>
 
