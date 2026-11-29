@@ -85,10 +85,11 @@ function runSearch() {
         </div>
 
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <NuxtLink draggable="false"
+          <NuxtLink
             v-for="card in cards"
             :key="card.status"
             :to="{ path: '/tickets', query: { status: card.status } }"
+            draggable="false"
             class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50"
           >
             <div class="flex items-center justify-between">
