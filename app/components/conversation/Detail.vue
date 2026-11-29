@@ -190,6 +190,7 @@ const customerLink = computed(() => (detail.value ? `/tickets?q=${encodeURICompo
 
       <!-- Thread -->
       <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto bg-elevated/25 px-3 py-4 sm:px-6">
+        <AppsExtensions :key="detail.id" subject="conversation" :id="detail.id" :can-act="canAct" class="mx-auto mb-4 max-w-xl" @refresh="load()" />
         <p v-if="detail.subject" class="mb-3 text-center text-xs text-muted">
           Subject: <span class="font-medium text-default">{{ detail.subject }}</span>
         </p>

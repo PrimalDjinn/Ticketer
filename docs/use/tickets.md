@@ -102,6 +102,14 @@ reference, the one shown in the ticket's header. Its priority follows the ticket
 **Urgent**, **Urgent** becomes **High**, and **Normal** becomes **No priority**. The ticket lists its tasks and their
 status under **Tasks**.
 
+## Links and apps
+
+The team sees a **Links** card on each ticket: links to things elsewhere, such as a pull request or an error report,
+added by apps or by people. Admins and members can add one with **Add**, and remove one with the **×** next to it.
+
+If an admin has added apps that work with tickets, their panels appear in the sidebar, and their actions in the
+**Apps** menu above them. See [Install and manage apps](/admin/apps).
+
 ## Delete a ticket or comment
 
 Admins can delete a ticket with **Delete ticket**. This removes its comments and files for good. You can delete your own

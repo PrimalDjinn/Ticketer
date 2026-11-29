@@ -11,6 +11,8 @@ access, turning it off and uninstalling it. For building one, see [Build an app]
 - An app acts only within the access you approve, and never with more than a member can do.
 - An app can be told about changes through its own webhook, signed with the app's secret.
 - An app can add links to tickets and tasks, such as a pull request or a deployment, shown under **Links**.
+- An app can add actions, in an **Apps** menu, and panels, cards in the sidebar, to tickets, tasks and support chats.
+  They disappear when the app is turned off.
 
 ## Before you begin
 
