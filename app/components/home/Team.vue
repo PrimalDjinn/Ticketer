@@ -85,7 +85,7 @@ function runSearch() {
         </div>
 
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <NuxtLink
+          <NuxtLink draggable="false"
             v-for="card in cards"
             :key="card.status"
             :to="{ path: '/tickets', query: { status: card.status } }"
@@ -111,7 +111,7 @@ function runSearch() {
             </div>
           </template>
           <div class="grid grid-cols-3 divide-x divide-default border-b border-default">
-            <NuxtLink v-for="card in inboxCards" :key="card.key" :to="card.to" class="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/50 sm:px-6">
+            <NuxtLink draggable="false" v-for="card in inboxCards" :key="card.key" :to="card.to" class="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/50 sm:px-6">
               <UIcon :name="card.icon" class="hidden size-5 shrink-0 sm:block" :class="card.iconClass" />
               <div class="min-w-0">
                 <p class="text-xl font-semibold tabular-nums text-highlighted">{{ card.value }}</p>
@@ -122,7 +122,7 @@ function runSearch() {
           <UEmpty v-if="!conversations.length" variant="naked" icon="i-lucide-messages-square" title="No open conversations" description="Chats from customers and visitors land here." class="py-8" />
           <ul v-else class="divide-y divide-default">
             <li v-for="c in conversations" :key="c.id">
-              <NuxtLink :to="{ path: '/conversations', query: { c: c.id } }" class="flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50 sm:px-6">
+              <NuxtLink draggable="false" :to="{ path: '/conversations', query: { c: c.id } }" class="flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50 sm:px-6">
                 <UChip :show="c.unread > 0" color="primary" size="md" inset>
                   <UAvatar :text="initials(c.customer.name)" size="sm" />
                 </UChip>
@@ -155,7 +155,7 @@ function runSearch() {
           </template>
           <ul class="divide-y divide-default">
             <li v-for="t in mine.tasks.slice(0, 5)" :key="t.id">
-              <NuxtLink :to="`/projects/${mineProjects.get(t.projectId)?.key}/${t.number}`" class="flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50 sm:px-6">
+              <NuxtLink draggable="false" :to="`/projects/${mineProjects.get(t.projectId)?.key}/${t.number}`" class="flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50 sm:px-6">
                 <UIcon :name="priorityMeta[t.priority].icon" class="size-4 shrink-0" :class="priorityMeta[t.priority].class" />
                 <span class="w-16 shrink-0 font-mono text-xs text-muted">{{ t.ref }}</span>
                 <span class="min-w-0 flex-1 truncate text-sm text-highlighted">{{ t.title }}</span>
@@ -178,7 +178,7 @@ function runSearch() {
             <UEmpty v-if="!recent.items.length" variant="naked" icon="i-lucide-inbox" title="Inbox zero" description="No open tickets right now." class="py-10" />
             <ul v-else class="divide-y divide-default">
               <li v-for="ticket in recent.items" :key="ticket.id">
-                <NuxtLink :to="`/tickets/${ticket.id}`" class="flex items-center gap-4 px-4 py-3 transition hover:bg-elevated/50 sm:px-6">
+                <NuxtLink draggable="false" :to="`/tickets/${ticket.id}`" class="flex items-center gap-4 px-4 py-3 transition hover:bg-elevated/50 sm:px-6">
                   <div class="min-w-0 flex-1">
                     <p class="flex items-center gap-1.5 text-sm font-medium text-highlighted">
                       <UIcon v-if="ticket.visibility === 'public'" name="i-lucide-globe" class="size-3.5 shrink-0 text-info" aria-label="Public" />

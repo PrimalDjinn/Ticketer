@@ -57,7 +57,7 @@ const greeting = computed(() => {
         </div>
 
         <div class="grid gap-4 sm:grid-cols-3">
-          <NuxtLink to="/tickets/new" class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50">
+          <NuxtLink draggable="false" to="/tickets/new" class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50">
             <span class="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
               <UIcon name="i-lucide-square-pen" class="size-5" />
             </span>
@@ -71,7 +71,7 @@ const greeting = computed(() => {
             <p class="mt-4 font-semibold text-highlighted">Chat with support</p>
             <p class="mt-1 text-sm text-muted">Ask a quick question. Anyone on the team can pick it up.</p>
           </button>
-          <NuxtLink to="/issues" class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50">
+          <NuxtLink draggable="false" to="/issues" class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50">
             <span class="grid size-10 place-items-center rounded-lg bg-info/10 text-info">
               <UIcon name="i-lucide-globe" class="size-5" />
             </span>
@@ -91,7 +91,7 @@ const greeting = computed(() => {
             <UEmpty v-if="!mine.items.length" variant="naked" icon="i-lucide-life-buoy" title="No tickets yet" description="When you report an issue it shows up here." class="py-10" />
             <ul v-else class="divide-y divide-default">
               <li v-for="ticket in mine.items" :key="ticket.id">
-                <NuxtLink :to="`/tickets/${ticket.id}`" class="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/50 sm:px-6">
+                <NuxtLink draggable="false" :to="`/tickets/${ticket.id}`" class="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/50 sm:px-6">
                   <div class="min-w-0 flex-1">
                     <p class="flex items-center gap-1.5 text-sm font-medium text-highlighted">
                       <UIcon v-if="ticket.visibility === 'public'" name="i-lucide-globe" class="size-3.5 shrink-0 text-info" aria-label="Public" />
