@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { db, schema } from 'hub:db'
 
 /** What an admin sets on a webhook (Settings → Webhooks). */
 export const webhookInputShape = z.object({
@@ -16,3 +18,9 @@ export async function checkWebhookUrl(url: string) {
 }
 
 export const webhookIdParams = z.object({ id: z.string().max(40) })
+
+/** An app's webhook changes with the app's manifest, not here. */
+export async function refuseAppWebhook(id: string) {
+  const hook = await db.query.webhooks.findFirst({ where: eq(schema.webhooks.id, id), columns: { appId: true } })
+  if (hook?.appId) throw createError({ status: 409, message: 'This webhook belongs to an app. Change it in Settings → Apps.' })
+}

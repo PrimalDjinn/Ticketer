@@ -13,14 +13,6 @@ interface TokenView {
 const toast = useToast()
 const { data, refresh } = await useFetch<{ enabled: boolean; tokens: TokenView[] }>('/api/account/tokens', { default: () => ({ enabled: true, tokens: [] }) })
 
-const SCOPE_GROUPS = [
-  { label: 'Tickets', read: 'tickets:read', write: 'tickets:write' },
-  { label: 'Internal notes', read: 'notes:read', write: 'notes:write' },
-  { label: 'Support chats', read: 'conversations:read', write: 'conversations:write' },
-  { label: 'Projects', read: 'projects:read', write: null },
-  { label: 'Tasks', read: 'tasks:read', write: 'tasks:write' },
-  { label: 'People (names and email addresses)', read: 'people:read', write: null },
-] as const
 const EXPIRY = [
   { label: '30 days', value: 30 },
   { label: '90 days', value: 90 },

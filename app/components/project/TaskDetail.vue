@@ -582,6 +582,8 @@ function openInPlace(event: MouseEvent, id: number) {
         @open="(id) => emit('open', id)"
       />
 
+      <LinkedItems :key="task.id" subject="task" :id="task.id" :editable="canEdit" />
+
       <!-- Attachments -->
       <section
         v-if="task.attachments.length || canEdit"

@@ -122,7 +122,8 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode ?? 401
     setResponseStatus(event, status)
-    if (status === 401) setHeader(event, 'WWW-Authenticate', 'Bearer realm="Ticketer", error="invalid_token"')
+    // Points OAuth-capable clients (Claude and ChatGPT connectors…) at the authorization server (RFC 9728).
+    if (status === 401) setHeader(event, 'WWW-Authenticate', `Bearer resource_metadata="${siteOrigin(event)}/.well-known/oauth-protected-resource/mcp"`)
     return { error: (error as Error).message }
   }
   const scopes = event.context.apiScopes as Set<string>

@@ -33,6 +33,8 @@ export const users = sqliteTable('users', {
   emailNotifications: integer('email_notifications', { mode: 'boolean' }),
   /** Remind me about tasks assigned to me (or that I follow, when unassigned) the day before and on the day they're due. */
   taskReminders: integer('task_reminders', { mode: 'boolean' }).notNull().default(true),
+  /** Set for an installed app's own account (its "bot"): the app it belongs to. Bots have no email or password. */
+  botAppId: text('bot_app_id'),
   createdAt: createdAt(),
 })
 
@@ -730,6 +732,16 @@ export const apiTokens = sqliteTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    /** `personal` (tkp_, made under Account), `oauth` (tko_, granted to a client such as an AI assistant), `app` (tka_). */
+    kind: text('kind', { enum: ['personal', 'oauth', 'app'] })
+      .notNull()
+      .default('personal'),
+    /** The OAuth client (its client_id) or app this token was issued to. */
+    clientId: text('client_id'),
+    appId: text('app_id'),
+    /** OAuth refresh token hash: exchanging it rotates both tokens. */
+    refreshHash: text('refresh_hash').unique(),
+    refreshExpiresAt: integer('refresh_expires_at', { mode: 'timestamp_ms' }),
     keyHash: text('key_hash').notNull().unique(),
     /** First characters of the token, so people can tell tokens apart. */
     keyPrefix: text('key_prefix').notNull(),
@@ -744,6 +756,8 @@ export const apiTokens = sqliteTable(
 /** An address Ticketer sends signed events to (Standard Webhooks). */
 export const webhooks = sqliteTable('webhooks', {
   id: text('id').primaryKey(),
+  /** The app this webhook belongs to (its manifest's `webhook`); managed with the app, not on its own. */
+  appId: text('app_id'),
   name: text('name').notNull(),
   url: text('url').notNull(),
   /** Event types, or `['*']` for all. */
@@ -803,4 +817,79 @@ export const idempotencyKeys = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.scope, t.key] })],
+)
+
+/**
+ * Apps (rfcs/0001-apps-platform.md, phase 4): software outside Ticketer that acts through the API as its own bot
+ * account, hears events through its webhook, and can add actions and panels to Ticketer's pages. `custom` apps are
+ * created here by an admin; `shared` apps are installed from a manifest URL (which is also their OAuth client_id).
+ */
+export const apps = sqliteTable('apps', {
+  id: text('id').primaryKey(),
+  kind: text('kind', { enum: ['custom', 'shared'] }).notNull(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  homepageUrl: text('homepage_url'),
+  iconUrl: text('icon_url'),
+  /** Shared apps: where the manifest lives (also the OAuth client_id). */
+  manifestUrl: text('manifest_url').unique(),
+  manifest: text('manifest', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+  /** What an admin approved. */
+  scopes: text('scopes', { mode: 'json' }).$type<string[]>().notNull(),
+  /** Scopes a newer manifest asks for that an admin hasn't approved yet. */
+  pendingScopes: text('pending_scopes', { mode: 'json' }).$type<string[]>(),
+  botUserId: text('bot_user_id').references(() => users.id, { onDelete: 'set null' }),
+  /** Where Ticketer sends interaction requests (actions, panels). */
+  interactionsUrl: text('interactions_url'),
+  /** `whsec_…`, encrypted: signs this app's webhook deliveries and interaction requests. */
+  signingSecret: text('signing_secret').notNull(),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  installedById: text('installed_by_id').references(() => users.id, { onDelete: 'set null' }),
+  manifestCheckedAt: integer('manifest_checked_at', { mode: 'timestamp_ms' }),
+  createdAt: createdAt(),
+})
+
+/** OAuth clients registered dynamically (RFC 7591), for MCP clients that don't use a client ID metadata document. */
+export const oauthClients = sqliteTable('oauth_clients', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  redirectUris: text('redirect_uris', { mode: 'json' }).$type<string[]>().notNull(),
+  createdAt: createdAt(),
+})
+
+/** Authorization codes: single use, 10 minutes, PKCE-bound. Only a hash is stored. */
+export const oauthCodes = sqliteTable('oauth_codes', {
+  codeHash: text('code_hash').primaryKey(),
+  clientId: text('client_id').notNull(),
+  redirectUri: text('redirect_uri').notNull(),
+  codeChallenge: text('code_challenge').notNull(),
+  scopes: text('scopes', { mode: 'json' }).$type<string[]>().notNull(),
+  /** Who approved: the token acts as them, or as the app's bot when `appId` is set (an app install). */
+  userId: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  appId: text('app_id'),
+  resource: text('resource'),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+/** Links to things elsewhere (a pull request, an error report, a Linear issue) shown on tickets and tasks. */
+export const externalLinks = sqliteTable(
+  'external_links',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    subjectType: text('subject_type', { enum: ['ticket', 'task'] }).notNull(),
+    subjectId: integer('subject_id').notNull(),
+    url: text('url').notNull(),
+    title: text('title').notNull(),
+    subtitle: text('subtitle'),
+    /** A short state shown as a badge, such as "Open", "Merged", "Deployed". */
+    status: text('status'),
+    iconUrl: text('icon_url'),
+    appId: text('app_id'),
+    createdById: text('created_by_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [uniqueIndex('external_links_subject_url_idx').on(t.subjectType, t.subjectId, t.url)],
 )

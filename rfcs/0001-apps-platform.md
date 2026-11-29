@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Phases 0 to 3 implemented (see [Implementation status](#implementation-status)); the rest is a proposal |
+| Status | Phases 0 to 4 implemented (see [Implementation status](#implementation-status)); the rest is a proposal |
 | Date | 2026-11-26 |
 | Scope | How other software extends Ticketer and calls it: a public API, webhooks, installable apps, UI extensions, and AI agents |
 
@@ -33,7 +33,7 @@ build a Slack or Linear bridge. They take roughly two months of focused work for
 
 ## Implementation status
 
-Built in November 2026. Phases 0 to 3 are done, adapted as follows.
+Built in November 2026. Phases 0 to 4 are done, adapted as follows.
 
 - **Phase 0, the event log.** Events are recorded where Ticketer already announces changes to the team in realtime
   (`publish` in `server/utils/realtime.ts` feeds `server/utils/events.ts`). That covers every route, GitHub sync and
@@ -56,8 +56,17 @@ Built in November 2026. Phases 0 to 3 are done, adapted as follows.
     HTTP on the 2026-07-28 revision, with the SDK's stateless fallback for 2025-era clients.
   - Tools are the `/api/v1` registry entries (each has a `tool` name and hints), called in-process with the caller's
     token, so scopes, roles and filtering are the API's.
-  - Auth is personal access tokens only. OAuth, which the Claude and ChatGPT app connectors need, comes with the
-    authorization server in phase 4.
+  - Auth is any access token: personal, OAuth-granted or an app's.
+- **Phase 4, apps and OAuth.**
+  - `apps` table; each app has a bot account (`users.bot_app_id`, role member) so every permission check works
+    unchanged, and bots are left out of people lists. App tokens are `tka_`; events from them have actor type `app`.
+  - One OAuth 2.1 server (`server/utils/oauth.ts`) serves both AI assistants acting for a person (`tko_` tokens,
+    clients by metadata document or dynamic registration) and shared-app installs (client_id = manifest URL, admin
+    consent installs the app, the first token response carries `webhook_secret`). Refresh tokens rotate.
+  - An app's webhook is a `webhooks` row with `app_id`, kept in step with the manifest.
+  - Manifests are re-read about once a day on token refresh, or with **Check for updates**; more scopes wait for an
+    admin.
+  - External links: `external_links`, `POST /api/v1/{tickets|tasks}/{id}/links`, upserted by URL.
 
 ## Contents
 

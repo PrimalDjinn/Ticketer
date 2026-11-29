@@ -1,0 +1,121 @@
+# Build an app
+
+This page shows developers how to build an app for Ticketer: software that runs on your own server and works in
+Ticketer with its own account. It covers the manifest, the two ways an app is installed, tokens, events and links.
+
+An app uses the same [API](/integrate/api) and [webhooks](/integrate/webhooks) as any script, with three
+differences: it acts as its own account rather than a person, an admin approves what it can do, and it can be installed
+on any Ticketer with one sign-in.
+
+## Before you begin
+
+- A server with an `https://` address that Ticketer can reach, for the app's webhook and its OAuth redirect.
+
+## Write a manifest
+
+The manifest describes the app in JSON:
+
+```json
+{
+  "manifestVersion": 1,
+  "name": "Deploy bot",
+  "description": "Links deployments to tickets and tasks.",
+  "homepage": "https://deploy-bot.example.com",
+  "icon": "https://deploy-bot.example.com/icon.png",
+  "redirectUrls": ["https://deploy-bot.example.com/ticketer/callback"],
+  "scopes": ["tickets:read", "tickets:write", "tasks:read", "tasks:write"],
+  "webhook": {
+    "url": "https://deploy-bot.example.com/ticketer/events",
+    "events": ["ticket.created", "task.updated"]
+  }
+}
+```
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `manifestVersion` | Yes | `1`. |
+| `name` | Yes | Up to 60 characters. The app's account is named "*name* (app)". |
+| `description` | No | Shown when the app is installed. |
+| `homepage`, `icon` | No | `https://` addresses. |
+| `redirectUrls` | For installing with OAuth | Where Ticketer may send the admin back after installing. |
+| `scopes` | No | What the app may do; see [scopes](/integrate/api#what-a-token-can-do). It can never do more than a member. |
+| `webhook.url`, `webhook.events` | No | Where events go, and which: event types, or `["*"]` for all. |
+| `webhook.includeNotes`, `webhook.includeEmails` | No | Send internal notes and email addresses too. Each needs the matching scope (`notes:read`, `people:read`). |
+
+Unknown fields are ignored.
+
+## Get installed
+
+There are two ways.
+
+**Custom app (one Ticketer).** An admin adds the app in **Settings** > **Apps**, from the form, by pasting the
+manifest, or from its address, and copies the token and signing secret into your app's configuration. See
+[Install and manage apps](/admin/apps).
+
+**With OAuth (any Ticketer).** Serve the manifest at a stable `https://` address: that address is your app's
+`client_id`. To install, send an admin to Ticketer's authorization endpoint with PKCE:
+
+```text
+https://tickets.example.com/oauth/authorize
+  ?response_type=code
+  &client_id=https://deploy-bot.example.com/ticketer/manifest.json
+  &redirect_uri=https://deploy-bot.example.com/ticketer/callback
+  &code_challenge=<base64url SHA-256 of your code_verifier>
+  &code_challenge_method=S256
+  &state=<random>
+```
+
+Ticketer reads the manifest, shows the admin what the app will be able to do, and on **Install** sends them back to
+your `redirect_uri` with `code`, `state` and `iss`. Exchange the code:
+
+```bash
+curl -X POST https://tickets.example.com/oauth/token \
+  -d grant_type=authorization_code -d code=<code> \
+  -d client_id=https://deploy-bot.example.com/ticketer/manifest.json \
+  -d redirect_uri=https://deploy-bot.example.com/ticketer/callback \
+  -d code_verifier=<your code_verifier>
+```
+
+```json
+{
+  "access_token": "tka_…",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "tkr_…",
+  "scope": "tickets:read tickets:write tasks:read tasks:write",
+  "webhook_secret": "whsec_…"
+}
+```
+
+Store all three per Ticketer installation. `webhook_secret` comes only with this first exchange. The access token lasts
+an hour; get a new pair with `grant_type=refresh_token&refresh_token=<refresh_token>`. Each refresh token works once.
+Ticketer's endpoints are listed at `/.well-known/oauth-authorization-server`.
+
+When you publish a manifest that asks for more scopes, the app keeps its current access until an admin approves; your
+token's `scope` tells you what it has.
+
+## Use the API and events
+
+- Call the [API](/integrate/api) and the [MCP server](/integrate/mcp) with `Authorization: Bearer tka_…`. Everything
+  the app does shows in history as the app, and events carry `"actor": { "type": "app", "name": "Deploy bot" }`. Skip
+  events whose actor is your app, so you don't react to your own changes.
+- Your webhook receives the manifest's events in the [webhook format](/integrate/webhooks), signed with the app's
+  signing secret.
+- If an admin turns the app off, calls fail with `403` and `data.code: "app_disabled"`.
+
+## Link things to tickets and tasks
+
+`POST /api/v1/tickets/{id}/links` or `/api/v1/tasks/{id}/links` shows a link under **Links** on the ticket or task:
+
+```json
+{ "url": "https://github.com/acme/web/pull/42", "title": "Fix export (#42)", "subtitle": "acme/web", "status": "Merged" }
+```
+
+Posting the same `url` again updates the link, so you can keep its `status` current. Links are visible to the team
+only. `DELETE /api/v1/links/{id}` removes one.
+
+## What's next
+
+- [Use the API](/integrate/api)
+- [Receive webhooks](/integrate/webhooks)
+- [Install and manage apps](/admin/apps)

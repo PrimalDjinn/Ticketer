@@ -10,7 +10,7 @@ To have an assistant write code that connects your product to Ticketer, use the 
 ## Before you begin
 
 - You're on the team: an admin, member or viewer.
-- A personal access token. Create one under **Account** > **Access tokens**; see
+- For assistants configured with a token: a personal access token. Create one under **Account** > **Access tokens**; see
   [Use the API](/integrate/api#create-a-token). Its scopes decide what the assistant can do, so give only what it
   needs. With only read scopes, the assistant can look but not change anything.
 - Your Ticketer address, for example `https://tickets.example.com`. The MCP server is at `/mcp` on it.
@@ -64,8 +64,11 @@ bearer_token_env_var = "TICKETER_TOKEN"
 ```
 
 Other assistants that support remote MCP servers over HTTP with a custom `Authorization` header work the same way.
-Assistants that only connect through OAuth sign-in, such as the connectors in the Claude and ChatGPT apps, can't
-connect yet.
+
+**Claude, ChatGPT and other apps that connect by signing in**: add a custom connector with the address
+`https://tickets.example.com/mcp` and no token. The app opens Ticketer, you sign in, choose what it may do, and
+select **Allow**. It then acts as you, renewing its access by itself, until you disconnect it under **Account** >
+**Access tokens**. These apps find Ticketer's sign-in through `/.well-known/oauth-protected-resource/mcp`.
 
 ## What the assistant can do
 

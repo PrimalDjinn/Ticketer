@@ -4,7 +4,7 @@ definePageMeta({ middleware: ['auth', 'admin'] })
 
 type Mail = { transport: 'cloudflare' | 'smtp' | 'none'; from: { value: string } }
 const { site } = useSite()
-const [{ data: mail }, { data: providers }, { data: settings }, { data: reminders }, { data: captcha }, { data: github }, { data: api }, { data: hooks }] = await Promise.all([
+const [{ data: mail }, { data: providers }, { data: settings }, { data: reminders }, { data: captcha }, { data: github }, { data: api }, { data: hooks }, { data: apps }] = await Promise.all([
   useFetch<Mail>('/api/settings/mail'),
   useFetch<{ password: boolean; oidc: { name: string } | null }>('/api/auth/providers'),
   useFetch<{ signup: SignupMode }>('/api/settings'),
@@ -13,6 +13,7 @@ const [{ data: mail }, { data: providers }, { data: settings }, { data: reminder
   useFetch<{ appId: string; slug: string; problem: string | null; installations: unknown[] }>('/api/settings/github'),
   useFetch<{ enabled: boolean; tokens: unknown[] }>('/api/settings/api'),
   useFetch<{ webhooks: { enabled: boolean; failingSince: string | null; disabledReason: string | null }[] }>('/api/settings/webhooks'),
+  useFetch<{ apps: { enabled: boolean; pendingScopes: string[] | null }[] }>('/api/settings/apps'),
 ])
 
 const signupLabel: Record<SignupMode, string> = {
@@ -98,6 +99,17 @@ const rows = computed(() => [
     to: '/settings/integrations',
     ok: true,
     status: 'Let other apps send their users here',
+  },
+  {
+    icon: 'i-lucide-blocks',
+    title: 'Apps',
+    to: '/settings/apps',
+    ok: !apps.value?.apps.some((a) => a.pendingScopes),
+    status: !apps.value?.apps.length
+      ? 'None — software that works in Ticketer with its own account'
+      : apps.value.apps.some((a) => a.pendingScopes)
+        ? 'An app wants more access'
+        : `${apps.value.apps.filter((a) => a.enabled).length} on`,
   },
   {
     icon: 'i-lucide-webhook',

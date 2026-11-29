@@ -445,6 +445,10 @@ async function copyReference() {
             </div>
           </UCard>
 
+          <UCard v-if="internal" variant="subtle">
+            <LinkedItems subject="ticket" :id="ticket.id" :editable="staff" />
+          </UCard>
+
           <UCard v-if="internal && (ticket.tasks.length || (staff && projects.length))" variant="subtle">
             <p class="mb-3 text-sm font-medium text-highlighted">Tasks</p>
             <ul v-if="ticket.tasks.length" class="mb-3 space-y-1.5">

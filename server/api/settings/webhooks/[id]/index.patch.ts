@@ -8,6 +8,7 @@ const body = webhookInputShape.partial().extend({ enabled: z.boolean().optional(
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const { id } = await getValidatedRouterParams(event, webhookIdParams.parse)
+  await refuseAppWebhook(id)
   const input = await readValidatedBody(event, body.parse)
   if (input.url) await checkWebhookUrl(input.url)
   const patch: Partial<typeof schema.webhooks.$inferInsert> = { ...input }

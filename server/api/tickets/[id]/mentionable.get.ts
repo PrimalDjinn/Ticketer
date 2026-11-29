@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 /**
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   const team = await db
     .select()
     .from(schema.users)
-    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...INTERNAL_ROLES])))
+    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...INTERNAL_ROLES]), isNull(schema.users.botAppId)))
   const outsideIds = (await ticketFollowers(ticket)).outside
   if (ticket.creatorId) outsideIds.push(ticket.creatorId)
   const outside = outsideIds.length ? await db.select().from(schema.users).where(inArray(schema.users.id, outsideIds)) : []
