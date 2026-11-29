@@ -101,9 +101,12 @@ function subscribed(webhook: WebhookRow, type: string) {
 
 /** Called for each new event (utils/events.ts): one delivery per subscribed webhook, first attempt straight away. */
 export async function queueWebhookDeliveries(event: H3Event, row: EventRow) {
-  const hooks = (await db.select().from(schema.webhooks).where(eq(schema.webhooks.enabled, true))).filter(
-    (hook) => subscribed(hook, row.type) && (hook.includeNotes || !isInternalNoteEvent(row)),
-  )
+  const enabled = await db.select().from(schema.webhooks).where(eq(schema.webhooks.enabled, true))
+  // Agent events go only to the app whose session it is, whatever it subscribed to; never to other webhooks.
+  const agentApp = row.type.startsWith('agent.') ? (row.data as { appId?: string }).appId : null
+  const hooks = agentApp
+    ? enabled.filter((hook) => hook.appId === agentApp)
+    : enabled.filter((hook) => subscribed(hook, row.type) && (hook.includeNotes || !isInternalNoteEvent(row)))
   if (!hooks.length) return
   const now = new Date()
   const deliveries = await db

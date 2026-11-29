@@ -55,6 +55,8 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | `POST` | `/tasks/{id}/comments` | `body`, `parentId`, `mentions` | `tasks:write` |
 | `GET`/`POST` | `/tickets/{id}/links`, `/tasks/{id}/links` | Links to things elsewhere (`url`, `title`, `subtitle`, `status`, `iconUrl`); POST updates the link with the same `url` | `tickets:*` / `tasks:*` |
 | `DELETE` | `/links/{id}` | Remove a link | write scope of the subject |
+| `GET`/`PATCH` | `/agent-sessions/{id}` | An agent session (app tokens only, own sessions); PATCH `state` (`active`/`complete`) or `externalUrl` | None |
+| `POST` | `/agent-sessions/{id}/activities` | `{type, body, internal?}`, type one of thought, action, elicitation, response, error; questions and responses become comments | comment scope |
 | `GET` | `/people` | The team (for assignee and mention IDs) | `people:read` |
 | `GET` | `/events` | Changes, oldest first (see below) | Area's read scope |
 

@@ -17,6 +17,8 @@ export interface PublicUser {
   isGuest: boolean
   /** admin, member or viewer (not a guest). */
   isInternal: boolean
+  /** Set on an app's account that can be assigned work or @mentioned (an agent). */
+  agent?: { assignable: boolean; mentionable: boolean }
 }
 
 export type UserRole = (typeof USER_ROLES)[number]
@@ -214,9 +216,30 @@ export type RealtimeEvent =
   | { type: 'issue.updated'; body: PublicTicketDTO }
   | { type: 'issue.removed'; body: { reference: string } }
   | { type: 'ping'; body: number }
+  | { type: 'agent.session.updated'; body: AgentSessionDTO }
   | TaskRealtime
 
 export type RealtimeEventType = RealtimeEvent['type']
+
+/** An app working on a ticket or task (server/utils/agents.ts). */
+export interface AgentSessionDTO {
+  id: string
+  app: { id: string; name: string | null }
+  subject: { type: 'ticket' | 'task'; id: number }
+  trigger: 'assigned' | 'mentioned'
+  state: 'pending' | 'active' | 'awaiting_input' | 'complete' | 'error'
+  externalUrl: string | null
+  createdAt: string | number | Date
+  updatedAt: string | number | Date | null
+  activities: {
+    id: number
+    type: 'prompt' | 'thought' | 'action' | 'elicitation' | 'response' | 'error'
+    body: string
+    authorName: string | null
+    commentId: number | null
+    createdAt: string | number | Date
+  }[]
+}
 export type RealtimeTransport = 'websocket' | 'sse' | 'poll'
 
 

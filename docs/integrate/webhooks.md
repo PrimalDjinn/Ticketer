@@ -65,6 +65,8 @@ webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
 | `task.comment.created`, `task.comment.deleted` | Task comments. |
 | `webhook.test` | **Send a test event** in Settings. Not retried. |
 
+Agent events (`agent.session.*`) go only to the app the session belongs to; see [Build an agent](/integrate/apps#build-an-agent).
+
 Internal notes are sent only if the admin turned on **Send internal notes** for the webhook. Email addresses are
 removed from every event unless **Send email addresses** is on.
 

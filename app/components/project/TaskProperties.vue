@@ -40,7 +40,7 @@ function takeIt() {
 defineShortcuts({ i: takeIt })
 const assigneeItems = computed(() => [
   { label: 'Unassigned', value: UNASSIGNED, avatar: undefined },
-  ...props.members.map((m) => ({ label: m.name, value: m.id, avatar: { text: initials(m.name) } })),
+  ...props.members.filter((m) => !m.agent || m.agent.assignable).map((m) => ({ label: m.name, value: m.id, avatar: m.agent ? { icon: 'i-lucide-bot' } : { text: initials(m.name) } })),
 ])
 const labelItems = computed(() => props.labels.map((l) => ({ label: l.name, value: l.id, color: l.color })))
 const selectedLabels = computed(() => props.task.labelIds.map((id) => props.labels.find((l) => l.id === id)).filter((l): l is LabelDTO => !!l))

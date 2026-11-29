@@ -78,7 +78,7 @@ const priorityItems = [...TASK_PRIORITIES].reverse().map((p) => ({
 }))
 const assigneeItems = computed(() => [
   { label: 'Unassigned', value: '', icon: 'i-lucide-circle-user' },
-  ...props.members.map((m) => ({ label: m.name, value: m.id, avatar: { alt: m.name } })),
+  ...props.members.filter((m) => !m.agent || m.agent.assignable).map((m) => ({ label: m.name, value: m.id, avatar: m.agent ? { icon: 'i-lucide-bot' } : { alt: m.name } })),
 ])
 const labelItems = computed(() => props.labels.map((l) => ({ label: l.name, value: l.id, chip: { ui: { base: color(l.color).dot } } })))
 

@@ -103,6 +103,7 @@ export default defineEventHandler(async (event) => {
 
   const link = `/projects/${project!.key}/${dto.number}`
   if (newAssignee) await followTask(event, id, [newAssignee])
+  if (newAssignee) await startAgentSessions(event, { subject: { type: 'task', id }, userIds: [newAssignee], trigger: 'assigned', by: user })
   if (newAssignee && newAssignee !== user.id) {
     await notify(event, newAssignee, { type: 'task', message: `${user.name} assigned you ${dto.ref}: ${dto.title}`, link })
   }

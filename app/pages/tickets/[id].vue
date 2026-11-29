@@ -99,10 +99,10 @@ async function saveTitle() {
 }
 
 // --- Assignment (any staff person) ---
-const { data: staffPeople } = await useFetch<PublicUser[]>('/api/members', { default: () => [], immediate: staff.value })
+const { data: staffPeople } = await useFetch<PublicUser[]>('/api/members', { query: { agents: 'assignable' }, default: () => [], immediate: staff.value })
 const staffItems = computed(() => [
   { label: 'Unassigned', value: null, icon: 'i-lucide-user-x' },
-  ...staffPeople.value.map((p) => ({ label: p.id === user.value?.id ? `${p.name} (you)` : p.name, value: p.id, avatar: { text: initials(p.name) } })),
+  ...staffPeople.value.map((p) => ({ label: p.id === user.value?.id ? `${p.name} (you)` : p.name, value: p.id, avatar: p.agent ? { icon: 'i-lucide-bot' } : { text: initials(p.name) } })),
 ])
 const assigning = ref(false)
 async function assign(assigneeId: string | null) {
@@ -444,6 +444,8 @@ async function copyReference() {
               </template>
             </div>
           </UCard>
+
+          <AppsAgentSessions v-if="internal" :key="`agents-${ticket.id}`" subject="ticket" :id="ticket.id" :can-stop="staff" />
 
           <AppsExtensions v-if="internal" subject="ticket" :id="ticket.id" :can-act="staff" @refresh="refresh()" />
 

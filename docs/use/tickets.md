@@ -73,6 +73,15 @@ Admins and members can assign a ticket to any admin or member.
 
 The assignee is notified and starts following the ticket.
 
+### Hand a ticket to an agent
+
+If an admin has added an agent, an app that works on tickets, it appears under **Assignee** marked with a robot, and
+you can @mention it in a comment or internal note. It then works on the ticket: its progress shows in a card in the
+sidebar, with its name and **Working**, **Needs an answer** or **Done**. Its questions and answers appear as internal
+notes from the app. Answer a question with a comment; the agent receives it.
+
+To end its work, select **Stop** on the card.
+
 ## Change the status
 
 Tickets have four statuses: **Open**, **Pending**, **Resolved** and **Closed**. Admins and members change the status

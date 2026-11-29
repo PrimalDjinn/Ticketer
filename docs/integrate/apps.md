@@ -41,6 +41,8 @@ The manifest describes the app in JSON:
 | `scopes` | No | What the app may do; see [scopes](/integrate/api#what-a-token-can-do). It can never do more than a member. |
 | `webhook.url`, `webhook.events` | No | Where events go, and which: event types, or `["*"]` for all. |
 | `webhook.includeNotes`, `webhook.includeEmails` | No | Send internal notes and email addresses too. Each needs the matching scope (`notes:read`, `people:read`). |
+| `bot.assignable`, `bot.mentionable` | No | Make the app an [agent](#build-an-agent): people can assign it tickets and tasks, or @mention it. |
+| `interactions.url`, `extensions` | No | [Actions and panels](#add-actions-and-panels). |
 
 Unknown fields are ignored.
 
@@ -195,6 +197,59 @@ A card with inputs and no buttons gets a **Send** button that submits the form.
   }
 }
 ```
+
+## Build an agent
+
+An agent is an app people hand work to, as they would a teammate. With `bot.assignable` in the manifest, admins and
+members can choose it as the **Assignee** of a ticket or task; with `bot.mentionable`, they can @mention it in a comment
+or internal note.
+
+```json
+{
+  "scopes": ["tickets:read", "tickets:write", "notes:write", "tasks:read", "tasks:write"],
+  "webhook": { "url": "https://triage.example.com/ticketer/events", "events": [] },
+  "bot": { "assignable": true, "mentionable": true }
+}
+```
+
+Each assignment or mention starts a **session**. Your webhook receives these events, whatever `events` lists; no
+other webhook receives them:
+
+| Event | When | `data` |
+| --- | --- | --- |
+| `agent.session.created` | The app was assigned or mentioned. | `session` (`id`, `state`, `trigger`: `assigned` or `mentioned`), `subject` (`type`: `ticket` or `task`, `id`), `prompt`, `from` |
+| `agent.session.prompted` | Someone mentioned the app again while a session is open, or answered its question. | The same; `prompt` is the new text. |
+| `agent.session.stopped` | An admin or member selected **Stop**. Stop working. | The same, `prompt` null. |
+
+`prompt` is the comment's text. When it comes from an internal note and the app doesn't have `notes:read`, `prompt` is
+null and `promptHidden` is true.
+
+Report what you do on the session with `POST /api/v1/agent-sessions/{id}/activities` and the app's token:
+
+```bash
+curl -X POST https://tickets.example.com/api/v1/agent-sessions/as_01m8…/activities \
+  -H "Authorization: Bearer tka_…" -H "Content-Type: application/json" \
+  -d '{ "type": "thought", "body": "Looking for similar tickets" }'
+```
+
+| `type` | Shown | Session becomes |
+| --- | --- | --- |
+| `thought` | In the session, in italics | Working |
+| `action` | In the session | Working |
+| `elicitation` | In the session, and posted as a comment by the app: a question for the team | Needs an answer |
+| `response` | In the session, and posted as a comment by the app | Done |
+| `error` | In the session | Stopped |
+
+On tickets, questions and responses are internal notes, which needs `notes:write`. Send `"internal": false` to post a
+reply the reporter sees instead. On tasks, they're comments and need `tasks:write`. When someone on the team comments
+while the session needs an answer, you receive `agent.session.prompted` with their comment.
+
+`GET /api/v1/agent-sessions/{id}` returns the session and its activities. `PATCH` it with `{ "state": "active" }` or
+`{ "state": "complete" }`, or with `externalUrl`, an `https://` address where people can follow the work in your app.
+Only the app's own token can read or change its sessions.
+
+Comments and changes made with an app's token never start or prompt sessions, so agents can't set each other off.
+Turning the app off or uninstalling it stops its open sessions.
 
 ## What's next
 

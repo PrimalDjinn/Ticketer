@@ -893,3 +893,46 @@ export const externalLinks = sqliteTable(
   },
   (t) => [uniqueIndex('external_links_subject_url_idx').on(t.subjectType, t.subjectId, t.url)],
 )
+
+/**
+ * Agent sessions (rfcs/0001-apps-platform.md, phase 6): an app that can be assigned or @mentioned is asked to work on a
+ * ticket or task. The app reports progress as activities; responses and questions also become comments.
+ */
+export const agentSessions = sqliteTable(
+  'agent_sessions',
+  {
+    id: text('id').primaryKey(),
+    appId: text('app_id').notNull(),
+    subjectType: text('subject_type', { enum: ['ticket', 'task'] }).notNull(),
+    subjectId: integer('subject_id').notNull(),
+    trigger: text('trigger', { enum: ['assigned', 'mentioned'] }).notNull(),
+    triggeredById: text('triggered_by_id').references(() => users.id, { onDelete: 'set null' }),
+    /** pending (not answered yet), active (working), awaiting_input (asked a question), complete, error. */
+    state: text('state', { enum: ['pending', 'active', 'awaiting_input', 'complete', 'error'] })
+      .notNull()
+      .default('pending'),
+    /** Where the agent shows its own view of the work, if it has one. */
+    externalUrl: text('external_url'),
+    createdAt: createdAt(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [index('agent_sessions_subject_idx').on(t.subjectType, t.subjectId)],
+)
+
+export const agentActivities = sqliteTable(
+  'agent_activities',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => agentSessions.id, { onDelete: 'cascade' }),
+    /** prompt (from a person), thought, action, elicitation (a question back), response, error. */
+    type: text('type', { enum: ['prompt', 'thought', 'action', 'elicitation', 'response', 'error'] }).notNull(),
+    body: text('body').notNull(),
+    authorId: text('author_id').references(() => users.id, { onDelete: 'set null' }),
+    /** The comment a response or question became. */
+    commentId: integer('comment_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('agent_activities_session_idx').on(t.sessionId)],
+)

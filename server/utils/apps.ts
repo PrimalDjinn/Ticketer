@@ -195,11 +195,13 @@ export async function revokeAppTokens(appId: string) {
 export async function setAppEnabled(app: AppRow, enabled: boolean) {
   await db.update(schema.apps).set({ enabled }).where(eq(schema.apps.id, app.id))
   await db.update(schema.webhooks).set({ enabled }).where(eq(schema.webhooks.appId, app.id))
+  if (!enabled) await endAppSessions(app.id)
 }
 
 /** Uninstall: tokens, webhook and app go; the bot account stays (history still shows what it did) but can't act. */
 export async function uninstallApp(app: AppRow) {
   await revokeAppTokens(app.id)
+  await endAppSessions(app.id)
   await db.delete(schema.webhooks).where(eq(schema.webhooks.appId, app.id))
   await db.delete(schema.apps).where(eq(schema.apps.id, app.id))
   log.info('app uninstalled', { app: app.id, name: app.name })
