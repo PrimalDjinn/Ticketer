@@ -33,7 +33,7 @@ onRealtime('issue.published', ({ reference }) => {
     <p v-if="!data.items.length" class="px-4 py-6 text-center text-sm text-muted sm:px-6">Nothing reported publicly right now.</p>
     <TransitionGroup v-else tag="ul" name="issue" class="divide-y divide-default">
       <li v-for="issue in data.items" :key="issue.reference">
-        <NuxtLink :to="`/issues/${issue.reference}`" class="flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50 sm:px-6">
+        <NuxtLink draggable="false" :to="`/issues/${issue.reference}`" class="flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50 sm:px-6">
           <UIcon name="i-lucide-globe" class="size-4 shrink-0" :class="issue.urgency === 'Default' ? 'text-info' : 'text-warning'" />
           <span class="min-w-0 flex-1 truncate text-sm text-default">{{ issue.title }}</span>
           <UBadge v-if="fresh.has(issue.reference)" label="New" color="info" variant="subtle" size="sm" />

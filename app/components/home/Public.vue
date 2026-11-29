@@ -27,7 +27,7 @@ useSeoMeta({
     </section>
 
     <section class="mt-10 grid gap-4 sm:grid-cols-3" aria-label="Ways to get help">
-      <NuxtLink to="/tickets/new" class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50">
+      <NuxtLink draggable="false" to="/tickets/new" class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50">
         <span class="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
           <UIcon name="i-lucide-square-pen" class="size-5" />
         </span>
@@ -41,7 +41,7 @@ useSeoMeta({
         <p class="mt-4 font-semibold text-highlighted">Start a chat</p>
         <p class="mt-1 text-sm text-muted">Ask a quick question. Anyone on the team can pick it up.</p>
       </button>
-      <NuxtLink to="/issues" class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50">
+      <NuxtLink draggable="false" to="/issues" class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50">
         <span class="grid size-10 place-items-center rounded-lg bg-info/10 text-info">
           <UIcon name="i-lucide-activity" class="size-5" />
         </span>
@@ -58,7 +58,7 @@ useSeoMeta({
       <PublicStatusBanner :status="overview.status" />
       <ul v-if="overview.status.latest.length" class="divide-y divide-default overflow-hidden rounded-xl bg-default ring ring-default">
         <li v-for="issue in overview.status.latest" :key="issue.reference">
-          <NuxtLink :to="`/issues/${issue.reference}`" class="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/50">
+          <NuxtLink draggable="false" :to="`/issues/${issue.reference}`" class="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/50">
             <UIcon :name="statusMeta[issue.status].icon" class="size-5 shrink-0 text-muted" />
             <span class="min-w-0 flex-1 truncate font-medium text-highlighted">{{ issue.title }}</span>
             <span class="hidden text-xs text-muted sm:inline">Updated <NuxtTime :datetime="issue.updatedAt" relative /></span>
