@@ -139,7 +139,7 @@ const openTaskItems = (ticket: TicketDTO) =>
   (ticket.tasks ?? []).map((t) => ({ label: `Open ${t.ref}`, icon: 'i-lucide-square-kanban', to: `/projects/${t.projectKey}/${t.number}` }))
 
 // Admins and members can take a ticket; same list as the ticket page's Assignee field.
-const { data: staffPeople } = await useFetch<PublicUser[]>('/api/members', { default: () => [], immediate: staff.value })
+const { data: staffPeople } = await useFetch<PublicUser[]>('/api/members', { key: 'members', getCachedData: keepAcrossPages, default: () => [], immediate: staff.value })
 const assignItems = (ticket: TicketDTO) => [
   ...(ticket.assigneeId ? [{ label: 'Unassign', icon: 'i-lucide-user-x', onSelect: () => assign(ticket, null) }] : []),
   ...staffPeople.value.map((p) => ({
@@ -218,7 +218,7 @@ const visibilityFilter = computed({
   set: (value: string) => setFilters({ visibility: TICKET_VISIBILITIES.find((v) => v === value) }),
 })
 
-const { data: labels } = await useFetch<LabelDTO[]>('/api/labels', { default: () => [], immediate: internal.value })
+const { data: labels } = await useFetch<LabelDTO[]>('/api/labels', { key: 'labels', getCachedData: keepAcrossPages, default: () => [], immediate: internal.value })
 onRealtime('labels.updated', (all) => (labels.value = all))
 const labelsById = computed(() => new Map(labels.value.map((l) => [l.id, l])))
 const labelFilterItems = computed(() => [{ label: 'Any label', value: 0 }, ...labels.value.map((l) => ({ label: l.name, value: l.id }))])

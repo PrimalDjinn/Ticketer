@@ -21,6 +21,10 @@ step both ways.
 | Labels | The issue's labels. Missing labels are created on the repository. |
 | A comment, if you turn it on | A comment by the app, starting with the author's name |
 
+Mentions of people on the team (`@Name`) go to GitHub as their email address, so they don't notify a GitHub user who
+happens to have that login, and come back as `@Name`. Other `@handles` are left as written. If the repository is
+public, those email addresses are public too.
+
 Assignees, priority, due dates and pull requests don't sync. Deleting a task leaves its issue on GitHub; deleting or
 transferring an issue unlinks its task.
 

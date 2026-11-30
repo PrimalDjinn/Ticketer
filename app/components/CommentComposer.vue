@@ -37,7 +37,7 @@ const mode = ref<'reply' | 'internal'>('internal')
 
 // --- AI writing help (staff, when on) ---
 const { staff } = useAccess()
-const { data: aiStatus } = useFetch<AiStatusDTO>('/api/ai/status', { key: 'ai-status', default: () => ({ summaries: false, writing: false, triage: false }), immediate: !!props.aiTicketId && staff.value })
+const { data: aiStatus } = useFetch<AiStatusDTO>('/api/ai/status', { key: 'ai-status', getCachedData: keepAcrossPages, default: () => ({ summaries: false, writing: false, triage: false }), immediate: !!props.aiTicketId && staff.value })
 const aiOn = computed(() => !!props.aiTicketId && staff.value && aiStatus.value.writing)
 const writing = ref(false)
 async function aiWrite(writeMode: 'draft' | 'improve' | 'shorter' | 'friendlier' | 'formal' | 'fix') {

@@ -5,7 +5,8 @@
  */
 const props = defineProps<{ ticketId: number; footnote?: boolean }>()
 const toast = useToast()
-const { data, refresh } = await useFetch<TicketDuplicatesDTO>(() => `/api/tickets/${props.ticketId}/duplicates`, {
+const { data, refresh } = useFetch<TicketDuplicatesDTO>(() => `/api/tickets/${props.ticketId}/duplicates`, {
+  lazy: true,
   key: `duplicates-${props.ticketId}`,
   default: () => ({ duplicateOf: [], duplicates: [] }),
 })

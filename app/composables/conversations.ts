@@ -209,9 +209,12 @@ export type SupportChat = ReturnType<typeof useSupportChat>
 export function useDirectChats(options: { isViewing: (chatId: string) => boolean; onIncoming?: (m: MessageDTO) => void }) {
   const { user } = useUserSession()
   const { internal } = useAccess()
-  const chats = ref<ChatDTO[]>([])
+  // Shared by every chat button (one per page's navbar): loaded once per person, then kept current over realtime,
+  // instead of refetched on each navigation.
+  const chats = useState<ChatDTO[]>('direct-chats', () => [])
+  const loadedFor = useState<string | null>('direct-chats-for', () => null)
   const activeId = ref<string | null>(null)
-  const loaded = ref(false)
+  const loaded = computed(() => loadedFor.value !== null)
   const sending = ref(false)
 
   const active = computed(() => chats.value.find((c) => c.id === activeId.value) ?? null)
@@ -224,13 +227,18 @@ export function useDirectChats(options: { isViewing: (chatId: string) => boolean
   )
 
   async function load() {
+    const who = `${user.value?.id ?? ''}:${internal.value}`
     if (!internal.value) {
       chats.value = []
-      loaded.value = true
+      loadedFor.value = who
       return
     }
     chats.value = await $fetch<ChatDTO[]>('/api/chats').catch(() => [])
-    loaded.value = true
+    loadedFor.value = who
+  }
+  /** On mount: only when nobody has loaded them for this person yet. */
+  function loadOnce() {
+    if (loadedFor.value !== `${user.value?.id ?? ''}:${internal.value}`) return load()
   }
 
   async function markRead(chat: ChatDTO) {
@@ -263,7 +271,7 @@ export function useDirectChats(options: { isViewing: (chatId: string) => boolean
     }
   }
 
-  watch(() => [user.value?.id, internal.value], load, { immediate: import.meta.client })
+  watch(() => [user.value?.id, internal.value], loadOnce, { immediate: import.meta.client })
   onRealtimeResync(load)
   onRealtime('message.created', (message) => {
     const chat = chats.value.find((c) => c.id === message.chatId)

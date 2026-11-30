@@ -8,8 +8,6 @@ useLivePublicIssues(refreshOverview)
 const { data: signup } = await useFetch<SignupInfo>('/api/auth/signup', { key: 'signup-info' })
 const canRegister = computed(() => !!signup.value && (signup.value.firstAccount || signup.value.mode !== 'invite'))
 const { data: services } = await useFetch<{ services: PublicServiceDTO[] }>('/api/public/services', { default: () => ({ services: [] }) })
-/** With open public incidents, they come first and services follow; otherwise services lead. */
-const incidentsFirst = computed(() => overview.value.status.open > 0)
 
 const ways = [
   { title: 'Report an issue', text: 'Describe what went wrong and attach screenshots. No account needed.', icon: 'i-lucide-square-pen', to: '/tickets/new' },
@@ -69,8 +67,6 @@ useSeoMeta({
 
       <!-- Status -->
       <div class="mt-14 space-y-8">
-        <PublicServices v-if="!incidentsFirst" :services="services.services" />
-
         <section class="space-y-3" aria-labelledby="status-heading">
           <div class="flex items-baseline justify-between gap-3">
             <h2 id="status-heading" class="title-section">Current status</h2>
@@ -91,7 +87,7 @@ useSeoMeta({
           </ul>
         </section>
 
-        <PublicServices v-if="incidentsFirst" :services="services.services" />
+        <PublicServices :services="services.services" />
       </div>
 
       <section class="mt-16 flex flex-col items-center gap-3 rounded-[10px] border border-dashed border-default px-6 py-8 text-center">

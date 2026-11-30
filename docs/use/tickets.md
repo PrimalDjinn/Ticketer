@@ -22,6 +22,21 @@ If you register later in the same browser, the ticket moves to your account.
 
 Admins are notified of every new ticket. You follow your own tickets automatically.
 
+## Your queue
+
+**Home** shows what needs you, for people on the team:
+
+| Section | What's in it |
+| --- | --- |
+| **Needs you** | Unread @mentions, support chats assigned to you with unread messages, your overdue tasks, and open tickets assigned to you |
+| **Up for grabs** | Open tickets and chats nobody has picked up, oldest first (admins and members) |
+| **Waiting on others** | Your pending tickets, and your chats with nothing new |
+| **Coming up** | Your other tasks, by due date |
+
+The line at the top counts open and pending tickets, unassigned and unread chats, the median first reply, and any
+[monitored service](/admin/monitoring) that's down; each is a link. Press <kbd>J</kbd> and <kbd>K</kbd> to move
+through the list and <kbd>Enter</kbd> to open an item.
+
 ## Find tickets
 
 - People on the team see every ticket under **Tickets**, with tabs by status and filters for assignee, visibility,
