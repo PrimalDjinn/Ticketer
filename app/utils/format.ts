@@ -71,5 +71,44 @@ export function initials(name: string) {
 /** Error message from a failed $fetch, falling back to a generic one. */
 export function errorMessage(error: unknown, fallback = 'Something went wrong') {
   const e = error as { data?: { message?: string; statusMessage?: string }; message?: string }
-  return e?.data?.message || e?.data?.statusMessage || fallback
+  const message = e?.data?.message || e?.data?.statusMessage
+  return (message && validationMessage(message)) || message || fallback
+}
+
+interface ValidationIssue {
+  code?: string
+  origin?: string
+  minimum?: number | bigint
+  maximum?: number | bigint
+  path?: (string | number)[]
+  message?: string
+}
+
+/**
+ * Validation errors from the server (zod issues, sent as JSON text) as a sentence people can act on, e.g.
+ * "Name is required." instead of `[{"code":"too_small",…}]`. Anything else is returned as null.
+ */
+function validationMessage(text: string): string | null {
+  if (!text.startsWith('[')) return null
+  let issues: ValidationIssue[]
+  try {
+    issues = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!Array.isArray(issues) || !issues.length) return null
+  const sentences = issues.slice(0, 2).map((issue) => {
+    const key = [...(issue.path ?? [])].reverse().find((p) => typeof p === 'string') as string | undefined
+    const words = key ? key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\b(url|id|api)\b/gi, (w) => w.toUpperCase()) : 'A field'
+    const field = words.replace(/^./, (c) => c.toUpperCase())
+    if (issue.code === 'too_small' && issue.origin === 'string') return Number(issue.minimum) <= 1 ? `${field} is required.` : `${field} needs at least ${issue.minimum} characters.`
+    if (issue.code === 'too_big' && issue.origin === 'string') return `${field} can have at most ${issue.maximum} characters.`
+    if (issue.code === 'too_small' && issue.origin === 'array') return `Choose at least ${issue.minimum} for ${field.toLowerCase()}.`
+    if (issue.code === 'too_big' && issue.origin === 'array') return `Choose at most ${issue.maximum} for ${field.toLowerCase()}.`
+    if (issue.code === 'invalid_format' || issue.code === 'invalid_string') return `${field} isn’t valid.`
+    if (issue.code === 'invalid_value') return `Choose one of the options for ${field.toLowerCase()}.`
+    const detail = issue.message && !issue.message.startsWith('Invalid input') ? issue.message : 'isn’t valid'
+    return issue.message && /^[A-Z]/.test(issue.message) && !issue.message.startsWith('Invalid') && !issue.message.startsWith('Too ') ? issue.message.replace(/\.?$/, '.') : `${field}: ${detail}.`
+  })
+  return sentences.join(' ')
 }

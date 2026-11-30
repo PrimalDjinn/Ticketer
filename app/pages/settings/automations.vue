@@ -236,7 +236,7 @@ async function remove() {
       <template #body>
         <form id="automation-form" class="space-y-5" @submit.prevent="save">
           <UFormField label="Name" required>
-            <UInput v-model="draft.name" placeholder="Urgent tickets to on-call" class="w-full" maxlength="80" />
+            <UInput v-model="draft.name" placeholder="Urgent tickets to on-call" required class="w-full" maxlength="80" />
           </UFormField>
           <UFormField label="When">
             <USelect v-model="draft.trigger" :items="TRIGGERS" class="w-full" aria-label="When" />

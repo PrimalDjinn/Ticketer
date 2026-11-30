@@ -225,7 +225,7 @@ async function copy(text: string) {
       <template #body>
         <form id="webhook-form" class="space-y-4" @submit.prevent="save">
           <UFormField label="Name" required>
-            <UInput v-model="draft.name" placeholder="n8n" class="w-full" maxlength="80" />
+            <UInput v-model="draft.name" placeholder="n8n" required class="w-full" maxlength="80" />
           </UFormField>
           <UFormField label="Address" required help="Ticketer sends a POST with a JSON body. It must answer 2xx within 10 seconds.">
             <UInput v-model="draft.url" type="url" placeholder="https://n8n.example.com/webhook/ticketer" class="w-full" />
