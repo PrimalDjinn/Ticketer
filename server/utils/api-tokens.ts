@@ -74,6 +74,9 @@ export function apiError(status: number, code: string, message: string) {
  * return them, with their current role. Returns the token's scopes. Session cookies are never used here.
  */
 export async function authenticateToken(event: H3Event) {
+  // An automation's in-process call (server/utils/automations.ts): only localFetch can set this context.
+  const automation = event.context.automation as AutomationContext | undefined
+  if (automation) return authenticateAutomation(event, automation)
   const header = getRequestHeader(event, 'authorization') ?? ''
   const raw = header.match(/^Bearer\s+(tk[poa]_[0-9a-f]{40})$/i)?.[1]
   if (!raw) throw apiError(401, 'unauthenticated', 'Send an access token as "Authorization: Bearer tkp_…". Create one under Account → Access tokens.')

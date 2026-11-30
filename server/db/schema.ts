@@ -712,7 +712,7 @@ export const events = sqliteTable(
     type: text('type').notNull(),
     occurredAt: integer('occurred_at', { mode: 'timestamp_ms' }).notNull(),
     /** `user`, `app` (an integration or GitHub) or `system` (scheduled jobs). */
-    actorType: text('actor_type', { enum: ['user', 'app', 'system'] }).notNull(),
+    actorType: text('actor_type', { enum: ['user', 'app', 'automation', 'system'] }).notNull(),
     actorId: text('actor_id'),
     actorName: text('actor_name'),
     subjectType: text('subject_type').notNull(),
@@ -936,3 +936,24 @@ export const agentActivities = sqliteTable(
   },
   (t) => [index('agent_activities_session_idx').on(t.sessionId)],
 )
+
+/**
+ * Automations (rfcs/0001-apps-platform.md, phase 7): when an event happens and its conditions hold, run actions.
+ * Defined by admins in Settings → Automations; run by server/utils/automations.ts as the "Automations" account.
+ */
+export const automations = sqliteTable('automations', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  /** An event type: ticket.created, task.updated… */
+  trigger: text('trigger').notNull(),
+  conditions: text('conditions', { mode: 'json' }).$type<AutomationCondition[]>().notNull(),
+  actions: text('actions', { mode: 'json' }).$type<AutomationAction[]>().notNull(),
+  createdById: text('created_by_id').references(() => users.id, { onDelete: 'set null' }),
+  runCount: integer('run_count').notNull().default(0),
+  lastRunAt: integer('last_run_at', { mode: 'timestamp_ms' }),
+  lastError: text('last_error'),
+  lastErrorAt: integer('last_error_at', { mode: 'timestamp_ms' }),
+  createdAt: createdAt(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
+})

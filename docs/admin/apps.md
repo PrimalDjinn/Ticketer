@@ -61,5 +61,6 @@ These connections appear under **Account** > **Access tokens** for the person wh
 ## What's next
 
 - [Build an app](/integrate/apps)
+- [Automate routine work](/admin/automations)
 - [Control API access](/admin/api)
 - [Send events to other tools](/admin/webhooks)

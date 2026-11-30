@@ -70,6 +70,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | **Settings**: email, sign-in, integrations, webhooks, API | Yes | No | No | No | No |
 | Revoke anyone's access token | Yes | No | No | No | No |
 | Add, install, turn off and uninstall apps | Yes | No | No | No | No |
+| Add, change and turn off automations | Yes | No | No | No | No |
 | Assign or @mention an agent, and stop its work | Yes | Yes | No | No | No |
 | See an agent's progress on tickets and tasks | Yes | Yes | Yes | No | No |
 
