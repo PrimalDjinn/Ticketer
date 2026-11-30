@@ -12,5 +12,6 @@ export default defineEventHandler(async (event): Promise<ProjectBoardDTO> => {
     .where(eq(schema.tasks.projectId, project.id))
     .orderBy(asc(schema.tasks.position), asc(schema.tasks.id))
   const [[dto], tasks, labels, people] = await Promise.all([toProjectDTOs([project]), toTaskDTOs(rows), allLabels(), members()])
-  return { project: dto!, tasks, labels, members: people }
+  // Agents (apps that can be assigned or mentioned) come after the people, marked with `agent`.
+  return { project: dto!, tasks, labels, members: [...people, ...(await agentUsers())] }
 })

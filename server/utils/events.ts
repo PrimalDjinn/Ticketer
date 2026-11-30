@@ -192,8 +192,19 @@ export async function listEvents(event: H3Event) {
     .limit(input.limit)
   const notes = hasApiScope(event, 'notes:read')
   const data = rows
-    .filter((row) => hasApiScope(event, scopeForEvent(row.type)) && (notes || !isInternalNoteEvent(row)))
+    .filter((row) => !row.type.startsWith('agent.') && hasApiScope(event, scopeForEvent(row.type)) && (notes || !isInternalNoteEvent(row)))
     .map((row) => (notes ? toEventDTO(row) : { ...toEventDTO(row), data: withoutNotePreview(row.data) }))
   // `next` moves past filtered-out events too, so polling never stalls on them.
   return { data, next: rows.at(-1)?.id ?? input.after ?? null }
+}
+
+/** Records an event that doesn't come from realtime (agent sessions), and queues its webhook deliveries. */
+export async function recordEvent(event: H3Event, type: string, subject: { type: string; id: string }, data: Record<string, unknown>, actor?: EventActor) {
+  const who = actor ?? eventActor(event)
+  const [row] = await db
+    .insert(schema.events)
+    .values({ id: `evt_${ulid().toLowerCase()}`, type, occurredAt: new Date(), actorType: who.type, actorId: who.id, actorName: who.name, subjectType: subject.type, subjectId: subject.id, data, changes: null })
+    .returning()
+  await queueWebhookDeliveries(event, row!)
+  return row!
 }

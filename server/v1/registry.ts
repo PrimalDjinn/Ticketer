@@ -39,7 +39,7 @@ export interface Endpoint {
   /** OpenAPI style: `/tickets/{id}`. */
   path: string
   scope: ApiScope | null
-  tag: 'Account' | 'Tickets' | 'Support chats' | 'Projects' | 'Tasks' | 'People' | 'Events'
+  tag: 'Account' | 'Tickets' | 'Support chats' | 'Projects' | 'Tasks' | 'People' | 'Agents' | 'Events'
   summary: string
   description?: string
   params?: Record<string, 'integer' | 'string'>
@@ -340,6 +340,54 @@ export const endpoints: Endpoint[] = [
     description: 'Needs `tickets:write` or `tasks:write`, depending on what it is linked to.',
     params: { id: 'integer' },
     handler: linkDelete,
+  },
+
+  // Agents (apps only) -------------------------------------------------------------------------------------------------
+  {
+    method: 'GET',
+    path: '/agent-sessions/{id}',
+    tool: { name: 'get_agent_session', title: 'Get an agent session', readOnly: true },
+    scope: null,
+    tag: 'Agents',
+    summary: 'An agent session of your app, with its activities',
+    description: 'App tokens only, for sessions of the app itself.',
+    params: { id: 'string' },
+    handler: defineEventHandler(async (event) => {
+      const { id } = await getValidatedRouterParams(event, sessionParams.parse)
+      return (await sessionForApp(event, id)).dto
+    }),
+  },
+  {
+    method: 'POST',
+    path: '/agent-sessions/{id}/activities',
+    tool: { name: 'add_agent_activity', title: 'Report progress on an agent session' },
+    scope: null,
+    tag: 'Agents',
+    summary: 'Add a thought, action, question, response or error to a session',
+    description:
+      '`thought` and `action` show in the session. `elicitation` (a question) and `response` are also posted as a comment by the app (on tickets an internal note unless `internal` is false), which needs `tickets:write` or `tasks:write`. A response completes the session; a question waits for an answer.',
+    params: { id: 'string' },
+    body: activityBody,
+    handler: defineEventHandler(async (event) => {
+      const { id } = await getValidatedRouterParams(event, sessionParams.parse)
+      const input = await readValidatedBody(event, activityBody.parse)
+      return addActivity(event, (await sessionForApp(event, id)).row, input)
+    }),
+  },
+  {
+    method: 'PATCH',
+    path: '/agent-sessions/{id}',
+    tool: { name: 'update_agent_session', title: 'Update an agent session' },
+    scope: null,
+    tag: 'Agents',
+    summary: 'Mark a session active or complete, or set the address of your own view of it',
+    params: { id: 'string' },
+    body: sessionPatchBody,
+    handler: defineEventHandler(async (event) => {
+      const { id } = await getValidatedRouterParams(event, sessionParams.parse)
+      const input = await readValidatedBody(event, sessionPatchBody.parse)
+      return updateSession(event, (await sessionForApp(event, id)).row, input)
+    }),
   },
 
   // People and events --------------------------------------------------------------------------------------------------

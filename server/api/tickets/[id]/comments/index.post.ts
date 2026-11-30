@@ -92,6 +92,12 @@ export default defineEventHandler(async (event) => {
   await notify(event, yours, { type: 'comment', message: `${user.name} ${verb} your ticket ${title}`, link })
   await notify(event, audience.filter((uid) => uid !== ticket.creatorId), { type: 'comment', message: `${user.name} ${verb} ${title}`, link })
 
+  // The team (not apps, so agents can't set each other off) can start agents by mentioning them, and answer their questions.
+  if (isInternal(user) && !event.context.apiAppId) {
+    await startAgentSessions(event, { subject: { type: 'ticket', id }, userIds: mentioned, trigger: 'mentioned', by: user, prompt: input.body, internal: input.internal })
+    await promptWaitingAgents(event, { type: 'ticket', id }, user, input.body, mentioned, input.internal)
+  }
+
   const [dto] = await toCommentDTOs([comment!], user)
   return dto
 })

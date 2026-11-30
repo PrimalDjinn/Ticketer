@@ -29,6 +29,8 @@ const { data: board, refresh: refreshBoard } = useAsyncData(
 const statuses = computed(() => [...(board.value?.project.statuses ?? [])].sort((a, b) => a.position - b.position))
 const labels = computed(() => board.value?.labels ?? [])
 const members = computed(() => board.value?.members ?? [])
+/** Agents only where their app allows: some can be assigned, some @mentioned. */
+const mentionable = computed(() => members.value.filter((m) => !m.agent || m.agent.mentionable))
 const status = computed(() => statuses.value.find((s) => s.id === task.value?.statusId))
 const projectColor = computed(() => board.value?.project.color ?? task.value?.project.color)
 const fullLink = computed(() => (task.value ? `/projects/${task.value.project.key}/${task.value.number}` : ''))
@@ -583,6 +585,7 @@ function openInPlace(event: MouseEvent, id: number) {
       />
 
       <LinkedItems :key="task.id" subject="task" :id="task.id" :editable="canEdit" />
+      <AppsAgentSessions :key="`agents-${task.id}`" subject="task" :id="task.id" :can-stop="canEdit" />
       <AppsExtensions :key="`apps-${task.id}`" subject="task" :id="task.id" :can-act="canEdit" @refresh="refresh()" />
 
       <!-- Attachments -->
@@ -641,13 +644,13 @@ function openInPlace(event: MouseEvent, id: number) {
               :key="comment.id"
               :comment="comment"
               :endpoint="commentsEndpoint"
-              :people="members"
+              :people="mentionable"
               :readonly="!canEdit"
               @posted="addComment"
               @deleted="removeComment"
             />
           </div>
-          <CommentComposer v-if="canEdit" :endpoint="commentsEndpoint" :people="members" @posted="addComment" />
+          <CommentComposer v-if="canEdit" :endpoint="commentsEndpoint" :people="mentionable" @posted="addComment" />
         </template>
         <ProjectTaskActivity v-else :activity="task.activity" />
       </section>

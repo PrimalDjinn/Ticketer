@@ -7,7 +7,7 @@ const { user } = useUserSession()
 const assignee = computed(() => props.members.find((m) => m.id === props.task.assigneeId) ?? null)
 const items = computed(() => {
   const me = props.members.find((m) => m.id === user.value?.id)
-  const others = props.members.filter((m) => m.id !== me?.id)
+  const others = props.members.filter((m) => m.id !== me?.id && (!m.agent || m.agent.assignable))
   return [
     [
       ...(me && me.id !== props.task.assigneeId ? [{ label: 'Assign to me', icon: 'i-lucide-user-check', onSelect: () => emit('assign', me.id) }] : []),
@@ -15,7 +15,7 @@ const items = computed(() => {
     ],
     others.map((m) => ({
       label: m.name,
-      avatar: { text: initials(m.name), size: '2xs' as const },
+      avatar: m.agent ? { icon: 'i-lucide-bot', size: '2xs' as const } : { text: initials(m.name), size: '2xs' as const },
       type: 'checkbox' as const,
       checked: m.id === props.task.assigneeId,
       onUpdateChecked: () => emit('assign', m.id),

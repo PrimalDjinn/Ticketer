@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Phases 0 to 5 implemented (see [Implementation status](#implementation-status)); the rest is a proposal |
+| Status | Phases 0 to 6 implemented (see [Implementation status](#implementation-status)); the rest is a proposal |
 | Date | 2026-11-26 |
 | Scope | How other software extends Ticketer and calls it: a public API, webhooks, installable apps, UI extensions, and AI agents |
 
@@ -33,7 +33,7 @@ build a Slack or Linear bridge. They take roughly two months of focused work for
 
 ## Implementation status
 
-Built in November 2026. Phases 0 to 5 are done, adapted as follows.
+Built in November 2026. Phases 0 to 6 are done, adapted as follows.
 
 - **Phase 0, the event log.** Events are recorded where Ticketer already announces changes to the team in realtime
   (`publish` in `server/utils/realtime.ts` feeds `server/utils/events.ts`). That covers every route, GitHub sync and
@@ -70,6 +70,13 @@ Built in November 2026. Phases 0 to 5 are done, adapted as follows.
 - **Phase 5, UI extensions.** As designed: manifest `extensions` and `interactions.url`; requests signed like
   webhooks; card v1 (`server/utils/extensions.ts`) drawn by `components/apps/Card.vue`, with unknown blocks dropped.
   Panels need a team role, actions and forms need staff. Panels aren't cached; each page view asks the app.
+- **Phase 6, agents.** `agent_sessions` and `agent_activities` (`server/utils/agents.ts`). Manifest `bot.assignable` /
+  `bot.mentionable` put the bot in the assignee and mention pickers (marked `agent`). Assigning or mentioning starts a
+  session (or prompts the open one); team comments prompt sessions awaiting input. Events `agent.session.created`,
+  `.prompted`, `.stopped` are recorded in the event log but delivered only to the app's own webhook and left out of
+  `/api/v1/events`. Prompts from internal notes are withheld from apps without `notes:read`. Questions and responses
+  post comments through the API as the app. Changes made with app tokens never start sessions (loop prevention).
+  Sessions update live; staff can stop one.
 
 ## Contents
 

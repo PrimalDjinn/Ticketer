@@ -61,6 +61,9 @@ records every change.
 Under the relations, a task lists its **Links**, links to things elsewhere such as a pull request, and any panels and
 **Apps** actions from apps an admin has added.
 
+If an admin has added an agent, you can assign it a task or @mention it in a comment, as you would a teammate. Its
+progress shows on the task, with a **Stop** button; its questions and answers appear as comments.
+
 Descriptions and comments are written in Markdown, as on GitHub: `**bold**`, lists, `- [ ]` checklists, `` `code` ``,
 code blocks, tables and links. To change the description, click it; the editor shows the Markdown.
 

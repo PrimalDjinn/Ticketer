@@ -245,6 +245,7 @@ export async function ensureAssignable(userId: string | null | undefined) {
     columns: { id: true },
   })
   if (!user) throw createError({ status: 400, message: 'Tasks can only be assigned to admins and members' })
+  await ensureAgentAssignable(userId)
 }
 
 export async function setTaskLabels(taskId: number, labelIds: number[]) {
@@ -377,6 +378,7 @@ export async function createTask(
   publishTask(event, { type: 'task.created', body: dto })
   await followTask(event, task!.id, [user.id, task!.assigneeId])
   if (!input.fromGithub) pushTask(event, task!.id, { create: true })
+  if (user.id && task!.assigneeId) await startAgentSessions(event, { subject: { type: 'task', id: task!.id }, userIds: [task!.assigneeId], trigger: 'assigned', by: { id: user.id, name: user.name } })
   if (task!.assigneeId && task!.assigneeId !== user.id) {
     await notify(event, task!.assigneeId, { type: 'task', message: `${user.name} assigned you ${dto.ref}: ${task!.title}`, link: `/projects/${project.key}/${task!.number}` })
   }

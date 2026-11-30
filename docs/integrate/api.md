@@ -118,6 +118,9 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `GET` | `/tasks/{id}/links` | Links on a task | `tasks:read` |
 | `POST` | `/tasks/{id}/links` | Add a link to a task, or update the one with the same URL | `tasks:write` |
 | `DELETE` | `/links/{id}` | Remove a link | `tickets:write` or `tasks:write` |
+| `GET` | `/agent-sessions/{id}` | An agent session and its activities (the app's own token only) | None |
+| `PATCH` | `/agent-sessions/{id}` | Mark a session active or complete, or set its `externalUrl` | None |
+| `POST` | `/agent-sessions/{id}/activities` | Report a thought, action, question, response or error ([Build an agent](/integrate/apps#build-an-agent)) | None; questions and responses need the comment's scope |
 | `GET` | `/people` | The team: admins, members and viewers | `people:read` |
 | `GET` | `/events` | What happened, oldest first | The area's read scope |
 
@@ -147,6 +150,7 @@ Answers have the same shape as what Ticketer's own pages show, so a ticket from 
 | `401` | `token_expired` | Create a new token. |
 | `403` | `tokens_disabled` | An admin turned access tokens off. |
 | `403` | `app_disabled` | An app's token: an admin turned the app off or uninstalled it. |
+| `403` | `app_only` | Agent sessions: use the app's own token. |
 | `403` | `insufficient_scope` | The token lacks the scope named in `message`. |
 | `403` | None | Your role doesn't allow it, for example a viewer changing a ticket. |
 | `404` | `not_found` | No such endpoint. Missing tickets and tasks answer `404` too, with a message. |

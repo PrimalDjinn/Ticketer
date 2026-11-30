@@ -19,7 +19,8 @@ export default defineEventHandler(async (event) => {
   if (ticket.creatorId) outsideIds.push(ticket.creatorId)
   const outside = outsideIds.length ? await db.select().from(schema.users).where(inArray(schema.users.id, outsideIds)) : []
 
-  const people = new Map([...team, ...outside].map((u) => [u.id, toPublicUser(u)]))
+  const people = new Map<string, PublicUser>([...team, ...outside].map((u) => [u.id, toPublicUser(u)]))
+  if (isInternal(user)) for (const agent of await agentUsers('mentionable')) people.set(agent.id, agent)
   people.delete(user.id)
   const scrub = !isInternal(user)
   return [...people.values()]

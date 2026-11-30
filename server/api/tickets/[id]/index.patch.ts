@@ -33,6 +33,7 @@ export default defineEventHandler(async (event) => {
         columns: { id: true },
       })
       if (!person) throw createError({ status: 400, message: 'Tickets can only be assigned to admins and members' })
+      await ensureAgentAssignable(input.assigneeId)
     }
     patch.assigneeId = input.assigneeId
   }
@@ -66,6 +67,7 @@ export default defineEventHandler(async (event) => {
       link,
     })
   }
+  if (patch.assigneeId) await startAgentSessions(event, { subject: { type: 'ticket', id }, userIds: [patch.assigneeId], trigger: 'assigned', by: staff })
   if (patch.assigneeId && patch.assigneeId !== staff.id) {
     await notify(event, patch.assigneeId, { type: 'ticket', message: `${staff.name} assigned you ${title}`, link })
   }

@@ -13,6 +13,8 @@ access, turning it off and uninstalling it. For building one, see [Build an app]
 - An app can add links to tickets and tasks, such as a pull request or a deployment, shown under **Links**.
 - An app can add actions, in an **Apps** menu, and panels, cards in the sidebar, to tickets, tasks and support chats.
   They disappear when the app is turned off.
+- An app can be an agent: the team can assign it tickets and tasks, or @mention it, and it works on them, reporting
+  its progress on the page. Turning it off stops its open work.
 
 ## Before you begin
 
