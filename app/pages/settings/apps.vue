@@ -198,7 +198,7 @@ async function copy(text: string) {
           />
           <form v-if="mode === 'form'" id="app-form" class="space-y-4" @submit.prevent="create">
             <UFormField label="Name" required>
-              <UInput v-model="draft.name" placeholder="Release bot" maxlength="60" class="w-full" />
+              <UInput v-model="draft.name" placeholder="Release bot" maxlength="60" required class="w-full" />
             </UFormField>
             <UFormField label="Description">
               <UInput v-model="draft.description" maxlength="500" class="w-full" />

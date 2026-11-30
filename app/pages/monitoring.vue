@@ -406,12 +406,12 @@ async function removeChannel(c: AlertChannelDTO) {
         <template #body>
           <form id="monitor-form" class="space-y-4" @submit.prevent="save">
             <div class="grid gap-4 sm:grid-cols-2">
-              <UFormField label="Name" required><UInput v-model="draft.name" placeholder="API" class="w-full" /></UFormField>
+              <UFormField label="Name" required><UInput v-model="draft.name" placeholder="API" required class="w-full" /></UFormField>
               <UFormField label="Group" hint="Optional"><UInput v-model="draft.group" placeholder="Production" class="w-full" /></UFormField>
             </div>
             <div class="grid gap-4 sm:grid-cols-[8rem_1fr]">
               <UFormField label="Method"><USelect v-model="draft.method" :items="['GET', 'HEAD', 'POST']" class="w-full" /></UFormField>
-              <UFormField label="URL" required><UInput v-model="draft.url" placeholder="https://api.example.com/health" class="w-full" /></UFormField>
+              <UFormField label="URL" required><UInput v-model="draft.url" type="url" placeholder="https://api.example.com/health" required class="w-full" /></UFormField>
             </div>
             <div class="grid gap-4 sm:grid-cols-3">
               <UFormField label="Check"><USelect v-model="draft.intervalSec" :items="INTERVALS" class="w-full" /></UFormField>
@@ -482,13 +482,13 @@ async function removeChannel(c: AlertChannelDTO) {
       <UModal v-model:open="channelOpen" title="Add alert channel">
         <template #body>
           <form id="channel-form" class="space-y-4" @submit.prevent="saveChannel">
-            <UFormField label="Name" required><UInput v-model="channelDraft.name" placeholder="On-call Slack" class="w-full" /></UFormField>
+            <UFormField label="Name" required><UInput v-model="channelDraft.name" placeholder="On-call Slack" required class="w-full" /></UFormField>
             <UFormField label="Type">
               <USelect v-model="channelDraft.type" :items="typeItems" class="w-full" @update:model-value="channelDraft.values = {}" />
             </UFormField>
             <UFormField v-for="f in CHANNEL_TYPES[channelDraft.type].fields" :key="`${channelDraft.type}-${f.key}`" :label="f.label" :hint="f.optional ? 'Optional' : undefined">
               <UTextarea v-if="f.textarea" v-model="channelDraft.values[f.key]" :rows="3" :placeholder="f.placeholder" class="w-full font-mono text-xs" />
-              <UInput v-else v-model="channelDraft.values[f.key]" :type="f.secret ? 'password' : 'text'" autocomplete="off" :placeholder="f.placeholder" class="w-full" />
+              <UInput v-else v-model="channelDraft.values[f.key]" :type="f.secret ? 'password' : 'text'" autocomplete="off" :placeholder="f.placeholder" :required="!f.optional" class="w-full" />
             </UFormField>
             <p v-if="channelDraft.type === 'http'" class="text-xs text-muted">
               Placeholders: <code v-pre>{{monitor}} {{status}} {{kind}} {{error}} {{url}} {{since}} {{downFor}} {{message}} {{link}}</code>. With a JSON content type, values are escaped for JSON.

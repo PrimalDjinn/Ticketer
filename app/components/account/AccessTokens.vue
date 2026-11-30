@@ -97,7 +97,7 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
       <template #body>
         <form id="token-form" class="space-y-4" @submit.prevent="create">
           <UFormField label="Name" required help="What uses it, so you can tell tokens apart.">
-            <UInput v-model="draft.name" placeholder="Nightly report script" maxlength="80" class="w-full" />
+            <UInput v-model="draft.name" placeholder="Nightly report script" maxlength="80" required class="w-full" />
           </UFormField>
           <!-- A fieldset, not UFormField: UFormField gives every checkbox inside it the same id and label. -->
           <fieldset class="space-y-1.5">
