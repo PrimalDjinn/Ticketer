@@ -466,3 +466,61 @@ export interface AiStatusDTO {
   writing: boolean
   triage: boolean
 }
+
+/** Uptime monitoring (server/utils/monitoring.ts). Team only, except PublicServiceDTO. */
+export interface MonitorDTO {
+  id: number
+  name: string
+  publicName: string | null
+  group: string | null
+  type: 'http' | 'keyword'
+  url: string
+  method: 'GET' | 'HEAD' | 'POST'
+  hasHeaders: boolean
+  statusMin: number
+  statusMax: number
+  keyword: string | null
+  keywordAbsent: boolean
+  timeoutMs: number
+  intervalSec: number
+  confirmAfter: number
+  degradedMs: number | null
+  public: boolean
+  enabled: boolean
+  channelIds: number[]
+  remindMinutes: number | null
+  state: 'pending' | 'up' | 'down'
+  degraded: boolean
+  stateSince: string | number | Date | null
+  lastCheckAt: string | number | Date | null
+  lastMs: number | null
+  lastError: string | null
+  /** 0–1, or null before any check. */
+  uptime24h: number | null
+  uptime30d: number | null
+}
+export interface MonitorDayDTO {
+  /** YYYY-MM-DD (UTC). */
+  day: string
+  /** 0–1, or null without checks that day. */
+  uptime: number | null
+  downMinutes: number
+}
+export interface PublicServiceDTO {
+  id: number
+  name: string
+  group: string | null
+  state: 'pending' | 'up' | 'degraded' | 'down'
+  uptime90d: number | null
+  days: MonitorDayDTO[]
+}
+export interface AlertChannelDTO {
+  id: number
+  name: string
+  type: 'email' | 'slack' | 'mattermost' | 'discord' | 'teams' | 'telegram' | 'ntfy' | 'whatsapp' | 'twilio' | 'apprise' | 'webhook' | 'http'
+  enabled: boolean
+  /** Where it goes, without keys: a host, addresses or numbers. */
+  target: string
+  lastSentAt: string | number | Date | null
+  lastError: string | null
+}

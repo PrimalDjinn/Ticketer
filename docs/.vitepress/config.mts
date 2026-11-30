@@ -43,6 +43,7 @@ export default defineConfig({
           { text: 'Delete accounts and personal data', link: '/admin/delete-accounts' },
           { text: 'Sync projects with GitHub issues', link: '/admin/github' },
           { text: 'Connect an app', link: '/admin/integrations' },
+          { text: 'Monitor services and get alerts', link: '/admin/monitoring' },
           { text: 'Set up AI', link: '/admin/ai' },
           { text: 'Automate routine work', link: '/admin/automations' },
           { text: 'Install and manage apps', link: '/admin/apps' },

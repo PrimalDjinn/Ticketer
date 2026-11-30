@@ -111,6 +111,8 @@ export const WEBHOOK_EVENTS = [
   'task.deleted',
   'task.comment.created',
   'task.comment.deleted',
+  'monitor.down',
+  'monitor.up',
 ] as const
 export type WebhookEventType = (typeof WEBHOOK_EVENTS)[number]
 

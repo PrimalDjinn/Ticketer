@@ -134,6 +134,13 @@
       "when": 1796036926986,
       "tag": "0018_ai",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1796041056775,
+      "tag": "0019_monitoring",
+      "breakpoints": true
     }
   ]
 }
