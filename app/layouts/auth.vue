@@ -1,13 +1,13 @@
 <template>
-  <div class="relative flex min-h-dvh items-center justify-center overflow-hidden bg-default px-4 py-12">
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--ui-color-primary-500)/12%,transparent_60%)]" />
-    <div class="relative w-full max-w-sm">
-      <NuxtLink to="/" class="mb-8 flex items-center justify-center font-semibold text-highlighted">
+  <div class="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-muted px-4 py-12">
+    <div class="hero-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem]" aria-hidden="true" />
+    <div class="w-full max-w-[22rem]">
+      <NuxtLink to="/" class="mb-8 flex items-center justify-center">
         <BrandMark size="lg" />
       </NuxtLink>
-      <UCard variant="subtle" class="shadow-lg">
+      <div class="rounded-xl border border-default bg-default p-6 shadow-float sm:p-7">
         <slot />
-      </UCard>
+      </div>
     </div>
     <ChatWidget />
   </div>

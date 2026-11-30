@@ -15,7 +15,7 @@ const toast = useToast()
 const { refreshSite } = useSite()
 const { data, refresh } = await useFetch<BrandingView>('/api/settings/branding')
 
-const state = reactive({ name: '', accent: 'indigo' as AccentColor, website: '' })
+const state = reactive({ name: '', accent: 'cobalt' as AccentColor, website: '' })
 watch(
   data,
   (value) => {

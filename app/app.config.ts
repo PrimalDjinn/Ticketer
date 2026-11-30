@@ -1,7 +1,7 @@
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'indigo',
+      primary: 'cobalt',
       neutral: 'zinc',
     },
     // Markdown in descriptions and comments (<MDC>): Nuxt UI's prose is sized for documentation pages, so tighten it
