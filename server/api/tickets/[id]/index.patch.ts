@@ -10,8 +10,10 @@ export const body = z
     /** public: anyone with the link (and the public issues page) can read it, except internal notes. */
     visibility: z.enum(TICKET_VISIBILITIES).optional(),
     title: z.string().trim().min(1, 'The title cannot be empty').max(140, 'Keep the title under 140 characters').optional(),
+    /** The ticket's labels, replacing the current ones. Unknown ids are ignored. */
+    labelIds: z.array(z.number().int().positive()).max(20).optional(),
   })
-  .refine((v) => v.status !== undefined || v.assigneeId !== undefined || v.visibility !== undefined || v.title !== undefined, {
+  .refine((v) => v.status !== undefined || v.assigneeId !== undefined || v.visibility !== undefined || v.title !== undefined || v.labelIds !== undefined, {
     message: 'Nothing to change',
   })
 
@@ -41,7 +43,15 @@ export default defineEventHandler(async (event) => {
     Object.assign(patch, { visibility: input.visibility, publishedAt: input.visibility === 'public' ? now : null })
   }
   if (input.title !== undefined && input.title !== ticket.title) patch.title = input.title
-  if (!Object.keys(patch).length) return ticketDTO(ticket, staff)
+  let labelsChanged = false
+  if (input.labelIds !== undefined) {
+    const current = ((await ticketLabelIds([id])).get(id) ?? []).sort((a, b) => a - b).join()
+    if ([...new Set(input.labelIds)].sort((a, b) => a - b).join() !== current) {
+      await setTicketLabels(id, input.labelIds)
+      labelsChanged = true
+    }
+  }
+  if (!Object.keys(patch).length && !labelsChanged) return ticketDTO(ticket, staff)
 
   const [updated] = await db.update(schema.tickets).set({ ...patch, updatedAt: now }).where(eq(schema.tickets.id, id)).returning()
   // Whoever handles the ticket follows it.

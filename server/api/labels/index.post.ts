@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
-const body = z.object({ name: z.string().trim().min(1).max(40), color: z.enum(PALETTE).default('neutral') })
+const body = z.object({ name: z.string().trim().min(1).max(40), color: z.enum(PALETTE).default('neutral'), description: z.string().trim().max(300).nullable().optional() })
 
 export default defineEventHandler(async (event) => {
   await requireEditor(event)

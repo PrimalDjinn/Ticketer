@@ -97,7 +97,7 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `GET` | `/tickets` | List tickets | `tickets:read` |
 | `POST` | `/tickets` | Open a ticket | `tickets:write` |
 | `GET` | `/tickets/{id}` | Get a ticket with its replies, files and linked tasks | `tickets:read` |
-| `PATCH` | `/tickets/{id}` | Change a ticket's status, assignee, title or visibility | `tickets:write` |
+| `PATCH` | `/tickets/{id}` | Change a ticket's status, assignee, title, visibility or labels (`labelIds`) | `tickets:write` |
 | `DELETE` | `/tickets/{id}` | Delete a ticket, its replies and files (admins) | `tickets:write` |
 | `POST` | `/tickets/{id}/comments` | Reply to a ticket, or add an internal note | `tickets:write` |
 | `GET` | `/conversations` | List support chats | `conversations:read` |
@@ -122,6 +122,7 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `PATCH` | `/agent-sessions/{id}` | Mark a session active or complete, or set its `externalUrl` | None |
 | `POST` | `/agent-sessions/{id}/activities` | Report a thought, action, question, response or error ([Build an agent](/integrate/apps#build-an-agent)) | None; questions and responses need the comment's scope |
 | `GET` | `/people` | The team: admins, members and viewers | `people:read` |
+| `GET` | `/labels` | Labels for tickets and tasks, with their descriptions | None |
 | `GET` | `/events` | What happened, oldest first | The area's read scope |
 
 Answers have the same shape as what Ticketer's own pages show, so a ticket from the API looks like a ticket on screen.

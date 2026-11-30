@@ -117,6 +117,21 @@ async function assign(assigneeId: string | null) {
   }
 }
 
+// --- Labels (the team sees them; staff change them) ---
+const { data: labels } = await useFetch<LabelDTO[]>('/api/labels', { default: () => [], immediate: internal.value })
+onRealtime('labels.updated', (all) => (labels.value = all))
+const labelling = ref(false)
+async function setLabels(labelIds: number[]) {
+  labelling.value = true
+  try {
+    applyTicket(await $fetch<TicketDTO>(`/api/tickets/${id.value}`, { method: 'PATCH', body: { labelIds } }))
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    labelling.value = false
+  }
+}
+
 const updating = ref<TicketStatus | null>(null)
 async function setStatus(status: TicketStatus) {
   updating.value = status
@@ -391,6 +406,19 @@ async function copyReference() {
                     <UAvatar v-if="ticket.assigneeName" :text="initials(ticket.assigneeName)" size="2xs" />
                     {{ ticket.assigneeName ?? 'Not picked up yet' }}
                   </span>
+                </dd>
+              </div>
+              <div v-if="internal">
+                <dt class="text-muted">Labels</dt>
+                <dd class="mt-1">
+                  <LabelPicker
+                    :model-value="ticket.labelIds"
+                    :labels="labels"
+                    :readonly="!staff"
+                    :loading="labelling"
+                    @update:model-value="setLabels"
+                    @created="(l) => (labels = [...labels, l])"
+                  />
                 </dd>
               </div>
               <div>

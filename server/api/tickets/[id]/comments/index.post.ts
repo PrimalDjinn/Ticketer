@@ -17,6 +17,7 @@ export default defineEventHandler(async (event) => {
   if (!ticketAccess.reply(user, ticket)) {
     throw createError({ status: 403, message: isInternal(user) ? 'Viewers cannot reply on tickets' : 'You cannot reply on this ticket' })
   }
+  await limitOutsidePosting(event, user, 'reply')
   const { files, text, form } = await readMultipart(event)
   const input = fields.parse({
     body: text('body'),

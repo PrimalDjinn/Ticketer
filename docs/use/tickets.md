@@ -24,8 +24,8 @@ Admins are notified of every new ticket. You follow your own tickets automatical
 
 ## Find tickets
 
-- People on the team see every ticket under **Tickets**, with tabs by status and filters for assignee, visibility and
-  dates.
+- People on the team see every ticket under **Tickets**, with tabs by status and filters for assignee, visibility,
+  label and dates.
 - People outside the team see **My tickets** and can switch to **Public issues**.
 
 ## Reply and mention people
@@ -110,6 +110,17 @@ The task gets the ticket's title and description, followed by a line `— From s
 reference, the one shown in the ticket's header. Its priority follows the ticket's urgency: **Emergency** becomes
 **Urgent**, **Urgent** becomes **High**, and **Normal** becomes **No priority**. The ticket lists its tasks and their
 status under **Tasks**.
+
+## Label a ticket
+
+Labels sort tickets by topic, such as *billing* or *bug*. They're the same labels projects use for tasks, and only the
+team sees them.
+
+- On the ticket, choose labels under **Labels**. Type a new name and select it to create a label.
+- Under **Tickets**, filter by a label to see only those tickets.
+- An admin can make [automations](/admin/automations) act on labels, or add them.
+
+Admins and members can change a ticket's labels; viewers see them.
 
 ## Links and apps
 

@@ -34,10 +34,10 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | Method | Path | Does | Scope |
 | --- | --- | --- | --- |
 | `GET` | `/me` | Who the token acts as, and its scopes | Any |
-| `GET` | `/tickets` | List: `status`, `q`, `assignee` (`me`, `none` or a user ID), `visibility`, `from`, `to`, `page`, `pageSize` | `tickets:read` |
+| `GET` | `/tickets` | List: `status`, `q`, `assignee` (`me`, `none` or a user ID), `visibility`, `label` (a label ID), `from`, `to`, `page`, `pageSize` | `tickets:read` |
 | `POST` | `/tickets` | Open: `title` (≤140), `info` (≤10,000), `urgency` (`Default`, `Urgent`, `Emergency`), `visibility` (`private`, `public`; team only) | `tickets:write` |
 | `GET` | `/tickets/{id}` | One ticket with `comments`, `attachments`, `tasks` | `tickets:read` |
-| `PATCH` | `/tickets/{id}` | `status` (`Open`, `Pending`, `Resolved`, `Closed`), `assigneeId`, `title`, `visibility` | `tickets:write` |
+| `PATCH` | `/tickets/{id}` | `status` (`Open`, `Pending`, `Resolved`, `Closed`), `assigneeId`, `title`, `visibility`, `labelIds` (replaces the labels) | `tickets:write` |
 | `DELETE` | `/tickets/{id}` | Delete (admins only) | `tickets:write` |
 | `POST` | `/tickets/{id}/comments` | `body`, `internal` (needs `notes:write`), `parentId`, `mentions` (user IDs) | `tickets:write` |
 | `GET` | `/conversations` | Support chats: `status`, `assignee`, `q`, `page`, `pageSize` | `conversations:read` |
@@ -58,6 +58,7 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | `GET`/`PATCH` | `/agent-sessions/{id}` | An agent session (app tokens only, own sessions); PATCH `state` (`active`/`complete`) or `externalUrl` | None |
 | `POST` | `/agent-sessions/{id}/activities` | `{type, body, internal?}`, type one of thought, action, elicitation, response, error; questions and responses become comments | comment scope |
 | `GET` | `/people` | The team (for assignee and mention IDs) | `people:read` |
+| `GET` | `/labels` | Labels with `id`, `name`, `color`, `description` (for `labelIds`) | None |
 | `GET` | `/events` | Changes, oldest first (see below) | Area's read scope |
 
 Ticket and task IDs are numbers; user IDs are strings. Status IDs come from `GET /projects/{key}`.

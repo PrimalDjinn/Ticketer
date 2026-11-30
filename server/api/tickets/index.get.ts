@@ -13,6 +13,8 @@ export const query = z.object({
   mine: z.stringbool().optional(),
   /** Internal people: `me`, `none`, or a user id. */
   assignee: z.string().max(64).optional(),
+  /** Internal people: tickets with this label. */
+  label: z.coerce.number().int().positive().optional(),
   /** Internal people: public or private tickets only. */
   visibility: z.enum(TICKET_VISIBILITIES).optional(),
   /** People outside the team: their own tickets (default) or every public one. */
@@ -29,6 +31,7 @@ export default defineEventHandler(async (event) => {
   if (internal) {
     if (input.mine) where.push(eq(t.creatorId, user.id))
     if (input.visibility) where.push(eq(t.visibility, input.visibility))
+    if (input.label) where.push(inArray(t.id, db.select({ id: schema.ticketLabels.ticketId }).from(schema.ticketLabels).where(eq(schema.ticketLabels.labelId, input.label))))
     if (input.assignee) {
       where.push(input.assignee === 'none' ? isNull(t.assigneeId) : eq(t.assigneeId, input.assignee === 'me' ? user.id : input.assignee))
     }

@@ -13,6 +13,7 @@ export const fields = z.object({
 
 export default defineEventHandler(async (event) => {
   const user = await withFreshRole(await ensureUser(event))
+  await limitOutsidePosting(event, user, 'ticket')
   const { files, text } = await readMultipart(event)
 
   const input = fields.parse({ title: text('title'), info: text('info'), urgency: text('urgency') || undefined, visibility: text('visibility') || undefined })
