@@ -43,7 +43,7 @@ webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
 | Field | Meaning |
 | --- | --- |
 | `data.id` | The event's ID, the same as `webhook-id`. Use it to ignore an event you've already handled. |
-| `data.actor` | Who did it: `user`, `app` (an integration or GitHub sync, with its name), `automation` (an [automation](/admin/automations), with its name) or `system` (scheduled jobs). |
+| `data.actor` | Who did it: `user`, `app` (an integration or GitHub sync, with its name), `automation` (an [automation](/admin/automations), with its name), `ai` ([AI triage](/admin/ai)) or `system` (scheduled jobs). |
 | `data.subject` | What changed: its type and ID. |
 | `data.data` | The subject after the change, as the team sees it on screen. |
 | `data.changes` | For `*.updated` events: each top-level field that changed, with `from` and `to`. `null` otherwise. |

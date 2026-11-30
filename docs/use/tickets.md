@@ -122,6 +122,20 @@ team sees them.
 
 Admins and members can change a ticket's labels; viewers see them.
 
+## Use AI on a ticket
+
+If an admin has [turned on AI](/admin/ai), the team sees an **AI** card on tickets:
+
+- **Suggestions**: labels and urgency AI proposes for a new ticket. Select **Accept** to apply one, as you, or
+  **Dismiss**. If AI applied them itself, the card says so, and history shows **AI**.
+- **Possible spam**: AI thinks the ticket is spam. Ticketer doesn't act on it; select **Not spam** to clear it.
+- **Summarise**: a short summary of where the ticket stands, including internal notes. It's kept until the ticket
+  changes; select **Update summary** after that.
+
+In the reply box, admins and members get an **AI** menu: **Draft a reply** (or **Draft a note** while writing an
+internal note), then **Improve**, **Shorter**, **Friendlier**, **More formal** or **Fix spelling** for what you've
+written. AI fills the box; nothing is sent until you post it. A draft for a reply never uses internal notes.
+
 ## Links and apps
 
 The team sees a **Links** card on each ticket: links to things elsewhere, such as a pull request or an error report,

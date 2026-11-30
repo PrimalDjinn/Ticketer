@@ -97,7 +97,7 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `GET` | `/tickets` | List tickets | `tickets:read` |
 | `POST` | `/tickets` | Open a ticket | `tickets:write` |
 | `GET` | `/tickets/{id}` | Get a ticket with its replies, files and linked tasks | `tickets:read` |
-| `PATCH` | `/tickets/{id}` | Change a ticket's status, assignee, title, visibility or labels (`labelIds`) | `tickets:write` |
+| `PATCH` | `/tickets/{id}` | Change a ticket's status, assignee, title, visibility, urgency or labels (`labelIds`) | `tickets:write` |
 | `DELETE` | `/tickets/{id}` | Delete a ticket, its replies and files (admins) | `tickets:write` |
 | `POST` | `/tickets/{id}/comments` | Reply to a ticket, or add an internal note | `tickets:write` |
 | `GET` | `/conversations` | List support chats | `conversations:read` |

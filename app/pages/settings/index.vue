@@ -4,7 +4,7 @@ definePageMeta({ middleware: ['auth', 'admin'] })
 
 type Mail = { transport: 'cloudflare' | 'smtp' | 'none'; from: { value: string } }
 const { site } = useSite()
-const [{ data: mail }, { data: providers }, { data: settings }, { data: reminders }, { data: captcha }, { data: github }, { data: api }, { data: hooks }, { data: apps }, { data: autos }] = await Promise.all([
+const [{ data: mail }, { data: providers }, { data: settings }, { data: reminders }, { data: captcha }, { data: github }, { data: api }, { data: hooks }, { data: apps }, { data: autos }, { data: ai }] = await Promise.all([
   useFetch<Mail>('/api/settings/mail'),
   useFetch<{ password: boolean; oidc: { name: string } | null }>('/api/auth/providers'),
   useFetch<{ signup: SignupMode }>('/api/settings'),
@@ -15,6 +15,7 @@ const [{ data: mail }, { data: providers }, { data: settings }, { data: reminder
   useFetch<{ webhooks: { enabled: boolean; failingSince: string | null; disabledReason: string | null }[] }>('/api/settings/webhooks'),
   useFetch<{ apps: { enabled: boolean; pendingScopes: string[] | null }[] }>('/api/settings/apps'),
   useFetch<{ automations: { enabled: boolean; lastError: string | null }[] }>('/api/settings/automations'),
+  useFetch<{ enabled: boolean; problem: string | null; features: Record<string, boolean> }>('/api/settings/ai'),
 ])
 
 const signupLabel: Record<SignupMode, string> = {
@@ -100,6 +101,17 @@ const rows = computed(() => [
     to: '/settings/integrations',
     ok: true,
     status: 'Let other apps send their users here',
+  },
+  {
+    icon: 'i-lucide-sparkles',
+    title: 'AI',
+    to: '/settings/ai',
+    ok: !ai.value?.enabled || !ai.value.problem,
+    status: !ai.value?.enabled
+      ? 'Off'
+      : ai.value.problem
+        ? ai.value.problem
+        : `On: ${Object.entries(ai.value.features).filter(([, on]) => on).map(([k]) => ({ triage: 'triage', summaries: 'summaries', writing: 'writing help' })[k]).join(', ') || 'no features yet'}`,
   },
   {
     icon: 'i-lucide-workflow',
