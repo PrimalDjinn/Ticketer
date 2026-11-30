@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const input = await readValidatedBody(event, body.parse)
   const fromUrl = 'manifestUrl' in input
   const manifest = fromUrl ? await fetchManifest(input.manifestUrl) : parseManifest(input.manifest)
-  const { app, secret } = await createApp(event, { kind: fromUrl ? 'shared' : 'custom', manifest, manifestUrl: fromUrl ? input.manifestUrl : null, installedById: admin.id })
+  const { app, secret } = await installApp(event, { kind: fromUrl ? 'shared' : 'custom', manifest, manifestUrl: fromUrl ? input.manifestUrl : null, installedById: admin.id })
   const { token } = await issueAppToken(app)
   const [dto] = await appsWithBots([app])
   return { app: dto, token, secret }

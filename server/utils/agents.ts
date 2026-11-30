@@ -211,7 +211,7 @@ export async function addActivity(event: H3Event, row: SessionRow, input: z.outp
   return dto
 }
 
-export async function updateSession(event: H3Event, row: SessionRow, input: z.output<typeof sessionPatchBody>) {
+export async function updateAgentSession(event: H3Event, row: SessionRow, input: z.output<typeof sessionPatchBody>) {
   await db
     .update(schema.agentSessions)
     .set({ ...(input.state ? { state: input.state } : {}), ...(input.externalUrl !== undefined ? { externalUrl: input.externalUrl } : {}), updatedAt: new Date() })
