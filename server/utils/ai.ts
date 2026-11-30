@@ -39,8 +39,15 @@ export const aiSettingsShape = z.object({
     .object({ summaries: z.boolean().default(false), writing: z.boolean().default(false), triage: z.boolean().default(false) })
     .default({ summaries: false, writing: false, triage: false }),
   triage: z
-    .object({ labels: triageMode.default('suggest'), urgency: triageMode.default('suggest'), spam: z.boolean().default(true), guide: z.string().max(2000).default('') })
-    .default({ labels: 'suggest', urgency: 'suggest', spam: true, guide: '' }),
+    .object({
+      labels: triageMode.default('suggest'),
+      urgency: triageMode.default('suggest'),
+      spam: z.boolean().default(true),
+      /** off; suggest (the team sees it); reply (AI tells the reporter when they can see the original). */
+      duplicates: z.enum(['off', 'suggest', 'reply']).default('suggest'),
+      guide: z.string().max(2000).default(''),
+    })
+    .default({ labels: 'suggest', urgency: 'suggest', spam: true, duplicates: 'suggest', guide: '' }),
   limits: z
     .object({ dailyTokens: z.number().int().min(1000).max(1_000_000_000).default(2_000_000), perPersonDaily: z.number().int().min(1).max(10_000).default(100) })
     .default({ dailyTokens: 2_000_000, perPersonDaily: 100 }),

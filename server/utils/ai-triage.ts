@@ -110,6 +110,7 @@ export async function runTriage(event: H3Event, row: EventRow) {
     const proposal = await classify(event, config, { title: ticketTitle(ticket), info: ticket.info }, labels)
     await recordAiUsage({ feature: 'triage', model: proposal.model, inputTokens: proposal.inputTokens, outputTokens: proposal.outputTokens, subject: { type: 'ticket', id: ticketId } })
     await saveProposal(event, config, ticket, proposal)
+    await detectDuplicate(event, config, ticket)
   } catch (error) {
     log.warn('triage failed', { ticket: ticketId, error: error instanceof Error ? error.message : String(error) })
     await recordAiUsage({ feature: 'triage', model: config.classifier === 'llm' ? config.model : config.classifier, subject: { type: 'ticket', id: ticketId }, ok: false }).catch(() => {})

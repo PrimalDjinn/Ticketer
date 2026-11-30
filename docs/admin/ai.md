@@ -68,6 +68,13 @@ The main switch turns everything off at once; the feature switches stay as they 
 - **Guidance**: a few sentences on how your team sorts tickets, such as "Anything about invoices or refunds is
   *billing*."
 - **Flag possible spam**: marks likely spam on the ticket. Ticketer never acts on it by itself.
+- **Duplicates**: looks for an open ticket about the same problem.
+  - **Suggest to the team**: the team sees **Possible duplicate** on the new ticket, with **Link as duplicate** and
+    **Dismiss**.
+  - **Tell the reporter**: when the reporter can see the original (it's public, or they opened it too), AI also
+    replies with a link to it and makes them follow it, so they hear about changes there. The reporter can select
+    **This is a different problem**: the link and the follow are undone, and the team gets an internal note to look
+    at it. If the reporter can't see the original, only the team is told; private tickets are never revealed.
 
 Labels applied by AI can start [automations](/admin/automations), for example to assign every *billing* ticket to the
 person who handles billing.
@@ -86,7 +93,7 @@ Ticketer records counts only, never what was sent or answered. Summaries are kep
 
 | Feature | Sends |
 | --- | --- |
-| Triage | The ticket's title and description |
+| Triage | The ticket's title and description; for duplicates, also the title and start of each similar open ticket |
 | Summaries | The ticket, its replies and internal notes |
 | Drafting a reply | The ticket and its replies, without internal notes |
 | Drafting an internal note | The ticket, its replies and internal notes |

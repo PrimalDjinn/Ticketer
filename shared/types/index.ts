@@ -220,6 +220,7 @@ export type RealtimeEvent =
   | { type: 'ping'; body: number }
   | { type: 'agent.session.updated'; body: AgentSessionDTO }
   | { type: 'ai.suggestions'; body: { ticketId: number; suggestions: AiSuggestionDTO[] } }
+  | { type: 'ticket.duplicates'; body: { ticketIds: number[] } }
   | TaskRealtime
 
 export type RealtimeEventType = RealtimeEvent['type']
@@ -523,4 +524,20 @@ export interface AlertChannelDTO {
   target: string
   lastSentAt: string | number | Date | null
   lastError: string | null
+}
+
+/** Duplicates around a ticket (server/utils/ai-duplicates.ts), filtered to what the viewer may see. */
+export interface TicketDuplicatesDTO {
+  /** Tickets this one may be a duplicate of. Outside the team: only linked ones they can see. */
+  duplicateOf: {
+    id: number
+    state: 'suggested' | 'linked' | 'rejected'
+    source: 'ai' | 'person'
+    confidence: number | null
+    ticket: { id: number; reference: string; title: string; status: TicketStatus; public: boolean; link: string }
+    /** Whether the viewer may say it's a different problem (the reporter, for AI's links; the team, always). */
+    canReject: boolean
+  }[]
+  /** Tickets linked as duplicates of this one: the footnote. */
+  duplicates: { id: number; reference: string; title: string; status: TicketStatus; public: boolean; link: string }[]
 }

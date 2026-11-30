@@ -284,6 +284,8 @@ async function copyReference() {
             <AttachmentGrid :attachments="ticket.attachments" />
           </section>
 
+          <TicketDuplicates :key="`dup-${ticket.id}`" :ticket-id="ticket.id" />
+
           <UAlert
             v-if="ticket.conversationId"
             color="neutral"
@@ -338,6 +340,8 @@ async function copyReference() {
               :title="internal ? 'You have read-only access' : 'Replies are closed for you on this ticket'"
               :description="internal ? 'Viewers can follow tickets but not reply or change them.' : undefined"
             />
+
+            <TicketDuplicates :key="`dup-note-${ticket.id}`" :ticket-id="ticket.id" footnote />
           </section>
         </div>
 
