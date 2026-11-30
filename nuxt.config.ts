@@ -140,7 +140,7 @@ export default defineNuxtConfig({
     // listed under `triggers.crons` in wrangler.jsonc.
     scheduledTasks: {
       '0 * * * *': ['reminders:due'],
-      '* * * * *': ['webhooks:deliver'],
+      '* * * * *': ['webhooks:deliver', 'monitors:check'],
     },
     // Migrations ship with the server so the Node build can apply them to the volume on boot.
     serverAssets: [{ baseName: 'migrations', dir: './db/migrations/sqlite' }],

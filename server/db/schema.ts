@@ -1035,3 +1035,118 @@ export const aiSummaries = sqliteTable('ai_summaries', {
   model: text('model').notNull(),
   createdAt: createdAt(),
 })
+
+/**
+ * Uptime monitoring (rfcs/0003-uptime-monitoring.md). Monitors are checked by the every-minute job; raw checks are
+ * kept a few days, hourly and daily rollups much longer, outages for good.
+ */
+export const monitors = sqliteTable('monitors', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  /** What the status page shows instead of the name, so internal names stay internal. */
+  publicName: text('public_name'),
+  group: text('group'),
+  type: text('type', { enum: ['http', 'keyword'] }).notNull().default('http'),
+  url: text('url').notNull(),
+  method: text('method', { enum: ['GET', 'HEAD', 'POST'] }).notNull().default('GET'),
+  /** Request headers as encrypted JSON (they often hold tokens). */
+  headers: text('headers'),
+  statusMin: integer('status_min').notNull().default(200),
+  statusMax: integer('status_max').notNull().default(399),
+  keyword: text('keyword'),
+  /** keyword monitors: up when the body contains it, or when it doesn't. */
+  keywordAbsent: integer('keyword_absent', { mode: 'boolean' }).notNull().default(false),
+  timeoutMs: integer('timeout_ms').notNull().default(10_000),
+  intervalSec: integer('interval_sec').notNull().default(60),
+  confirmAfter: integer('confirm_after').notNull().default(2),
+  /** Up but slower than this counts as degraded. */
+  degradedMs: integer('degraded_ms'),
+  public: integer('public', { mode: 'boolean' }).notNull().default(false),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  channelIds: text('channel_ids', { mode: 'json' }).$type<number[]>().notNull().default([]),
+  /** Remind the channels every N minutes while down; null = once. */
+  remindMinutes: integer('remind_minutes'),
+  position: integer('position').notNull().default(0),
+  state: text('state', { enum: ['pending', 'up', 'down'] }).notNull().default('pending'),
+  stateSince: integer('state_since', { mode: 'timestamp_ms' }),
+  failStreak: integer('fail_streak').notNull().default(0),
+  lastCheckAt: integer('last_check_at', { mode: 'timestamp_ms' }),
+  nextCheckAt: integer('next_check_at', { mode: 'timestamp_ms' }),
+  lastMs: integer('last_ms'),
+  lastError: text('last_error'),
+  lastAlertAt: integer('last_alert_at', { mode: 'timestamp_ms' }),
+  createdAt: createdAt(),
+})
+
+export const monitorChecks = sqliteTable(
+  'monitor_checks',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    monitorId: integer('monitor_id')
+      .notNull()
+      .references(() => monitors.id, { onDelete: 'cascade' }),
+    at: integer('at', { mode: 'timestamp_ms' }).notNull(),
+    ok: integer('ok', { mode: 'boolean' }).notNull(),
+    status: integer('status'),
+    ms: integer('ms'),
+    error: text('error'),
+  },
+  (t) => [index('monitor_checks_monitor_at_idx').on(t.monitorId, t.at), index('monitor_checks_at_idx').on(t.at)],
+)
+
+/** Rollups: `bucket` is the start of the hour (ms) or the UTC day (ms at 00:00). */
+export const monitorHourly = sqliteTable(
+  'monitor_hourly',
+  {
+    monitorId: integer('monitor_id')
+      .notNull()
+      .references(() => monitors.id, { onDelete: 'cascade' }),
+    bucket: integer('bucket').notNull(),
+    checks: integer('checks').notNull(),
+    failures: integer('failures').notNull(),
+    totalMs: integer('total_ms').notNull(),
+    maxMs: integer('max_ms').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.monitorId, t.bucket] })],
+)
+
+export const monitorDaily = sqliteTable(
+  'monitor_daily',
+  {
+    monitorId: integer('monitor_id')
+      .notNull()
+      .references(() => monitors.id, { onDelete: 'cascade' }),
+    bucket: integer('bucket').notNull(),
+    checks: integer('checks').notNull(),
+    failures: integer('failures').notNull(),
+    totalMs: integer('total_ms').notNull(),
+    maxMs: integer('max_ms').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.monitorId, t.bucket] })],
+)
+
+export const monitorOutages = sqliteTable(
+  'monitor_outages',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    monitorId: integer('monitor_id')
+      .notNull()
+      .references(() => monitors.id, { onDelete: 'cascade' }),
+    startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
+    endedAt: integer('ended_at', { mode: 'timestamp_ms' }),
+    error: text('error'),
+  },
+  (t) => [index('monitor_outages_monitor_idx').on(t.monitorId, t.startedAt)],
+)
+
+/** Where alerts go: chat tools, email, phones, or any HTTP request. `config` is encrypted JSON (it holds keys). */
+export const alertChannels = sqliteTable('alert_channels', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  type: text('type', { enum: ['email', 'slack', 'mattermost', 'discord', 'teams', 'telegram', 'ntfy', 'whatsapp', 'twilio', 'apprise', 'webhook', 'http'] }).notNull(),
+  config: text('config').notNull(),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  lastSentAt: integer('last_sent_at', { mode: 'timestamp_ms' }),
+  lastError: text('last_error'),
+  createdAt: createdAt(),
+})

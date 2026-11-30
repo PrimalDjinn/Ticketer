@@ -63,6 +63,7 @@ webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
 | `project.updated`, `project.deleted` | A project's name, statuses or fields change, or it's deleted. |
 | `task.created`, `task.updated`, `task.deleted` | Tasks change, including through GitHub sync. |
 | `task.comment.created`, `task.comment.deleted` | Task comments. |
+| `monitor.down`, `monitor.up` | A [monitor](/admin/monitoring) went down or came back. `data` has its `id`, `name`, `error` and `downMinutes`. |
 | `webhook.test` | **Send a test event** in Settings. Not retried. |
 
 Agent events (`agent.session.*`) go only to the app the session belongs to; see [Build an agent](/integrate/apps#build-an-agent).

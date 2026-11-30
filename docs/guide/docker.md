@@ -72,10 +72,11 @@ The `ticketer_data` volume holds everything Ticketer writes:
 
 | Path in the container | Contents |
 | --- | --- |
-| `/app/.data/db/sqlite.db` | SQLite database |
+| `/app/.data/db/sqlite.db` | SQLite database, with `sqlite.db-wal` and `sqlite.db-shm` next to it (write-ahead log) |
 | `/app/.data/blob/` | Uploaded files |
 
-Back up the whole volume. Compose prefixes the volume name with the project name, for example
+Back up the whole volume, including the `-wal` file, or stop the container first. The `-wal` file holds recent changes
+until SQLite folds them into `sqlite.db`. Compose prefixes the volume name with the project name, for example
 `ticketer_ticketer_data`; run `docker volume ls` to find it.
 
 ## Choose an image tag
