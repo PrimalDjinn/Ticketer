@@ -267,7 +267,7 @@ async function copyReference() {
               <UButton color="neutral" variant="ghost" icon="i-lucide-x" aria-label="Cancel editing" @click="editingTitle = false" />
             </form>
             <div v-else class="group flex items-start gap-2">
-              <h1 class="min-w-0 text-xl font-semibold break-words text-highlighted">{{ ticket.title }}</h1>
+              <h1 class="min-w-0 text-[22px] leading-tight font-semibold tracking-[-0.02em] break-words text-highlighted">{{ ticket.title }}</h1>
               <UButton
                 v-if="staff"
                 icon="i-lucide-pencil"

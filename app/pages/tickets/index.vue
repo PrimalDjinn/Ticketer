@@ -287,7 +287,7 @@ const emptyText = computed(() => {
         :columns="columns"
         :loading="status === 'pending'"
         class="flex-1"
-        :ui="{ tr: 'cursor-pointer', td: 'py-3' }"
+        :ui="{ tr: 'cursor-pointer', td: 'py-2.5' }"
         @select="(_e, row) => navigateTo(`/tickets/${row.original.id}`)"
       >
         <template #title-cell="{ row }">
@@ -303,8 +303,8 @@ const emptyText = computed(() => {
                 <LabelChip v-if="labelsById.get(labelId)" :label="labelsById.get(labelId)!" />
               </template>
             </span>
-            <p class="text-xs text-muted">
-              #{{ shortRef(row.original.reference) }}<span class="md:hidden"> · <NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
+            <p class="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+              <span class="ref-chip">#{{ shortRef(row.original.reference) }}</span><span class="md:hidden"><NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
             </p>
           </div>
         </template>
