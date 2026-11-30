@@ -98,7 +98,7 @@ export function ticketTitle(t: Pick<TicketRow, 'title' | 'info'>) {
  * The ticket as the API returns it. People outside the team never receive other people's user ids: `creatorId` is
  * kept only when it is their own, `assigneeId` is dropped (the name stays).
  */
-export function toTicketDTO(t: TicketRow, creatorName?: string | null, assigneeName?: string | null, viewer?: TicketViewer | null): TicketDTO {
+export function toTicketDTO(t: TicketRow, creatorName?: string | null, assigneeName?: string | null, viewer?: TicketViewer | null, labelIds: number[] = []): TicketDTO {
   const outside = !!viewer && !isInternal(viewer)
   return {
     id: t.id,
@@ -116,12 +116,30 @@ export function toTicketDTO(t: TicketRow, creatorName?: string | null, assigneeN
     createdAt: t.createdAt,
     updatedAt: t.updatedAt,
     resolvedAt: t.resolvedAt,
+    labelIds: outside ? [] : labelIds,
   }
 }
 
+/** Label ids per ticket. */
+export async function ticketLabelIds(ticketIds: number[]) {
+  const map = new Map<number, number[]>()
+  if (!ticketIds.length) return map
+  const rows = await db.select().from(schema.ticketLabels).where(inArray(schema.ticketLabels.ticketId, ticketIds))
+  for (const r of rows) map.set(r.ticketId, [...(map.get(r.ticketId) ?? []), r.labelId])
+  return map
+}
+
+/** Replaces a ticket's labels with those of `labelIds` that exist. */
+export async function setTicketLabels(ticketId: number, labelIds: number[]) {
+  await db.delete(schema.ticketLabels).where(eq(schema.ticketLabels.ticketId, ticketId))
+  if (!labelIds.length) return
+  const valid = await db.select({ id: schema.labels.id }).from(schema.labels).where(inArray(schema.labels.id, [...new Set(labelIds)]))
+  if (valid.length) await db.insert(schema.ticketLabels).values(valid.map((l) => ({ ticketId, labelId: l.id })))
+}
+
 export async function withCreatorNames(rows: TicketRow[], viewer?: TicketViewer | null) {
-  const names = await namesFor(rows.flatMap((r) => [r.creatorId, r.assigneeId]))
-  return rows.map((r) => toTicketDTO(r, r.creatorId ? names.get(r.creatorId) : null, r.assigneeId ? names.get(r.assigneeId) : null, viewer))
+  const [names, labels] = await Promise.all([namesFor(rows.flatMap((r) => [r.creatorId, r.assigneeId])), ticketLabelIds(rows.map((r) => r.id))])
+  return rows.map((r) => toTicketDTO(r, r.creatorId ? names.get(r.creatorId) : null, r.assigneeId ? names.get(r.assigneeId) : null, viewer, labels.get(r.id) ?? []))
 }
 
 /** One ticket with both names resolved. */
@@ -199,7 +217,7 @@ export async function ticketDetail(ticket: TicketRow, viewer?: TicketViewer | nu
         .where(eq(schema.tasks.ticketId, ticket.id))
     : []
   return {
-    ...toTicketDTO(ticket, ticket.creatorId ? names.get(ticket.creatorId) : null, ticket.assigneeId ? names.get(ticket.assigneeId) : null, viewer),
+    ...toTicketDTO(ticket, ticket.creatorId ? names.get(ticket.creatorId) : null, ticket.assigneeId ? names.get(ticket.assigneeId) : null, viewer, (await ticketLabelIds([ticket.id])).get(ticket.id) ?? []),
     attachments: files.get(ticket.id) ?? [],
     comments: await toCommentDTOs(commentRows, viewer),
     ...watchers,
@@ -269,9 +287,9 @@ export async function publishToTicket(
 
 export async function broadcastTicket(event: H3Event, ticket: TicketRow, type: 'ticket.created' | 'ticket.updated') {
   if (ticket.visibility === 'public') await broadcastPublicIssue(event, ticket, 'updated')
-  const names = await namesFor([ticket.creatorId, ticket.assigneeId])
+  const [names, labels] = await Promise.all([namesFor([ticket.creatorId, ticket.assigneeId]), ticketLabelIds([ticket.id])])
   const dto = (viewer?: TicketViewer) =>
-    toTicketDTO(ticket, ticket.creatorId ? names.get(ticket.creatorId) : null, ticket.assigneeId ? names.get(ticket.assigneeId) : null, viewer)
+    toTicketDTO(ticket, ticket.creatorId ? names.get(ticket.creatorId) : null, ticket.assigneeId ? names.get(ticket.assigneeId) : null, viewer, labels.get(ticket.id) ?? [])
   await publishToTicket(event, ticket, { type, body: dto() }, (userId) => ({ type, body: dto({ id: userId, role: 'external', isGuest: false }) }))
 }
 

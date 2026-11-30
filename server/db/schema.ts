@@ -403,6 +403,8 @@ export const labels = sqliteTable('labels', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull().unique(),
   color: text('color').notNull().default('neutral'),
+  /** When the label applies, in a sentence: shown in pickers and used by AI triage. */
+  description: text('description'),
 })
 
 export const taskLabels = sqliteTable(
@@ -956,4 +958,25 @@ export const automations = sqliteTable('automations', {
   lastErrorAt: integer('last_error_at', { mode: 'timestamp_ms' }),
   createdAt: createdAt(),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
+})
+
+/** Labels on tickets: the same workspace labels tasks use. Team only. */
+export const ticketLabels = sqliteTable(
+  'ticket_labels',
+  {
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    labelId: integer('label_id')
+      .notNull()
+      .references(() => labels.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.labelId] }), index('ticket_labels_label_idx').on(t.labelId)],
+)
+
+/** Fixed-window counters for rate limits that must hold across Workers isolates and Node processes. */
+export const rateLimits = sqliteTable('rate_limits', {
+  key: text('key').primaryKey(),
+  windowStart: integer('window_start').notNull(),
+  count: integer('count').notNull().default(0),
 })

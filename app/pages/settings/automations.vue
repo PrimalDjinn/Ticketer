@@ -2,17 +2,18 @@
 /** Settings → Automations: when something happens and conditions hold, do things. See docs/admin/automations.md. */
 definePageMeta({ middleware: ['auth', 'admin'] })
 
-type FieldInfo = { label: string; kind: 'text' | 'enum' | 'person' | 'boolean'; options?: string[] }
+type FieldInfo = { label: string; kind: 'text' | 'enum' | 'person' | 'boolean' | 'label'; options?: string[] }
 interface Payload {
   automations: AutomationDTO[]
   fields: Record<AutomationTrigger, Record<string, FieldInfo>>
   people: { id: string; name: string; agent: boolean }[]
   projects: { id: number; name: string }[]
+  labels: LabelDTO[]
 }
 
 const toast = useToast()
 const { data, refresh } = await useFetch<Payload>('/api/settings/automations', {
-  default: () => ({ automations: [], fields: {} as Payload['fields'], people: [], projects: [] }),
+  default: () => ({ automations: [], fields: {} as Payload['fields'], people: [], projects: [], labels: [] }),
 })
 
 const TRIGGERS: { value: AutomationTrigger; label: string }[] = [
@@ -36,6 +37,7 @@ const ACTIONS: { value: AutomationAction['type']; label: string; area: 'ticket' 
   { value: 'ticket.set_status', label: 'Set the ticket’s status', area: 'ticket' },
   { value: 'ticket.assign', label: 'Assign the ticket', area: 'ticket' },
   { value: 'ticket.comment', label: 'Add a note or reply', area: 'ticket' },
+  { value: 'ticket.add_label', label: 'Add a label', area: 'ticket' },
   { value: 'task.assign', label: 'Assign the task', area: 'task' },
   { value: 'task.set_priority', label: 'Set the task’s priority', area: 'task' },
   { value: 'task.comment', label: 'Add a comment', area: 'task' },
@@ -47,11 +49,13 @@ const opLabel = (o: string) => OPERATORS.find((x) => x.value === o)?.label ?? o
 const actionLabel = (a: string) => ACTIONS.find((x) => x.value === a)?.label ?? a
 const personName = (id: string | null) => (id ? (data.value.people.find((p) => p.id === id)?.name ?? 'someone removed') : 'nobody')
 const fieldsOf = (t: AutomationTrigger) => data.value.fields[t] ?? {}
+const labelName = (id: number) => data.value.labels.find((l) => l.id === id)?.name ?? 'a removed label'
 function describeCondition(t: AutomationTrigger, c: AutomationCondition) {
   const f = fieldsOf(t)[c.field]
   let value = c.value ?? ''
   if (f?.kind === 'person') value = personName(value)
   if (c.field === 'projectId') value = data.value.projects.find((p) => String(p.id) === value)?.name ?? value
+  if (f?.kind === 'label') value = labelName(Number(value))
   return `${f?.label ?? c.field} ${opLabel(c.op)}${OPERATORS.find((o) => o.value === c.op)?.needsValue ? ` “${value}”` : ''}`
 }
 function describeAction(a: AutomationAction) {
@@ -63,6 +67,8 @@ function describeAction(a: AutomationAction) {
       return a.userId ? `Assign to ${personName(a.userId)}` : 'Unassign'
     case 'ticket.comment':
       return a.internal ? 'Add an internal note' : 'Reply'
+    case 'ticket.add_label':
+      return `Add the label ${labelName(a.labelId)}`
     case 'task.set_priority':
       return `Set priority to ${a.priority}`
     case 'task.comment':
@@ -111,6 +117,7 @@ const valueItems = (field: string) => {
   if (f?.kind === 'enum') return (f.options ?? []).map((o) => ({ value: o, label: o }))
   if (f?.kind === 'boolean') return [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]
   if (f?.kind === 'person') return humanItems.value
+  if (f?.kind === 'label') return data.value.labels.map((l) => ({ value: String(l.id), label: l.name }))
   return null
 }
 const needsValue = (op: AutomationOperator) => OPERATORS.find((o) => o.value === op)?.needsValue ?? true
@@ -135,6 +142,7 @@ function setActionType(i: number, type: AutomationAction['type']) {
     'ticket.set_status': { status: 'Pending' },
     'ticket.assign': { userId: null },
     'ticket.comment': { body: '', internal: true },
+    'ticket.add_label': { labelId: data.value.labels[0]?.id ?? 0 },
     'task.assign': { userId: null },
     'task.set_priority': { priority: 'high' },
     'task.comment': { body: '' },
@@ -257,6 +265,14 @@ async function remove() {
                 <UButton v-if="draft.actions.length > 1" icon="i-lucide-x" color="neutral" variant="ghost" :aria-label="`Remove action ${i + 1}`" @click="draft.actions.splice(i, 1)" />
               </div>
               <USelect v-if="a.type === 'ticket.set_status'" v-model="(a.status as TicketStatus)" :items="[...TICKET_STATUSES]" class="w-full" aria-label="Status" />
+              <USelect
+                v-if="a.type === 'ticket.add_label'"
+                :model-value="String(a.labelId ?? '')"
+                :items="data.labels.map((l) => ({ value: String(l.id), label: l.name }))"
+                class="w-full"
+                aria-label="Label"
+                @update:model-value="(v) => (a.labelId = Number(v))"
+              />
               <USelect v-if="a.type === 'task.set_priority'" v-model="(a.priority as TaskPriority)" :items="[...TASK_PRIORITIES]" class="w-full" aria-label="Priority" />
               <USelect
                 v-if="a.type === 'ticket.assign' || a.type === 'task.assign'"

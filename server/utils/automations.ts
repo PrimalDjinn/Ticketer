@@ -19,7 +19,7 @@ const MAX_ACTIONS = 10
 // --- what a rule can check ------------------------------------------------------------------------------------------
 
 /** The fields a condition can look at, per trigger. Keys are paths into the event's data. */
-export const AUTOMATION_FIELDS: Record<AutomationTrigger, Record<string, { label: string; kind: 'text' | 'enum' | 'person' | 'boolean'; options?: readonly string[] }>> = {
+export const AUTOMATION_FIELDS: Record<AutomationTrigger, Record<string, { label: string; kind: 'text' | 'enum' | 'person' | 'boolean' | 'label'; options?: readonly string[] }>> = {
   'ticket.created': ticketFields(),
   'ticket.updated': ticketFields(),
   'ticket.comment.created': {
@@ -40,6 +40,7 @@ function ticketFields() {
     urgency: { label: 'Urgency', kind: 'enum' as const, options: TICKET_URGENCIES },
     visibility: { label: 'Visibility', kind: 'enum' as const, options: ['private', 'public'] },
     assigneeId: { label: 'Assignee', kind: 'person' as const },
+    labelIds: { label: 'Labels', kind: 'label' as const },
   }
 }
 function taskFields() {
@@ -49,6 +50,7 @@ function taskFields() {
     assigneeId: { label: 'Assignee', kind: 'person' as const },
     projectId: { label: 'Project', kind: 'text' as const },
     completedAt: { label: 'Completed', kind: 'text' as const },
+    labelIds: { label: 'Labels', kind: 'label' as const },
   }
 }
 
@@ -59,6 +61,7 @@ const actionShape = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ticket.set_status'), status: z.enum(TICKET_STATUSES) }),
   z.object({ type: z.literal('ticket.assign'), userId: userId.nullable() }),
   z.object({ type: z.literal('ticket.comment'), body: z.string().trim().min(1).max(10_000), internal: z.boolean().default(true) }),
+  z.object({ type: z.literal('ticket.add_label'), labelId: z.number().int().positive() }),
   z.object({ type: z.literal('task.assign'), userId: userId.nullable() }),
   z.object({ type: z.literal('task.set_priority'), priority: z.enum(TASK_PRIORITIES) }),
   z.object({ type: z.literal('task.comment'), body: z.string().trim().min(1).max(10_000) }),
@@ -138,6 +141,24 @@ export interface AutomationContext {
 
 function matches(condition: AutomationCondition, data: Record<string, unknown>, changes: Record<string, unknown> | null) {
   const raw = data[condition.field]
+  // Lists (label ids): "is" and "contains" mean the list has the value.
+  if (Array.isArray(raw)) {
+    const has = raw.map(String).includes((condition.value ?? '').trim())
+    switch (condition.op) {
+      case 'equals':
+      case 'contains':
+        return has
+      case 'not_equals':
+      case 'not_contains':
+        return !has
+      case 'is_set':
+        return raw.length > 0
+      case 'is_not_set':
+        return raw.length === 0
+      case 'changed':
+        return !!changes && condition.field in changes
+    }
+  }
   const value = raw === null || raw === undefined ? '' : String(raw)
   const want = (condition.value ?? '').trim()
   switch (condition.op) {
@@ -191,6 +212,11 @@ async function runAction(event: H3Event, auth: AutomationContext, action: Automa
       return call(event, auth, 'PATCH', `/tickets/${ticketId}`, { assigneeId: action.userId })
     case 'ticket.comment':
       return call(event, auth, 'POST', `/tickets/${ticketId}/comments`, { body: action.body, internal: action.internal })
+    case 'ticket.add_label': {
+      const current = (await ticketLabelIds([ticketId!])).get(ticketId!) ?? []
+      if (current.includes(action.labelId)) return
+      return call(event, auth, 'PATCH', `/tickets/${ticketId}`, { labelIds: [...current, action.labelId] })
+    }
     case 'task.assign':
       return call(event, auth, 'PATCH', `/tasks/${taskId}`, { assigneeId: action.userId })
     case 'task.set_priority':

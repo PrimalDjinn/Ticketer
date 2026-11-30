@@ -80,6 +80,8 @@ export interface TicketDTO {
   resolvedAt: string | number | Date | null
   /** Tasks created from this ticket. Only the ticket list for the team fills this in. */
   tasks?: { ref: string; projectKey: string; number: number }[]
+  /** Labels: the team only; always empty for people outside it. */
+  labelIds: number[]
 }
 
 export interface CommentDTO {
@@ -284,6 +286,7 @@ export interface LabelDTO {
   id: number
   name: string
   color: string
+  description?: string | null
 }
 
 export interface ProjectDTO {
@@ -424,6 +427,7 @@ export type AutomationAction =
   | { type: 'ticket.set_status'; status: TicketStatus }
   | { type: 'ticket.assign'; userId: string | null }
   | { type: 'ticket.comment'; body: string; internal: boolean }
+  | { type: 'ticket.add_label'; labelId: number }
   | { type: 'task.assign'; userId: string | null }
   | { type: 'task.set_priority'; priority: TaskPriority }
   | { type: 'task.comment'; body: string }

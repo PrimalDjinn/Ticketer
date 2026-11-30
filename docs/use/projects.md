@@ -24,7 +24,8 @@ Open a project and select the settings button next to the view tabs. The setting
   it.
 - **Workflow**: the columns. A column marked as done counts tasks in it as finished.
 - **Fields**: custom fields for this project's tasks. See [Add custom fields](#add-custom-fields).
-- **Labels**: labels shared by all projects.
+- **Labels**: labels shared by all projects and by tickets. Give a label a description to say when it applies; people
+  see it when they pick labels.
 
 ## Switch views
 

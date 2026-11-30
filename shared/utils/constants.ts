@@ -117,4 +117,4 @@ export type WebhookEventType = (typeof WEBHOOK_EVENTS)[number]
 /** Automations (server/utils/automations.ts): the events that can start one, and what they can check and do. */
 export const AUTOMATION_TRIGGERS = ['ticket.created', 'ticket.updated', 'ticket.comment.created', 'task.created', 'task.updated', 'task.comment.created'] as const
 export const AUTOMATION_OPERATORS = ['equals', 'not_equals', 'contains', 'not_contains', 'is_set', 'is_not_set', 'changed'] as const
-export const AUTOMATION_ACTIONS = ['ticket.set_status', 'ticket.assign', 'ticket.comment', 'task.assign', 'task.set_priority', 'task.comment', 'notify'] as const
+export const AUTOMATION_ACTIONS = ['ticket.set_status', 'ticket.assign', 'ticket.comment', 'ticket.add_label', 'task.assign', 'task.set_priority', 'task.comment', 'notify'] as const

@@ -22,7 +22,7 @@ the conditions you set hold, it does the actions you choose, such as assigning t
    | **A task changes** | A change to a task, such as its column, assignee or priority. |
    | **A task gets a comment** | Every task comment. |
 
-4. Optionally, select **Add condition** to limit it. Choose a field, a test (**is**, **is not**, **contains**,
+4. Optionally, select **Add condition** to limit it. **Labels** **is** a label holds when the ticket or task has it. Choose a field, a test (**is**, **is not**, **contains**,
    **doesn't contain**, **is set**, **is empty**, or **changed** for the change triggers) and a value. All conditions
    must hold. Text tests ignore upper and lower case.
 5. Under **Then**, choose what it does. Select **Add action** for more; they run in order.
@@ -32,6 +32,7 @@ the conditions you set hold, it does the actions you choose, such as assigning t
    | **Set the ticket's status** | Sets **Open**, **Pending**, **Resolved** or **Closed**. |
    | **Assign the ticket** / **Assign the task** | Assigns an admin, a member or an [agent](/admin/apps), or no one. |
    | **Add a note or reply** | Adds an internal note, or a reply the reporter sees if you clear **Internal note**. |
+   | **Add a label** | Adds a label to the ticket. |
    | **Set the task's priority** | Sets the priority. |
    | **Add a comment** | Adds a comment to the task. |
    | **Notify someone** | Sends an admin or member a notification with your message. |
