@@ -30,7 +30,17 @@ export async function newPersonalToken(userId: string, input: { name: string; sc
 }
 
 export function toApiTokenDTO(row: TokenRow) {
-  return { id: row.id, name: row.name, prefix: row.keyPrefix, scopes: row.scopes, expiresAt: row.expiresAt, lastUsedAt: row.lastUsedAt, createdAt: row.createdAt }
+  return {
+    id: row.id,
+    name: row.name,
+    kind: row.kind,
+    prefix: row.keyPrefix,
+    scopes: row.scopes,
+    // OAuth grants renew their 1-hour access token with the refresh token: show when the grant itself ends.
+    expiresAt: row.kind === 'personal' ? row.expiresAt : row.refreshExpiresAt ?? row.expiresAt,
+    lastUsedAt: row.lastUsedAt,
+    createdAt: row.createdAt,
+  }
 }
 
 // Requests per token in the current minute. Per process (Node) or isolate (Workers): a guard, not an exact quota.
@@ -65,8 +75,8 @@ export function apiError(status: number, code: string, message: string) {
  */
 export async function authenticateToken(event: H3Event) {
   const header = getRequestHeader(event, 'authorization') ?? ''
-  const raw = header.match(/^Bearer\s+(tkp_[0-9a-f]{40})$/i)?.[1]
-  if (!raw) throw apiError(401, 'unauthenticated', 'Send a personal access token as "Authorization: Bearer tkp_…". Create one under Account → Access tokens.')
+  const raw = header.match(/^Bearer\s+(tk[poa]_[0-9a-f]{40})$/i)?.[1]
+  if (!raw) throw apiError(401, 'unauthenticated', 'Send an access token as "Authorization: Bearer tkp_…". Create one under Account → Access tokens.')
   const hash = await sha256(raw)
   const token = await db.query.apiTokens.findFirst({ where: eq(schema.apiTokens.keyHash, hash) })
   if (!token || !safeEqual(token.keyHash, hash)) throw apiError(401, 'invalid_token', 'Unknown or revoked token')
@@ -74,13 +84,19 @@ export async function authenticateToken(event: H3Event) {
   if (!(await apiTokensEnabled())) throw apiError(403, 'tokens_disabled', 'An admin has turned off access tokens on this Ticketer')
   const owner = await db.query.users.findFirst({ where: eq(schema.users.id, token.userId) })
   if (!owner || owner.isGuest) throw apiError(401, 'invalid_token', 'The account behind this token no longer exists')
+  let app: Awaited<ReturnType<typeof appForBot>> = null
+  if (token.appId) {
+    app = await appForBot(owner.id)
+    if (!app || app.id !== token.appId) throw apiError(403, 'app_disabled', 'This app is turned off or was uninstalled. An admin can turn it on in Settings → Apps.')
+  }
   rateLimit(event, token.id)
 
   const user = toPublicUser(owner)
   event.context.apiUser = user
   event.context.apiScopes = new Set(token.scopes)
   event.context.apiTokenId = token.id
-  setEventActor(event, { type: 'user', id: user.id, name: user.name })
+  event.context.apiAppId = app?.id ?? null
+  setEventActor(event, app ? { type: 'app', id: app.id, name: app.name } : { type: 'user', id: user.id, name: user.name })
   if (!token.lastUsedAt || Date.now() - token.lastUsedAt.getTime() > 60_000) {
     event.waitUntil(db.update(schema.apiTokens).set({ lastUsedAt: new Date() }).where(eq(schema.apiTokens.id, token.id)).then(() => {}))
   }

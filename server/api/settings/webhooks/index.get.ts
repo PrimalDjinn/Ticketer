@@ -1,9 +1,10 @@
-import { and, count, desc, eq } from 'drizzle-orm'
+import { and, count, desc, eq, isNull } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
-  const hooks = await db.select().from(schema.webhooks).orderBy(desc(schema.webhooks.createdAt))
+  // Apps' webhooks are managed with the app (Settings → Apps).
+  const hooks = await db.select().from(schema.webhooks).where(isNull(schema.webhooks.appId)).orderBy(desc(schema.webhooks.createdAt))
   const pending = await db
     .select({ webhookId: schema.webhookDeliveries.webhookId, value: count() })
     .from(schema.webhookDeliveries)

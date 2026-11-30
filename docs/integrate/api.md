@@ -22,6 +22,9 @@ instead. To get changes pushed to you as they happen, see [Receive webhooks](/in
 
 Keep the token secret, like a password. To stop it, select **Revoke** next to it. Admins can revoke anyone's token.
 
+The same list shows AI assistants you connected by signing in (see [Connect an AI assistant](/integrate/mcp)); revoke
+one to disconnect it. Apps have tokens of their own; see [Build an app](/integrate/apps).
+
 ## What a token can do
 
 A call needs two things: the scope of the endpoint, and a role that allows the action. A viewer's token with
@@ -110,6 +113,11 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `PATCH` | `/tasks/{id}` | Change a task | `tasks:write` |
 | `DELETE` | `/tasks/{id}` | Delete a task and its subtasks | `tasks:write` |
 | `POST` | `/tasks/{id}/comments` | Comment on a task | `tasks:write` |
+| `GET` | `/tickets/{id}/links` | Links on a ticket | `tickets:read` |
+| `POST` | `/tickets/{id}/links` | Add a link to a ticket, or update the one with the same URL | `tickets:write` |
+| `GET` | `/tasks/{id}/links` | Links on a task | `tasks:read` |
+| `POST` | `/tasks/{id}/links` | Add a link to a task, or update the one with the same URL | `tasks:write` |
+| `DELETE` | `/links/{id}` | Remove a link | `tickets:write` or `tasks:write` |
 | `GET` | `/people` | The team: admins, members and viewers | `people:read` |
 | `GET` | `/events` | What happened, oldest first | The area's read scope |
 
@@ -138,6 +146,7 @@ Answers have the same shape as what Ticketer's own pages show, so a ticket from 
 | `401` | `invalid_token` | The token is wrong, revoked, or its owner was deleted. |
 | `401` | `token_expired` | Create a new token. |
 | `403` | `tokens_disabled` | An admin turned access tokens off. |
+| `403` | `app_disabled` | An app's token: an admin turned the app off or uninstalled it. |
 | `403` | `insufficient_scope` | The token lacks the scope named in `message`. |
 | `403` | None | Your role doesn't allow it, for example a viewer changing a ticket. |
 | `404` | `not_found` | No such endpoint. Missing tickets and tasks answer `404` too, with a message. |

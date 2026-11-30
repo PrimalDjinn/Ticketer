@@ -69,6 +69,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Change **Who can sign up** | Yes | No | No | No | No |
 | **Settings**: email, sign-in, integrations, webhooks, API | Yes | No | No | No | No |
 | Revoke anyone's access token | Yes | No | No | No | No |
+| Add, install, turn off and uninstall apps | Yes | No | No | No | No |
 
 ## Your account
 
@@ -78,6 +79,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Delete own account (**Account** page) | Yes, unless the last admin | Yes | Yes | Yes | No |
 | Push notifications and email copies (**Account** page) | Yes | Yes | Yes | Yes | No |
 | Create access tokens for the API (**Account** page) | Yes | Yes | Yes | No | No |
+| Connect an AI assistant by signing in | Yes | Yes | Yes | No | No |
 | Delete other people's accounts (**Members**) | Yes | No | No | No | No |
 
 See [Delete accounts and personal data](/admin/delete-accounts).

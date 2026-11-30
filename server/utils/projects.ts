@@ -259,7 +259,7 @@ export async function members() {
   const rows = await db
     .select()
     .from(schema.users)
-    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...STAFF_ROLES])))
+    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...STAFF_ROLES]), isNull(schema.users.botAppId)))
     .orderBy(asc(schema.users.name))
   return rows.map(toPublicUser)
 }

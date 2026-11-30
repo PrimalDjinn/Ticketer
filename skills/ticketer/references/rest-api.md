@@ -13,7 +13,7 @@ every field and limit, is OpenAPI 3.1 at `<TICKETER_URL>/api/v1/openapi.json` (n
 
 ## Authentication and scopes
 
-`Authorization: Bearer tkp_<40 hex>`. Someone on the team (admin, member or viewer) creates the token under
+`Authorization: Bearer tkp_<40 hex>` (personal), `tko_…` (granted by OAuth sign-in) or `tka_…` (an app's own account; see https://primaldjinn.github.io/Ticketer/integrate/apps). Someone on the team (admin, member or viewer) creates the token under
 **Account > Access tokens**; it's shown once. Browser cookies are never accepted on `/api/v1`.
 
 A call needs the endpoint's scope **and** a role that allows the action: a viewer's token can't change anything.
@@ -53,6 +53,8 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | `PATCH` | `/tasks/{id}` | Change fields, e.g. `statusId`, `assigneeId`, `priority` (`urgent`, `high`, `medium`, `low`, `none`) | `tasks:write` |
 | `DELETE` | `/tasks/{id}` | Delete with subtasks | `tasks:write` |
 | `POST` | `/tasks/{id}/comments` | `body`, `parentId`, `mentions` | `tasks:write` |
+| `GET`/`POST` | `/tickets/{id}/links`, `/tasks/{id}/links` | Links to things elsewhere (`url`, `title`, `subtitle`, `status`, `iconUrl`); POST updates the link with the same `url` | `tickets:*` / `tasks:*` |
+| `DELETE` | `/links/{id}` | Remove a link | write scope of the subject |
 | `GET` | `/people` | The team (for assignee and mention IDs) | `people:read` |
 | `GET` | `/events` | Changes, oldest first (see below) | Area's read scope |
 

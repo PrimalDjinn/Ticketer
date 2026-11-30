@@ -21,6 +21,11 @@ import taskCommentCreate, { fields as taskCommentFields } from '../api/tasks/[id
 import tasksSearch, { query as tasksSearchQuery } from '../api/tasks/search.get'
 import tasksMine from '../api/tasks/mine.get'
 import members from '../api/members/index.get'
+import ticketLinks from '../api/tickets/[id]/links.get'
+import ticketLinkCreate from '../api/tickets/[id]/links.post'
+import taskLinks from '../api/tasks/[id]/links.get'
+import taskLinkCreate from '../api/tasks/[id]/links.post'
+import linkDelete from '../api/links/[id].delete'
 
 /**
  * The public API, `/api/v1` (rfcs/0001-apps-platform.md, phase 1). Each endpoint is an existing handler (the same code
@@ -279,6 +284,62 @@ export const endpoints: Endpoint[] = [
     params: { id: 'integer' },
     body: taskCommentFields,
     handler: taskCommentCreate,
+  },
+
+  // Links to things elsewhere --------------------------------------------------------------------------------------------
+  {
+    method: 'GET',
+    path: '/tickets/{id}/links',
+    tool: { name: 'list_ticket_links', title: 'List a ticket’s links', readOnly: true },
+    scope: 'tickets:read',
+    tag: 'Tickets',
+    summary: 'Links on a ticket (pull requests, error reports, issues elsewhere)',
+    params: { id: 'integer' },
+    handler: ticketLinks,
+  },
+  {
+    method: 'POST',
+    path: '/tickets/{id}/links',
+    tool: { name: 'link_ticket', title: 'Link something to a ticket' },
+    scope: 'tickets:write',
+    tag: 'Tickets',
+    summary: 'Add a link to a ticket, or update the one with the same URL',
+    description: 'Idempotent by URL: posting the same `url` again updates its title, subtitle, status and icon.',
+    params: { id: 'integer' },
+    body: linkBody,
+    handler: ticketLinkCreate,
+  },
+  {
+    method: 'GET',
+    path: '/tasks/{id}/links',
+    tool: { name: 'list_task_links', title: 'List a task’s links', readOnly: true },
+    scope: 'tasks:read',
+    tag: 'Tasks',
+    summary: 'Links on a task',
+    params: { id: 'integer' },
+    handler: taskLinks,
+  },
+  {
+    method: 'POST',
+    path: '/tasks/{id}/links',
+    tool: { name: 'link_task', title: 'Link something to a task' },
+    scope: 'tasks:write',
+    tag: 'Tasks',
+    summary: 'Add a link to a task, or update the one with the same URL',
+    params: { id: 'integer' },
+    body: linkBody,
+    handler: taskLinkCreate,
+  },
+  {
+    method: 'DELETE',
+    path: '/links/{id}',
+    tool: { name: 'remove_link', title: 'Remove a link', destructive: true },
+    scope: null,
+    tag: 'Tickets',
+    summary: 'Remove a link from a ticket or task',
+    description: 'Needs `tickets:write` or `tasks:write`, depending on what it is linked to.',
+    params: { id: 'integer' },
+    handler: linkDelete,
   },
 
   // People and events --------------------------------------------------------------------------------------------------
