@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Proposal |
+| Status | Phases 1 to 3 implemented (#32), plus WhatsApp and reminders from phase 4 |
 | Date | 2026-11-30 |
 | Scope | Checking whether services are up, showing it on the public status page, keeping the history affordable, and paging people when something goes down |
 
@@ -26,6 +26,22 @@ Ticketer already has a public home with a status banner and the latest public is
   - WhatsApp;
   - Slack, Discord, Telegram or ntfy;
   - a signed webhook to anything else.
+
+## Decisions
+
+Agreed 30 November 2026:
+
+- Checks run at most once a minute, on the existing cron. No Durable Object alarms.
+- Monitoring is its own page in the sidebar. The team can see it; admins add and change monitors.
+- **Alert channels**, configured by admins with their own keys:
+  - built in: Slack, Mattermost, Discord, Teams, Telegram, ntfy, email, WhatsApp (Meta), Twilio (WhatsApp or SMS), a
+    signed webhook, and a fully custom HTTP request with placeholders;
+  - **Apprise**, for everything else. It's an existing self-hosted notifier, so we don't maintain those integrations.
+    Vendor SDKs were ruled out because they're Node-only and wouldn't run on Workers.
+- **Rollups are recomputed hourly** from raw checks, rather than updated on every check, to keep writes down.
+  Archiving raw checks to file storage is still to do.
+- **Write-ahead logging for SQLite on Node.** Testing showed the default rollback journal stalled the server on every
+  write under disk load. Node now turns on WAL for local SQLite files.
 
 ## Design
 
