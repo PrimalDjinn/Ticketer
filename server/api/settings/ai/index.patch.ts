@@ -14,7 +14,10 @@ const body = z.object({
   cloudflareAccountId: z.string().trim().regex(/^[0-9a-f]{32}$|^$/, 'A Cloudflare account ID is 32 hex characters').optional(),
   classifier: z.enum(AI_CLASSIFIERS).optional(),
   features: z.object({ summaries: z.boolean(), writing: z.boolean(), triage: z.boolean() }).partial().optional(),
-  triage: z.object({ labels: z.enum(['suggest', 'apply']), urgency: z.enum(['suggest', 'apply']), spam: z.boolean(), guide: z.string().max(2000) }).partial().optional(),
+  triage: z
+    .object({ labels: z.enum(['suggest', 'apply']), urgency: z.enum(['suggest', 'apply']), spam: z.boolean(), duplicates: z.enum(['off', 'suggest', 'reply']), guide: z.string().max(2000) })
+    .partial()
+    .optional(),
   limits: z.object({ dailyTokens: z.number().int().min(1000).max(1_000_000_000), perPersonDaily: z.number().int().min(1).max(10_000) }).partial().optional(),
   /** A new value sets it, null clears it, absent leaves it. */
   apiKey: secret,

@@ -11,7 +11,7 @@ interface AiView {
   cloudflareAccountId: string
   classifier: 'clef-flash' | 'clef' | 'jev' | 'llm'
   features: { summaries: boolean; writing: boolean; triage: boolean }
-  triage: { labels: 'suggest' | 'apply'; urgency: 'suggest' | 'apply'; spam: boolean; guide: string }
+  triage: { labels: 'suggest' | 'apply'; urgency: 'suggest' | 'apply'; spam: boolean; duplicates: 'off' | 'suggest' | 'reply'; guide: string }
   limits: { dailyTokens: number; perPersonDaily: number }
   secrets: { apiKey: Source; cloudflareApiToken: Source; openrouterApiKey: Source }
   hasBinding: boolean
@@ -35,7 +35,7 @@ const draft = ref({
   baseUrl: '',
   cloudflareAccountId: '',
   classifier: 'clef-flash' as AiView['classifier'],
-  triage: { labels: 'suggest', urgency: 'suggest', spam: true, guide: '' } as AiView['triage'],
+  triage: { labels: 'suggest', urgency: 'suggest', spam: true, duplicates: 'suggest', guide: '' } as AiView['triage'],
   limits: { dailyTokens: 2_000_000, perPersonDaily: 100 },
   apiKey: '',
   cloudflareApiToken: '',
@@ -234,6 +234,17 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
           <USelect v-model="draft.triage.urgency" :items="[{ value: 'suggest', label: 'Suggest' }, { value: 'apply', label: 'Apply' }]" class="w-full" />
         </UFormField>
       </div>
+      <UFormField label="Duplicates" help="Reply only when the reporter can see the original: it's public, or theirs. They can say theirs is different.">
+        <USelect
+          v-model="draft.triage.duplicates"
+          :items="[
+            { value: 'off', label: 'Don’t look for duplicates' },
+            { value: 'suggest', label: 'Suggest to the team' },
+            { value: 'reply', label: 'Tell the reporter, and make them follow the original' },
+          ]"
+          class="w-full"
+        />
+      </UFormField>
       <UCheckbox v-model="draft.triage.spam" label="Flag possible spam (never acted on)" />
       <UFormField label="Guidance" hint="Optional" help="Tells triage how your team works, e.g. “Anything about invoices is billing.” Give labels descriptions too.">
         <UTextarea v-model="draft.triage.guide" :rows="3" maxlength="2000" class="w-full" />

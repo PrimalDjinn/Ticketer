@@ -1150,3 +1150,29 @@ export const alertChannels = sqliteTable('alert_channels', {
   lastError: text('last_error'),
   createdAt: createdAt(),
 })
+
+/**
+ * Duplicate tickets (rfcs/0002-ai.md): `ticketId` looks like the same problem as `duplicateOfId`. Found by AI triage
+ * or linked by a person; a reporter can say theirs is different.
+ */
+export const ticketDuplicates = sqliteTable(
+  'ticket_duplicates',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    duplicateOfId: integer('duplicate_of_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    source: text('source', { enum: ['ai', 'person'] }).notNull(),
+    /** suggested: only the team sees it. linked: confirmed, or AI told the reporter. rejected: not the same. */
+    state: text('state', { enum: ['suggested', 'linked', 'rejected'] }).notNull(),
+    confidence: real('confidence'),
+    /** AI told the reporter and made them follow the original: undo the follow if they say it's different. */
+    addedFollow: integer('added_follow', { mode: 'boolean' }).notNull().default(false),
+    decidedById: text('decided_by_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('ticket_duplicates_pair').on(t.ticketId, t.duplicateOfId), index('ticket_duplicates_of_idx').on(t.duplicateOfId)],
+)

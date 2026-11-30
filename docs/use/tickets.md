@@ -136,6 +136,19 @@ In the reply box, admins and members get an **AI** menu: **Draft a reply** (or *
 internal note), then **Improve**, **Shorter**, **Friendlier**, **More formal** or **Fix spelling** for what you've
 written. AI fills the box; nothing is sent until you post it. A draft for a reply never uses internal notes.
 
+## Duplicates
+
+If an admin has turned on duplicate detection in [AI](/admin/ai#set-up-triage), a ticket that looks like the same
+problem as another shows it at the top:
+
+- **The team** sees **Possible duplicate** with **Link as duplicate** and **Dismiss**, or, once linked, **Same problem
+  as another ticket**.
+- **The person who reported it** sees **Same problem as another ticket** only when they can see that ticket. They
+  follow it automatically, so they hear about changes there. If theirs is different, they select **This is a
+  different problem**, and the team is asked to look at it.
+
+The original ticket lists **Possible duplicates** at the bottom, showing each person only the tickets they can see.
+
 ## Links and apps
 
 The team sees a **Links** card on each ticket: links to things elsewhere, such as a pull request or an error report,
