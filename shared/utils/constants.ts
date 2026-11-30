@@ -54,9 +54,10 @@ export type CaptchaProvider = (typeof CAPTCHA_PROVIDERS)[number]
 export const CAPTCHA_HEADER = 'x-captcha-token'
 
 /** Accent colours offered in Settings → Branding (Nuxt UI / Tailwind palette names), with the 600 shade for emails. */
-export const ACCENT_COLOR_NAMES = ['red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'] as const
+export const ACCENT_COLOR_NAMES = ['cobalt', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'] as const
 export type AccentColor = (typeof ACCENT_COLOR_NAMES)[number]
 export const ACCENT_COLORS: Record<AccentColor, string> = {
+  cobalt: '#0061d8',
   red: '#dc2626',
   orange: '#ea580c',
   amber: '#d97706',

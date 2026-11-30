@@ -1,9 +1,37 @@
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'indigo',
+      primary: 'cobalt',
       neutral: 'zinc',
     },
+    // The look (assets/css/main.css): borders rather than rings, quiet headers, dense rows.
+    card: {
+      slots: { root: 'rounded-[10px]' },
+      variants: {
+        variant: {
+          outline: { root: 'bg-default ring-0 border border-default divide-y divide-default' },
+          subtle: { root: 'bg-default ring-0 border border-default divide-y divide-default' },
+        },
+      },
+    },
+    table: {
+      slots: {
+        root: 'rounded-[10px] border border-default',
+        thead: 'bg-muted',
+        th: 'py-2 text-xs font-medium text-muted',
+        td: 'py-2.5 text-sm',
+        separator: 'bg-(--ui-border)',
+      },
+    },
+    modal: { slots: { content: 'rounded-xl ring-default shadow-float' } },
+    dropdownMenu: { slots: { content: 'shadow-float' } },
+    popover: { slots: { content: 'shadow-float' } },
+    dashboardSidebar: { slots: { header: 'h-14' } },
+    dashboardNavbar: { slots: { title: 'font-semibold tracking-[-0.01em]' } },
+    navigationMenu: {
+      slots: { link: 'py-1.5 text-[13.5px]', linkLeadingIcon: 'size-4' },
+    },
+
     // Markdown in descriptions and comments (<MDC>): Nuxt UI's prose is sized for documentation pages, so tighten it
     // to read like a comment thread.
     prose: {

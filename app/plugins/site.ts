@@ -8,7 +8,7 @@ export default defineNuxtPlugin(async () => {
     try {
       site.value = await $fetch<SiteInfo>('/api/public/site')
     } catch {
-      site.value = { name: useRuntimeConfig().public.appName || 'Ticketer', logoUrl: null, accent: 'indigo', website: null, captcha: null }
+      site.value = { name: useRuntimeConfig().public.appName || 'Ticketer', logoUrl: null, accent: 'cobalt', website: null, captcha: null }
     }
   }
 

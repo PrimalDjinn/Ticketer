@@ -9,7 +9,7 @@ export const brandingShape = z.object({
   name: z.string().trim().max(60).default(''),
   /** Blob pathname under `branding/`, served publicly by /branding/<file>. */
   logo: z.string().nullable().default(null),
-  accent: z.enum(ACCENT_COLOR_NAMES).default('indigo'),
+  accent: z.enum(ACCENT_COLOR_NAMES).default('cobalt'),
   website: z.string().default(''),
 })
 export type Branding = z.output<typeof brandingShape>

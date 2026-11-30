@@ -46,19 +46,19 @@ function onPosted(comment: CommentDTO) {
   <div :id="`comment-${comment.id}`" class="scroll-mt-24">
     <div
       class="flex gap-3"
-      :class="comment.internal && 'rounded-lg bg-amber-50 p-3 ring ring-amber-200 dark:bg-amber-950/30 dark:ring-amber-900'"
+      :class="comment.internal ? 'rounded-r-lg border-l-2 border-amber-400 bg-amber-50/80 py-3 pr-3 pl-3 dark:border-amber-500/70 dark:bg-amber-950/25' : ''"
     >
       <UAvatar :text="initials(comment.authorName)" size="sm" class="mt-0.5 shrink-0" />
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-baseline gap-x-2">
           <span class="text-sm font-medium text-highlighted">{{ comment.authorName }}</span>
-          <UBadge v-if="teamBadges && comment.authorIsInternal" label="Team" size="sm" variant="soft" color="primary" icon="i-lucide-badge-check" class="self-center" />
+          <span v-if="teamBadges && comment.authorIsInternal" class="self-center rounded-[4px] bg-elevated px-1.5 text-[11px] leading-5 font-medium text-muted">Team</span>
           <ULink v-if="comment.external" :to="comment.external.url ?? undefined" target="_blank" class="self-center" :aria-label="`${comment.authorName}'s comment on GitHub`">
             <UBadge label="via GitHub" size="sm" variant="soft" color="neutral" icon="i-lucide-github" />
           </ULink>
-          <span v-if="comment.internal" class="flex items-center gap-1 self-center text-xs font-medium text-amber-700 dark:text-amber-400">
+          <span v-if="comment.internal" class="flex items-center gap-1 self-center rounded-[4px] bg-amber-100 px-1.5 text-[11px] leading-5 font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
             <UIcon name="i-lucide-lock" class="size-3" />
-            Internal note
+            Internal
           </span>
           <NuxtTime v-if="comment.createdAt" :datetime="comment.createdAt" relative :title="formatDateTime(comment.createdAt)" class="text-xs text-muted" />
         </div>

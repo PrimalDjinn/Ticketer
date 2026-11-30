@@ -140,7 +140,7 @@ useNewPublicIssueToasts()
 
 <template>
   <UDashboardGroup unit="rem">
-    <UDashboardSidebar collapsible resizable class="bg-elevated/25" :ui="{ footer: 'lg:border-t lg:border-default' }">
+    <UDashboardSidebar collapsible resizable class="bg-muted" :ui="{ footer: 'lg:border-t lg:border-default' }">
       <template #header="{ collapsed }">
         <NuxtLink to="/" class="flex min-w-0 items-center px-1 font-semibold text-highlighted">
           <BrandMark :hide-name="collapsed" />
