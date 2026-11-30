@@ -6,7 +6,7 @@
 const props = defineProps<{ subject: 'ticket' | 'task'; id: number; canStop?: boolean }>()
 
 const toast = useToast()
-const { data: sessions } = await useFetch<AgentSessionDTO[]>(() => `/api/${props.subject}s/${props.id}/agent-sessions`, { default: () => [] })
+const { data: sessions } = useFetch<AgentSessionDTO[]>(() => `/api/${props.subject}s/${props.id}/agent-sessions`, { lazy: true, default: () => [] })
 onRealtime('agent.session.updated', (s) => {
   if (s.subject.type !== props.subject || s.subject.id !== props.id) return
   replace(s)

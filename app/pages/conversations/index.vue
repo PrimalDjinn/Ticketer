@@ -49,7 +49,7 @@ const { data, status, refresh } = await useFetch<ConversationPage>('/api/convers
   default: () => ({ items: [], total: 0, page: 1, pageSize: 50 }),
   deep: true,
 })
-const { data: staff } = await useFetch<PublicUser[]>('/api/members', { default: () => [] })
+const { data: staff } = await useFetch<PublicUser[]>('/api/members', { key: 'members', getCachedData: keepAcrossPages, default: () => [] })
 const { stats, refresh: refreshStats } = useSupportInbox()
 onMounted(refreshStats)
 

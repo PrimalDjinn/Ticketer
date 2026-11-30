@@ -10,7 +10,7 @@
  * (`/repositories/:id`), so renames and transfers don't break the link.
  */
 import type { H3Event } from 'h3'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
@@ -34,6 +34,35 @@ export function stripFooter(body: string | null | undefined) {
 
 function issueBody(description: string, ref: string, url: string, brand: string) {
   return `${description.trim()}\n\n---\n<sub>Synced with [${ref}](${url}) in ${brand}</sub>`
+}
+
+/**
+ * Ticketer mentions are `@Name`; on GitHub that would ping whichever GitHub user has that login. Mentions of people on
+ * the team go to GitHub as their email address instead (which GitHub doesn't treat as a mention), and come back as
+ * `@Name`. Other `@handles` are left alone: someone may mean a GitHub user.
+ */
+async function teamForMentions() {
+  const people = await db
+    .select({ name: schema.users.name, email: schema.users.email })
+    .from(schema.users)
+    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...INTERNAL_ROLES]), isNull(schema.users.botAppId)))
+  // Longest names first, so "Ann Lee" wins over "Ann".
+  return people.filter((p): p is { name: string; email: string } => !!p.email && !!p.name).sort((a, b) => b.name.length - a.name.length)
+}
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+export async function mentionsToGithub(text: string) {
+  if (!text.includes('@')) return text
+  let out = text
+  for (const p of await teamForMentions()) out = out.replace(new RegExp(`(^|[^\\w@])@${escapeRegExp(p.name)}(?![\\w-])`, 'g'), `$1${p.email}`)
+  return out
+}
+
+export async function mentionsFromGithub(text: string) {
+  if (!text.includes('@')) return text
+  let out = text
+  for (const p of await teamForMentions()) out = out.replace(new RegExp(`(^|[^\\w@.+-])${escapeRegExp(p.email)}(?![\\w-]|\\.\\w)`, 'gi'), `$1@${p.name}`)
+  return out
 }
 
 async function statusColumns(projectId: number) {
@@ -106,7 +135,7 @@ export async function pushTaskNow(event: H3Event, taskId: number, options: { cre
   ])
   const ref = `${project!.key}-${task.number}`
   const origin = (await knownSiteOrigin()) ?? siteOrigin(event)
-  const body = issueBody(task.description, ref, `${origin}/projects/${project!.key}/${task.number}`, brandName(branding, event))
+  const body = issueBody(await mentionsToGithub(task.description), ref, `${origin}/projects/${project!.key}/${task.number}`, brandName(branding, event))
   const state = status?.isDone ? 'closed' : 'open'
   const fields = { title: task.title, body, labels, state, ...(state === 'closed' && { state_reason: 'completed' }) }
 
@@ -146,7 +175,7 @@ export function pushComment(event: H3Event, commentId: number, author: string) {
     if (config.problem) return
     const posted = await asInstallation<{ id: number }>(config, link.installationId, `/repositories/${link.repoId}/issues/${mapping.issueNumber}/comments`, {
       method: 'POST',
-      body: { body: `**${author}** wrote:\n\n${comment.body}` },
+      body: { body: `**${author}** wrote:\n\n${await mentionsToGithub(comment.body)}` },
     })
     await db.update(schema.taskComments).set({ githubCommentId: posted.id }).where(eq(schema.taskComments.id, commentId))
   })().catch((error) => logGithubError(`could not post comment ${commentId} to GitHub`, error))
@@ -196,7 +225,7 @@ async function taskFromIssue(event: H3Event, link: Link, issue: Issue, by: strin
   const status = issue.state === 'closed' ? (columns.firstDone ?? columns.firstOpen) : columns.firstOpen
   const task = await createTask(event, { id: null, name: `${by} (GitHub)` }, project, {
     title: issue.title.slice(0, 300) || `Issue #${issue.number}`,
-    description: stripFooter(issue.body).slice(0, 20_000),
+    description: (await mentionsFromGithub(stripFooter(issue.body))).slice(0, 20_000),
     statusId: status?.id,
     labelIds: await labelIdsFor(issueLabelNames(issue)),
     fromGithub: true,
@@ -270,7 +299,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
           patch.title = issue.title.slice(0, 300)
           activity.push({ field: 'title', from: task.title, to: patch.title })
         }
-        const description = stripFooter(issue.body)
+        const description = await mentionsFromGithub(stripFooter(issue.body))
         if (payload.changes?.body !== undefined && description !== task.description.trimEnd()) {
           patch.description = description.slice(0, 20_000)
           activity.push({ field: 'description' })
@@ -331,7 +360,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
         .insert(schema.taskComments)
         .values({
           taskId: task.id,
-          body: (comment.body ?? '').slice(0, 10_000),
+          body: (await mentionsFromGithub(comment.body ?? '')).slice(0, 10_000),
           githubCommentId: comment.id,
           externalAuthor: comment.user?.login ?? by,
           externalUrl: comment.html_url,
@@ -347,8 +376,9 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
     const mirrored = await db.query.taskComments.findFirst({ where: eq(schema.taskComments.githubCommentId, comment.id) })
     if (!mirrored) return 'ignored: comment not mirrored'
     if (payload.action === 'edited') {
-      await db.update(schema.taskComments).set({ body: (comment.body ?? '').slice(0, 10_000) }).where(eq(schema.taskComments.id, mirrored.id))
-      const [dto] = await toTaskCommentDTOs([{ ...mirrored, body: comment.body ?? '' }])
+      const body = (await mentionsFromGithub(comment.body ?? '')).slice(0, 10_000)
+      await db.update(schema.taskComments).set({ body }).where(eq(schema.taskComments.id, mirrored.id))
+      const [dto] = await toTaskCommentDTOs([{ ...mirrored, body }])
       publishTask(event, { type: 'task.comment.created', body: { ...dto!, taskId: task.id } })
       return `comment on ${ref} edited`
     }

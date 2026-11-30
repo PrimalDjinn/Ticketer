@@ -541,3 +541,23 @@ export interface TicketDuplicatesDTO {
   /** Tickets linked as duplicates of this one: the footnote. */
   duplicates: { id: number; reference: string; title: string; status: TicketStatus; public: boolean; link: string }[]
 }
+
+/** One row in the dashboard queue (server/api/me/queue.get.ts). */
+export interface QueueItem {
+  kind: 'ticket' | 'chat' | 'task' | 'mention'
+  key: string
+  /** Short reference shown in mono: #ABC12345, WEB-12, Chat, @. */
+  ref: string
+  title: string
+  to: string
+  meta: string
+  at: string | number | Date
+  urgent?: boolean
+  unread?: number
+  due?: string | null
+  status?: TicketStatus
+}
+export interface QueueDTO {
+  sections: { needsYou: QueueItem[]; upForGrabs: QueueItem[]; waiting: QueueItem[]; comingUp: QueueItem[] }
+  stats: { open: number; pending: number; unassignedChats: number; unreadChats: number; servicesDown: string[] }
+}

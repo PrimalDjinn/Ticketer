@@ -1,73 +1,60 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
-/** The team's dashboard: support inbox, tickets waiting for a reply, and tasks assigned to you. */
-const { user, staff } = useAccess()
-const { items: notifications } = useNotifications()
-
-const { data: stats, refresh: refreshStats } = await useFetch<TicketStats>('/api/tickets/stats', {
-  default: () => ({ Open: 0, Pending: 0, Resolved: 0, Closed: 0 }),
+/**
+ * The team's home: a queue of what needs you now, what nobody has picked up, what waits on someone else, and what's
+ * coming up, under one line of numbers. One request (/api/me/queue), kept fresh over realtime. J/K move, Enter opens.
+ */
+const { staff } = useAccess()
+const { data, refresh } = await useFetch<QueueDTO>('/api/me/queue', {
+  default: () => ({ sections: { needsYou: [], upForGrabs: [], waiting: [], comingUp: [] }, stats: { open: 0, pending: 0, unassignedChats: 0, unreadChats: 0, servicesDown: [] } }),
 })
-const { data: recent, refresh: refreshRecent } = await useFetch('/api/tickets', {
-  query: { status: 'Open', pageSize: 6 },
-  default: () => ({ items: [] as TicketDTO[], total: 0, page: 1, pageSize: 6 }),
+const { data: overview } = usePublicOverview({ server: false })
+const refreshSoon = useDebounceFn(() => refresh(), 600)
+for (const type of ['ticket.created', 'ticket.updated', 'ticket.deleted', 'conversation.updated', 'conversation.message', 'conversation.read', 'task.created', 'task.updated', 'notification'] as const) onRealtime(type, refreshSoon)
+onRealtimeResync(refreshSoon)
+
+const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+const stats = computed(() => {
+  const s = data.value.stats
+  return [
+    { label: 'open tickets', value: s.open, to: '/tickets?status=Open' },
+    { label: 'pending', value: s.pending, to: '/tickets?status=Pending' },
+    { label: 'unassigned chats', value: s.unassignedChats, to: '/conversations?view=unassigned' },
+    { label: 'unread chats', value: s.unreadChats, to: '/conversations?view=open' },
+  ]
 })
 
-const { data: mine, refresh: refreshMine } = await useFetch('/api/tasks/mine', {
-  default: () => ({ tasks: [] as TaskDTO[], projects: [] as ProjectDTO[], labels: [] as LabelDTO[] }),
-})
-const mineProjects = computed(() => new Map(mine.value.projects.map((p) => [p.id, p])))
-onRealtime('task.updated', () => refreshMine())
-onRealtime('task.created', () => refreshMine())
-
-const { stats: inbox, refresh: refreshInbox } = useSupportInbox()
-const { data: conversationPage, refresh: refreshConversations } = await useFetch<ConversationPage>('/api/conversations', {
-  query: { status: 'open', limit: 5 },
-  default: () => ({ items: [], total: 0, page: 1, pageSize: 5 }),
-})
-const conversations = computed(() => conversationPage.value.items)
-const refreshSupport = useDebounceFn(() => Promise.all([refreshInbox(), refreshConversations()]), 500)
-onRealtime('conversation.updated', refreshSupport)
-onRealtime('conversation.message', refreshSupport)
-onRealtime('conversation.read', refreshSupport)
-
-const inboxCards = computed(() => [
-  { key: 'unread', label: 'Unread', value: inbox.value.unread, icon: 'i-lucide-message-circle-warning', iconClass: 'text-primary', to: { path: '/conversations', query: { view: 'open' } } },
-  { key: 'unassigned', label: 'Unassigned', value: inbox.value.unassigned, icon: 'i-lucide-user-round-x', iconClass: 'text-warning', to: { path: '/conversations', query: { view: 'unassigned' } } },
-  { key: 'mine', label: 'Assigned to you', value: inbox.value.mine, icon: 'i-lucide-user-round-check', iconClass: 'text-success', to: { path: '/conversations', query: { view: 'mine' } } },
+const sections = computed(() => [
+  { key: 'needsYou', title: 'Needs you', empty: 'Nothing is waiting on you.', items: data.value.sections.needsYou },
+  ...(staff.value ? [{ key: 'upForGrabs', title: 'Up for grabs', empty: 'Everything has someone on it.', items: data.value.sections.upForGrabs.slice(0, 8), more: data.value.sections.upForGrabs.length > 8 ? { label: 'All unassigned tickets', to: '/tickets?assignee=none&status=Open' } : null }] : []),
+  { key: 'waiting', title: 'Waiting on others', empty: '', items: data.value.sections.waiting },
+  { key: 'comingUp', title: 'Coming up', empty: '', items: data.value.sections.comingUp },
 ])
+const flat = computed(() => sections.value.flatMap((s) => s.items))
 
-const refresh = () => Promise.all([refreshStats(), refreshRecent(), refreshMine(), refreshSupport()])
-onRealtime('ticket.created', refresh)
-onRealtime('ticket.updated', refresh)
-onRealtime('ticket.deleted', refresh)
-onRealtimeResync(refresh)
+const KIND = {
+  ticket: { icon: 'i-lucide-life-buoy', label: 'Ticket' },
+  chat: { icon: 'i-lucide-messages-square', label: 'Chat' },
+  task: { icon: 'i-lucide-square-check-big', label: 'Task' },
+  mention: { icon: 'i-lucide-at-sign', label: 'Mention' },
+} as const
 
-const cards = computed(() =>
-  TICKET_STATUSES.map((status) => ({
-    status,
-    count: stats.value[status],
-    ...statusMeta[status],
-    iconClass: { Open: 'text-info', Pending: 'text-warning', Resolved: 'text-success', Closed: 'text-muted' }[status],
-    hint: { Open: 'Waiting for a first reply', Pending: 'Being worked on', Resolved: 'Fixed, awaiting confirmation', Closed: 'Done' }[status],
-  })),
-)
-
-const greeting = computed(() => {
-  const hour = new Date().getHours()
-  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
-})
-
-const search = reactive({ q: '', from: '', to: '' })
-function runSearch() {
-  const query = Object.fromEntries(Object.entries(search).filter(([, v]) => v))
-  navigateTo({ path: '/tickets', query })
+// Keyboard: J/K (or arrows) move through the queue, Enter opens.
+const focused = ref(-1)
+const rows = useTemplateRef<HTMLElement[]>('rows')
+function move(by: number) {
+  if (!flat.value.length) return
+  focused.value = Math.max(0, Math.min(flat.value.length - 1, focused.value + by))
+  rows.value?.[focused.value]?.focus()
 }
+defineShortcuts({ j: () => move(1), k: () => move(-1), arrowdown: () => move(1), arrowup: () => move(-1) })
+const indexOf = (item: QueueItem) => flat.value.indexOf(item)
 </script>
 
 <template>
   <UDashboardPanel id="dashboard">
     <template #header>
-      <AppNavbar title="Dashboard">
+      <AppNavbar title="Home">
         <template #right>
           <UButton v-if="staff" to="/tickets/new" icon="i-lucide-plus" label="New ticket" class="hidden sm:inline-flex" />
         </template>
@@ -75,149 +62,59 @@ function runSearch() {
     </template>
 
     <template #body>
-      <div class="mx-auto w-full max-w-6xl space-y-8">
-        <div>
-          <h1 class="text-2xl font-semibold tracking-tight text-highlighted">{{ greeting }}, {{ user?.name }}</h1>
-          <p class="mt-1 text-muted">
-            <template v-if="notifications.length">You have {{ notifications.length }} unread notification{{ notifications.length === 1 ? '' : 's' }}.</template>
-            <template v-else>Nothing needs your attention right now.</template>
-          </p>
-        </div>
+      <div class="mx-auto w-full max-w-4xl">
+        <p class="text-[13px] text-muted">{{ today }}</p>
 
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <NuxtLink
-            v-for="card in cards"
-            :key="card.status"
-            :to="{ path: '/tickets', query: { status: card.status } }"
-            draggable="false"
-            class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50"
-          >
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-medium text-muted">{{ card.label }}</span>
-              <UIcon :name="card.icon" class="size-5" :class="card.iconClass" />
-            </div>
-            <p class="mt-3 text-3xl font-semibold tabular-nums text-highlighted">{{ card.count }}</p>
-            <p class="mt-1 text-xs text-dimmed">{{ card.hint }}</p>
+        <!-- One line of numbers, each a link -->
+        <p class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted">
+          <NuxtLink v-for="s in stats" :key="s.label" :to="s.to" class="hover:text-highlighted">
+            <span class="font-semibold text-highlighted tabular-nums">{{ s.value }}</span> {{ s.label }}
           </NuxtLink>
-        </div>
+          <span v-if="overview.reply.minutes !== null"><span class="font-semibold text-highlighted tabular-nums">{{ overview.reply.minutes < 1 ? 'under 1' : overview.reply.minutes }} min</span> median first reply</span>
+          <NuxtLink v-if="data.stats.servicesDown.length" to="/monitoring" class="font-medium text-error hover:underline">
+            {{ data.stats.servicesDown.length === 1 ? `${data.stats.servicesDown[0]} is down` : `${data.stats.servicesDown.length} services down` }}
+          </NuxtLink>
+        </p>
 
-        <UCard :ui="{ body: 'p-0 sm:p-0' }">
-          <template #header>
-            <div class="flex items-center justify-between gap-3">
-              <div>
-                <h2 class="font-semibold text-highlighted">Support inbox</h2>
-                <p class="text-xs text-muted">{{ inbox.open }} open conversation{{ inbox.open === 1 ? '' : 's' }} with people outside the team</p>
-              </div>
-              <UButton to="/conversations" variant="link" color="neutral" trailing-icon="i-lucide-arrow-right" label="Open inbox" size="sm" />
-            </div>
-          </template>
-          <div class="grid grid-cols-3 divide-x divide-default border-b border-default">
-            <NuxtLink draggable="false" v-for="card in inboxCards" :key="card.key" :to="card.to" class="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/50 sm:px-6">
-              <UIcon :name="card.icon" class="hidden size-5 shrink-0 sm:block" :class="card.iconClass" />
-              <div class="min-w-0">
-                <p class="text-xl font-semibold tabular-nums text-highlighted">{{ card.value }}</p>
-                <p class="truncate text-xs text-muted">{{ card.label }}</p>
-              </div>
-            </NuxtLink>
-          </div>
-          <UEmpty v-if="!conversations.length" variant="naked" icon="i-lucide-messages-square" title="No open conversations" description="Chats from customers and visitors land here." class="py-8" />
-          <ul v-else class="divide-y divide-default">
-            <li v-for="c in conversations" :key="c.id">
-              <NuxtLink draggable="false" :to="{ path: '/conversations', query: { c: c.id } }" class="flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50 sm:px-6">
-                <UChip :show="c.unread > 0" color="primary" size="md" inset>
-                  <UAvatar :text="initials(c.customer.name)" size="sm" />
-                </UChip>
-                <div class="min-w-0 flex-1">
-                  <p class="flex items-center gap-1.5 text-sm" :class="c.unread ? 'font-semibold text-highlighted' : 'font-medium text-default'">
-                    <span class="truncate">{{ c.customer.name }}</span>
-                    <UBadge v-if="c.customer.isGuest" label="Guest" color="neutral" variant="subtle" size="sm" />
-                  </p>
-                  <p class="truncate text-xs text-muted">
-                    <template v-if="c.preview">{{ c.preview.fromTeam ? `${c.preview.authorName}: ` : '' }}{{ c.preview.body || 'Sent an attachment' }}</template>
-                    <template v-else>{{ c.subject ?? 'New conversation' }}</template>
-                  </p>
-                </div>
-                <div class="flex shrink-0 flex-col items-end gap-1">
-                  <NuxtTime v-if="c.lastMessageAt" :datetime="c.lastMessageAt" relative class="text-xs text-dimmed" />
-                  <span v-if="c.assigneeName" class="text-xs text-muted">{{ c.assigneeName }}</span>
-                  <span v-else class="text-xs text-warning">Unassigned</span>
-                </div>
-              </NuxtLink>
-            </li>
-          </ul>
-        </UCard>
-
-        <UCard v-if="mine.tasks.length" :ui="{ body: 'p-0 sm:p-0' }">
-          <template #header>
-            <div class="flex items-center justify-between">
-              <h2 class="font-semibold text-highlighted">Assigned to you</h2>
-              <UButton to="/my-tasks" variant="link" color="neutral" trailing-icon="i-lucide-arrow-right" label="All my tasks" size="sm" />
-            </div>
-          </template>
-          <ul class="divide-y divide-default">
-            <li v-for="t in mine.tasks.slice(0, 5)" :key="t.id">
-              <NuxtLink draggable="false" :to="`/projects/${mineProjects.get(t.projectId)?.key}/${t.number}`" class="flex items-center gap-3 px-4 py-2.5 transition hover:bg-elevated/50 sm:px-6">
-                <UIcon :name="priorityMeta[t.priority].icon" class="size-4 shrink-0" :class="priorityMeta[t.priority].class" />
-                <span class="w-16 shrink-0 font-mono text-xs text-muted">{{ t.ref }}</span>
-                <span class="min-w-0 flex-1 truncate text-sm text-highlighted">{{ t.title }}</span>
-                <span v-if="t.dueDate" class="text-xs" :class="dueState(t.dueDate) === 'overdue' ? 'text-error' : dueState(t.dueDate) === 'soon' ? 'text-warning' : 'text-muted'">
-                  {{ formatDay(t.dueDate) }}
-                </span>
-              </NuxtLink>
-            </li>
-          </ul>
-        </UCard>
-
-        <div class="grid gap-6 lg:grid-cols-5">
-          <UCard class="lg:col-span-3" :ui="{ body: 'p-0 sm:p-0' }">
-            <template #header>
-              <div class="flex items-center justify-between">
-                <h2 class="font-semibold text-highlighted">Waiting for a reply</h2>
-                <UButton :to="{ path: '/tickets', query: { status: 'Open' } }" variant="link" color="neutral" trailing-icon="i-lucide-arrow-right" label="View all" size="sm" />
-              </div>
-            </template>
-            <UEmpty v-if="!recent.items.length" variant="naked" icon="i-lucide-inbox" title="Inbox zero" description="No open tickets right now." class="py-10" />
-            <ul v-else class="divide-y divide-default">
-              <li v-for="ticket in recent.items" :key="ticket.id">
-                <NuxtLink draggable="false" :to="`/tickets/${ticket.id}`" class="flex items-center gap-4 px-4 py-3 transition hover:bg-elevated/50 sm:px-6">
-                  <div class="min-w-0 flex-1">
-                    <p class="flex items-center gap-1.5 text-sm font-medium text-highlighted">
-                      <UIcon v-if="ticket.visibility === 'public'" name="i-lucide-globe" class="size-3.5 shrink-0 text-info" aria-label="Public" />
-                      <span class="truncate">{{ ticket.title }}</span>
-                    </p>
-                    <p class="text-xs text-muted">
-                      #{{ shortRef(ticket.reference) }} · {{ ticket.creatorName ?? 'Unknown' }} · <NuxtTime v-if="ticket.createdAt" :datetime="ticket.createdAt" relative :title="formatDateTime(ticket.createdAt)" />
-                    </p>
-                  </div>
-                  <TicketUrgencyBadge v-if="ticket.urgency !== 'Default'" :urgency="ticket.urgency" />
+        <div class="mt-8 space-y-9">
+          <section v-for="s in sections" v-show="s.items.length || s.empty" :key="s.key" :aria-labelledby="`q-${s.key}`">
+            <h2 :id="`q-${s.key}`" class="mb-2 flex items-baseline gap-2 text-[13px] font-medium text-muted">
+              {{ s.title }}
+              <span v-if="s.items.length" class="font-mono text-xs text-dimmed">{{ s.items.length }}</span>
+            </h2>
+            <p v-if="!s.items.length" class="border-t border-default py-3 text-sm text-dimmed">{{ s.empty }}</p>
+            <ul v-else class="border-t border-default">
+              <li v-for="item in s.items" :key="item.key" class="border-b border-default">
+                <NuxtLink
+                  ref="rows"
+                  :to="item.to"
+                  class="group flex items-center gap-3 px-1 py-2.5 outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40"
+                  @focus="focused = indexOf(item)"
+                >
+                  <UIcon :name="KIND[item.kind].icon" class="size-4 shrink-0 text-dimmed" :aria-label="KIND[item.kind].label" />
+                  <span v-if="item.ref" class="ref-chip hidden shrink-0 sm:inline-flex">{{ item.ref }}</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="flex items-center gap-2">
+                      <span class="truncate text-sm font-medium text-highlighted">{{ item.title }}</span>
+                      <span v-if="item.urgent" class="size-1.5 shrink-0 rounded-full bg-error" aria-label="Urgent" />
+                      <span v-if="item.unread" class="shrink-0 rounded-full bg-primary px-1.5 text-[11px] leading-4 font-medium text-inverted">{{ item.unread }}</span>
+                    </span>
+                    <span v-if="item.meta" class="block truncate text-xs text-muted">{{ item.meta }}</span>
+                  </span>
+                  <TicketStatusBadge v-if="item.status" :status="item.status" size="sm" class="hidden sm:inline-flex" />
+                  <span class="w-20 shrink-0 text-right text-xs text-dimmed tabular-nums"><NuxtTime :datetime="item.at" relative /></span>
                 </NuxtLink>
               </li>
             </ul>
-          </UCard>
-
-          <div class="space-y-6 lg:col-span-2">
-          <HomePublicIssues />
-          <UCard>
-            <template #header>
-              <h2 class="font-semibold text-highlighted">Find a ticket</h2>
-            </template>
-            <form class="space-y-4" @submit.prevent="runSearch">
-              <UFormField label="Reference, text, name or email">
-                <UInput v-model="search.q" icon="i-lucide-search" placeholder="Search…" class="w-full" />
-              </UFormField>
-              <div class="grid grid-cols-2 gap-3">
-                <UFormField label="From">
-                  <UInput v-model="search.from" type="date" class="w-full" />
-                </UFormField>
-                <UFormField label="To">
-                  <UInput v-model="search.to" type="date" class="w-full" />
-                </UFormField>
-              </div>
-              <UButton type="submit" block icon="i-lucide-search" label="Search" variant="subtle" />
-            </form>
-          </UCard>
-          </div>
+            <NuxtLink v-if="'more' in s && s.more" :to="s.more.to" class="mt-2 inline-flex items-center gap-1 text-[13px] text-muted hover:text-highlighted">
+              {{ s.more.label }} <UIcon name="i-lucide-arrow-right" class="size-3.5" />
+            </NuxtLink>
+          </section>
         </div>
+
+        <p class="mt-10 hidden text-xs text-dimmed sm:block">
+          <UKbd value="J" /> <UKbd value="K" /> to move, <UKbd value="enter" /> to open
+        </p>
       </div>
     </template>
   </UDashboardPanel>

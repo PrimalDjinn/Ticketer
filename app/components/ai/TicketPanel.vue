@@ -7,12 +7,15 @@ const props = defineProps<{ ticket: TicketDTO; labels: LabelDTO[]; canEdit: bool
 const emit = defineEmits<{ updated: [ticket: TicketDTO] }>()
 const toast = useToast()
 
-const { data: status } = await useFetch<AiStatusDTO>('/api/ai/status', { key: 'ai-status', default: () => ({ summaries: false, writing: false, triage: false }) })
-const { data: suggestions } = await useFetch<AiSuggestionDTO[]>(() => `/api/ai/tickets/${props.ticket.id}/suggestions`, { default: () => [] })
-const { data: summary } = await useFetch<{ body: string; createdAt: string } | null>(() => `/api/ai/tickets/${props.ticket.id}/summary`, {
+const { data: status } = useFetch<AiStatusDTO>('/api/ai/status', { lazy: true, key: 'ai-status', getCachedData: keepAcrossPages, default: () => ({ summaries: false, writing: false, triage: false }) })
+const { data: suggestions } = useFetch<AiSuggestionDTO[]>(() => `/api/ai/tickets/${props.ticket.id}/suggestions`, { lazy: true, default: () => [] })
+const { data: summary, execute: loadSummary } = useFetch<{ body: string; createdAt: string } | null>(() => `/api/ai/tickets/${props.ticket.id}/summary`, {
+  lazy: true,
   default: () => null,
-  immediate: status.value.summaries,
+  immediate: false,
 })
+// The cached summary, once we know summaries are on.
+watch(() => status.value.summaries, (on) => on && loadSummary(), { immediate: true })
 onRealtime('ai.suggestions', (s) => s.ticketId === props.ticket.id && (suggestions.value = s.suggestions))
 
 const pending = computed(() => suggestions.value.filter((s) => s.state === 'pending'))

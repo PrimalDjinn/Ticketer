@@ -24,8 +24,7 @@ If an admin has made [monitors](/admin/monitoring) public, the help page also sh
 state and 90 days of uptime. They come after the issues while any are open, and before them otherwise.
 
 Everything here updates by itself. When the team publishes an issue, people with Ticketer open see **New public
-issue** in the corner, and the **Public issues** card on the dashboard, the help page and **Status and known issues**
-show it within seconds. Visitors who aren't signed in get updates within a minute.
+issue** in the corner, and the help page and **Status and known issues** show it within seconds. Visitors who aren't signed in get updates within a minute.
 
 To change what the banner says, change the tickets: publish a ticket to announce a problem, and set it to **Resolved**
 or **Closed** when it's fixed.

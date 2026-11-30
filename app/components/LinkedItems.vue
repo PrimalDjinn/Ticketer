@@ -14,7 +14,7 @@ interface LinkView {
 
 const toast = useToast()
 const base = computed(() => `/api/${props.subject === 'ticket' ? 'tickets' : 'tasks'}/${props.id}/links`)
-const { data: links, refresh } = await useFetch<LinkView[]>(base, { default: () => [] })
+const { data: links, refresh } = useFetch<LinkView[]>(base, { lazy: true, default: () => [] })
 
 const adding = ref(false)
 const draft = ref({ url: '', title: '' })

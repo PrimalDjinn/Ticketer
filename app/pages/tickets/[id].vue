@@ -99,7 +99,7 @@ async function saveTitle() {
 }
 
 // --- Assignment (any staff person) ---
-const { data: staffPeople } = await useFetch<PublicUser[]>('/api/members', { query: { agents: 'assignable' }, default: () => [], immediate: staff.value })
+const { data: staffPeople } = await useFetch<PublicUser[]>('/api/members', { key: 'members-assignable', getCachedData: keepAcrossPages, query: { agents: 'assignable' }, default: () => [], immediate: staff.value })
 const staffItems = computed(() => [
   { label: 'Unassigned', value: null, icon: 'i-lucide-user-x' },
   ...staffPeople.value.map((p) => ({ label: p.id === user.value?.id ? `${p.name} (you)` : p.name, value: p.id, avatar: p.agent ? { icon: 'i-lucide-bot' } : { text: initials(p.name) } })),
@@ -118,7 +118,7 @@ async function assign(assigneeId: string | null) {
 }
 
 // --- Labels (the team sees them; staff change them) ---
-const { data: labels } = await useFetch<LabelDTO[]>('/api/labels', { default: () => [], immediate: internal.value })
+const { data: labels } = await useFetch<LabelDTO[]>('/api/labels', { key: 'labels', getCachedData: keepAcrossPages, default: () => [], immediate: internal.value })
 onRealtime('labels.updated', (all) => (labels.value = all))
 const labelling = ref(false)
 async function setLabels(labelIds: number[]) {

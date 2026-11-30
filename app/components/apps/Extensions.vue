@@ -22,7 +22,7 @@ interface Result {
 }
 
 const toast = useToast()
-const { data: extensions } = await useFetch<ExtensionView[]>('/api/extensions', { query: { subject: props.subject }, default: () => [] })
+const { data: extensions } = useFetch<ExtensionView[]>('/api/extensions', { lazy: true, key: `extensions-${props.subject}`, getCachedData: keepAcrossPages, query: { subject: props.subject }, default: () => [] })
 const panels = computed(() => extensions.value.filter((x) => x.type === 'panel'))
 const actions = computed(() => extensions.value.filter((x) => x.type === 'action'))
 
