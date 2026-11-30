@@ -14,6 +14,7 @@ const tabs: NavigationMenuItem[] = [
   { label: 'Reminders', icon: 'i-lucide-alarm-clock', to: '/settings/reminders' },
   { label: 'GitHub', icon: 'i-lucide-github', to: '/settings/github' },
   { label: 'Integrations', icon: 'i-lucide-plug', to: '/settings/integrations' },
+  { label: 'AI', icon: 'i-lucide-sparkles', to: '/settings/ai' },
   { label: 'Automations', icon: 'i-lucide-workflow', to: '/settings/automations' },
   { label: 'Apps', icon: 'i-lucide-blocks', to: '/settings/apps' },
   { label: 'Webhooks', icon: 'i-lucide-webhook', to: '/settings/webhooks' },

@@ -219,6 +219,7 @@ export type RealtimeEvent =
   | { type: 'issue.removed'; body: { reference: string } }
   | { type: 'ping'; body: number }
   | { type: 'agent.session.updated'; body: AgentSessionDTO }
+  | { type: 'ai.suggestions'; body: { ticketId: number; suggestions: AiSuggestionDTO[] } }
   | TaskRealtime
 
 export type RealtimeEventType = RealtimeEvent['type']
@@ -444,4 +445,24 @@ export interface AutomationDTO {
   lastError: string | null
   lastErrorAt: string | number | Date | null
   createdAt: string | number | Date
+}
+
+/** What AI triage proposed for a ticket (server/utils/ai-triage.ts). Team only. */
+export interface AiSuggestionDTO {
+  id: number
+  field: 'labels' | 'urgency' | 'spam'
+  /** labels: label ids; urgency: a TicketUrgency; spam: true. */
+  value: number[] | string | boolean
+  /** 0–1 from a decision model (Clef, Jev); null from a chat model. */
+  confidence: number | null
+  state: 'pending' | 'accepted' | 'dismissed' | 'applied'
+  model: string
+  createdAt: string | number | Date
+}
+
+/** Which AI features are on, for the pages that offer them. */
+export interface AiStatusDTO {
+  summaries: boolean
+  writing: boolean
+  triage: boolean
 }

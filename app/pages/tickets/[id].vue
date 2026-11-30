@@ -323,6 +323,7 @@ async function copyReference() {
               v-if="canReply"
               :endpoint="`/api/tickets/${ticket.id}/comments`"
               :people="people"
+              :ai-ticket-id="ticket.id"
               :allow-internal="staff"
               :audience="isPublic ? 'everyone — this issue is public' : 'the person who reported it and anyone following'"
               :submit-label="staff ? 'Reply' : 'Comment'"
@@ -472,6 +473,8 @@ async function copyReference() {
               </template>
             </div>
           </UCard>
+
+          <AiTicketPanel v-if="internal" :key="`ai-${ticket.id}`" :ticket="ticket" :labels="labels" :can-edit="staff" @updated="applyTicket" />
 
           <AppsAgentSessions v-if="internal" :key="`agents-${ticket.id}`" subject="ticket" :id="ticket.id" :can-stop="staff" />
 

@@ -88,6 +88,14 @@ export default defineNuxtConfig({
       apiUrl: '', // default https://api.github.com
       webUrl: '', // default https://github.com
     },
+    // AI (NUXT_AI_*, rfcs/0002-ai.md). Turned on and configured in Settings → AI; each secret set here wins over the one
+    // stored there, so deployments can keep keys out of the database. On Cloudflare, Workers AI uses the AI binding.
+    ai: {
+      apiKey: '', // OpenAI- or Anthropic-compatible provider
+      cloudflareAccountId: '', // Workers AI from Node (no binding)
+      cloudflareApiToken: '',
+      openrouterApiKey: '', // Jev classifier, through OpenRouter
+    },
     // Bot protection for sign-up, password reset and visitor tickets/chats (NUXT_CAPTCHA_*): provider turnstile,
     // recaptcha (v2 checkbox) or none. Each field set here wins over Settings → Bot protection.
     captcha: {

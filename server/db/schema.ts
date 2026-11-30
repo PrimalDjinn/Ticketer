@@ -714,7 +714,7 @@ export const events = sqliteTable(
     type: text('type').notNull(),
     occurredAt: integer('occurred_at', { mode: 'timestamp_ms' }).notNull(),
     /** `user`, `app` (an integration or GitHub) or `system` (scheduled jobs). */
-    actorType: text('actor_type', { enum: ['user', 'app', 'automation', 'system'] }).notNull(),
+    actorType: text('actor_type', { enum: ['user', 'app', 'automation', 'ai', 'system'] }).notNull(),
     actorId: text('actor_id'),
     actorName: text('actor_name'),
     subjectType: text('subject_type').notNull(),
@@ -979,4 +979,59 @@ export const rateLimits = sqliteTable('rate_limits', {
   key: text('key').primaryKey(),
   windowStart: integer('window_start').notNull(),
   count: integer('count').notNull().default(0),
+})
+
+/**
+ * AI (rfcs/0002-ai.md): one row per model call, for budgets and the usage view. Never the prompt or the answer.
+ */
+export const aiUsage = sqliteTable(
+  'ai_usage',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    feature: text('feature', { enum: ['summary', 'writing', 'triage', 'test'] }).notNull(),
+    model: text('model').notNull(),
+    inputTokens: integer('input_tokens').notNull().default(0),
+    outputTokens: integer('output_tokens').notNull().default(0),
+    userId: text('user_id'),
+    subjectType: text('subject_type'),
+    subjectId: integer('subject_id'),
+    ok: integer('ok', { mode: 'boolean' }).notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index('ai_usage_created_idx').on(t.createdAt), index('ai_usage_user_idx').on(t.userId, t.createdAt)],
+)
+
+/** What AI triage proposed for a ticket, field by field, and what became of it. Team only. */
+export const aiSuggestions = sqliteTable(
+  'ai_suggestions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    field: text('field', { enum: ['labels', 'urgency', 'spam'] }).notNull(),
+    /** labels: label ids; urgency: a TicketUrgency; spam: true. */
+    value: text('value', { mode: 'json' }).$type<number[] | string | boolean>().notNull(),
+    /** 0–1 when the classifier gives one (Clef, Jev); null from a chat model. */
+    confidence: real('confidence'),
+    state: text('state', { enum: ['pending', 'accepted', 'dismissed', 'applied'] })
+      .notNull()
+      .default('pending'),
+    model: text('model').notNull(),
+    createdAt: createdAt(),
+    decidedById: text('decided_by_id').references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => [index('ai_suggestions_ticket_idx').on(t.ticketId)],
+)
+
+/** A ticket's AI summary, kept until the thread changes. */
+export const aiSummaries = sqliteTable('ai_summaries', {
+  ticketId: integer('ticket_id')
+    .primaryKey()
+    .references(() => tickets.id, { onDelete: 'cascade' }),
+  /** Fingerprint of the thread it summarises: comment count and last change. */
+  sourceKey: text('source_key').notNull(),
+  body: text('body').notNull(),
+  model: text('model').notNull(),
+  createdAt: createdAt(),
 })

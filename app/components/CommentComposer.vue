@@ -19,6 +19,8 @@ const props = defineProps<{
   submitLabel?: string
   /** Who sees a staff reply, for the warning, e.g. "the person who reported it". */
   audience?: string
+  /** A ticket: offers AI writing help (draft, improve…) when an admin has turned it on. */
+  aiTicketId?: number
 }>()
 const emit = defineEmits<{ posted: [comment: CommentDTO]; cancel: [] }>()
 
@@ -32,6 +34,37 @@ const dragging = ref(false)
 const chips = useTemplateRef<{ add: (list: FileList | null) => void }>('chips')
 // Staff start on an internal note: replying to people outside the team is the deliberate choice.
 const mode = ref<'reply' | 'internal'>('internal')
+
+// --- AI writing help (staff, when on) ---
+const { staff } = useAccess()
+const { data: aiStatus } = useFetch<AiStatusDTO>('/api/ai/status', { key: 'ai-status', default: () => ({ summaries: false, writing: false, triage: false }), immediate: !!props.aiTicketId && staff.value })
+const aiOn = computed(() => !!props.aiTicketId && staff.value && aiStatus.value.writing)
+const writing = ref(false)
+async function aiWrite(writeMode: 'draft' | 'improve' | 'shorter' | 'friendlier' | 'formal' | 'fix') {
+  writing.value = true
+  try {
+    const { text } = await $fetch<{ text: string }>('/api/ai/write', {
+      method: 'POST',
+      body: { mode: writeMode, ticketId: props.aiTicketId, text: writeMode === 'draft' ? undefined : body.value, internal: internal.value },
+    })
+    body.value = text
+    nextTick(() => textarea.value?.textareaRef?.focus())
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    writing.value = false
+  }
+}
+const aiItems = computed(() => [
+  [{ label: internal.value ? 'Draft a note' : 'Draft a reply', icon: 'i-lucide-pen-line', onSelect: () => aiWrite('draft') }],
+  [
+    { label: 'Improve', icon: 'i-lucide-wand-sparkles', disabled: !body.value.trim(), onSelect: () => aiWrite('improve') },
+    { label: 'Shorter', icon: 'i-lucide-minimize-2', disabled: !body.value.trim(), onSelect: () => aiWrite('shorter') },
+    { label: 'Friendlier', icon: 'i-lucide-smile', disabled: !body.value.trim(), onSelect: () => aiWrite('friendlier') },
+    { label: 'More formal', icon: 'i-lucide-briefcase', disabled: !body.value.trim(), onSelect: () => aiWrite('formal') },
+    { label: 'Fix spelling', icon: 'i-lucide-spell-check', disabled: !body.value.trim(), onSelect: () => aiWrite('fix') },
+  ],
+])
 const showSwitch = computed(() => !!props.allowInternal && !props.forceInternal && !props.parentId)
 const internal = computed(() => !!props.forceInternal || (showSwitch.value && mode.value === 'internal'))
 /** A staff message people outside the team will read. */
@@ -208,6 +241,9 @@ function onPaste(event: ClipboardEvent) {
 
     <div class="flex items-center gap-2 border-t px-2 py-1.5" :class="outward ? 'border-amber-200 dark:border-amber-900' : 'border-default'">
       <FileChips ref="chips" v-model="files" :disabled="sending" class="flex-1" />
+      <UDropdownMenu v-if="aiOn" :items="aiItems" :content="{ align: 'end' }">
+        <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-sparkles" label="AI" :loading="writing" aria-label="AI writing help" />
+      </UDropdownMenu>
       <span class="hidden text-xs text-dimmed sm:inline">Ctrl + Enter</span>
       <UButton v-if="parentId" size="sm" color="neutral" variant="ghost" label="Cancel" @click="emit('cancel')" />
       <UButton

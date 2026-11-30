@@ -12,8 +12,9 @@ export const body = z
     title: z.string().trim().min(1, 'The title cannot be empty').max(140, 'Keep the title under 140 characters').optional(),
     /** The ticket's labels, replacing the current ones. Unknown ids are ignored. */
     labelIds: z.array(z.number().int().positive()).max(20).optional(),
+    urgency: z.enum(TICKET_URGENCIES).optional(),
   })
-  .refine((v) => v.status !== undefined || v.assigneeId !== undefined || v.visibility !== undefined || v.title !== undefined || v.labelIds !== undefined, {
+  .refine((v) => v.status !== undefined || v.assigneeId !== undefined || v.visibility !== undefined || v.title !== undefined || v.labelIds !== undefined || v.urgency !== undefined, {
     message: 'Nothing to change',
   })
 
@@ -43,6 +44,7 @@ export default defineEventHandler(async (event) => {
     Object.assign(patch, { visibility: input.visibility, publishedAt: input.visibility === 'public' ? now : null })
   }
   if (input.title !== undefined && input.title !== ticket.title) patch.title = input.title
+  if (input.urgency !== undefined && input.urgency !== ticket.urgency) patch.urgency = input.urgency
   let labelsChanged = false
   if (input.labelIds !== undefined) {
     const current = ((await ticketLabelIds([id])).get(id) ?? []).sort((a, b) => a - b).join()

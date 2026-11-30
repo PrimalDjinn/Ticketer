@@ -37,7 +37,7 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | `GET` | `/tickets` | List: `status`, `q`, `assignee` (`me`, `none` or a user ID), `visibility`, `label` (a label ID), `from`, `to`, `page`, `pageSize` | `tickets:read` |
 | `POST` | `/tickets` | Open: `title` (≤140), `info` (≤10,000), `urgency` (`Default`, `Urgent`, `Emergency`), `visibility` (`private`, `public`; team only) | `tickets:write` |
 | `GET` | `/tickets/{id}` | One ticket with `comments`, `attachments`, `tasks` | `tickets:read` |
-| `PATCH` | `/tickets/{id}` | `status` (`Open`, `Pending`, `Resolved`, `Closed`), `assigneeId`, `title`, `visibility`, `labelIds` (replaces the labels) | `tickets:write` |
+| `PATCH` | `/tickets/{id}` | `status` (`Open`, `Pending`, `Resolved`, `Closed`), `assigneeId`, `title`, `visibility`, `urgency`, `labelIds` (replaces the labels) | `tickets:write` |
 | `DELETE` | `/tickets/{id}` | Delete (admins only) | `tickets:write` |
 | `POST` | `/tickets/{id}/comments` | `body`, `internal` (needs `notes:write`), `parentId`, `mentions` (user IDs) | `tickets:write` |
 | `GET` | `/conversations` | Support chats: `status`, `assignee`, `q`, `page`, `pageSize` | `conversations:read` |

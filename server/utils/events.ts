@@ -12,7 +12,7 @@ import { db, schema } from 'hub:db'
 const log = useLogger('events')
 
 export interface EventActor {
-  type: 'user' | 'app' | 'automation' | 'system'
+  type: 'user' | 'app' | 'automation' | 'ai' | 'system'
   id: string | null
   name: string | null
 }
@@ -104,6 +104,7 @@ async function writeEvent(event: H3Event, map: (typeof REALTIME)[string], body: 
     .returning()
   await queueWebhookDeliveries(event, row!)
   await runAutomations(event, row!)
+  await runTriage(event, row!)
 }
 
 function isRecent(value: unknown, now: Date) {
