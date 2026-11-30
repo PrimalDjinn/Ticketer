@@ -88,6 +88,14 @@ export default defineNuxtConfig({
       apiUrl: '', // default https://api.github.com
       webUrl: '', // default https://github.com
     },
+    // AI (NUXT_AI_*, rfcs/0002-ai.md). Turned on and configured in Settings → AI; each secret set here wins over the one
+    // stored there, so deployments can keep keys out of the database. On Cloudflare, Workers AI uses the AI binding.
+    ai: {
+      apiKey: '', // OpenAI- or Anthropic-compatible provider
+      cloudflareAccountId: '', // Workers AI from Node (no binding)
+      cloudflareApiToken: '',
+      openrouterApiKey: '', // Jev classifier, through OpenRouter
+    },
     // Bot protection for sign-up, password reset and visitor tickets/chats (NUXT_CAPTCHA_*): provider turnstile,
     // recaptcha (v2 checkbox) or none. Each field set here wins over Settings → Bot protection.
     captcha: {
@@ -132,7 +140,7 @@ export default defineNuxtConfig({
     // listed under `triggers.crons` in wrangler.jsonc.
     scheduledTasks: {
       '0 * * * *': ['reminders:due'],
-      '* * * * *': ['webhooks:deliver'],
+      '* * * * *': ['webhooks:deliver', 'monitors:check'],
     },
     // Migrations ship with the server so the Node build can apply them to the volume on boot.
     serverAssets: [{ baseName: 'migrations', dir: './db/migrations/sqlite' }],

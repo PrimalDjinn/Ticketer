@@ -38,6 +38,7 @@ const supportLinks = computed<NavigationMenuItem[]>(() =>
         { label: 'Tickets', icon: 'i-lucide-life-buoy', to: '/tickets', exact: true },
         { label: 'Public issues', icon: 'i-lucide-globe', to: '/issues' },
         { label: 'New ticket', icon: 'i-lucide-square-pen', to: '/tickets/new' },
+        { label: 'Monitoring', icon: 'i-lucide-activity', to: '/monitoring' },
         ...(admin.value
           ? [
               { label: 'Members', icon: 'i-lucide-users', to: '/users' },
@@ -75,6 +76,7 @@ const searchGroups = computed(() => [
           { label: 'Tickets', icon: 'i-lucide-life-buoy', to: '/tickets' },
           { label: 'Public issues', icon: 'i-lucide-globe', to: '/issues' },
           { label: 'All projects', icon: 'i-lucide-folder-kanban', to: '/projects' },
+          { label: 'Monitoring', icon: 'i-lucide-activity', to: '/monitoring' },
           ...(admin.value
             ? [
                 { label: 'Members', icon: 'i-lucide-users', to: '/users' },

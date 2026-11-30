@@ -14,6 +14,7 @@ export default defineEventHandler(async (event): Promise<ConversationDetailDTO> 
   if (!input.body && !files.length) throw createError({ status: 400, message: 'Write a message or attach a file' })
 
   const user = await withFreshRole(await ensureUser(event))
+  await limitOutsidePosting(event, user, 'conversation')
   if (user.isInternal) throw createError({ status: 400, message: 'You are on the team: use direct messages to talk to teammates' })
 
   const now = new Date()

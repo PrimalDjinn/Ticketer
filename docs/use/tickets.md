@@ -24,8 +24,8 @@ Admins are notified of every new ticket. You follow your own tickets automatical
 
 ## Find tickets
 
-- People on the team see every ticket under **Tickets**, with tabs by status and filters for assignee, visibility and
-  dates.
+- People on the team see every ticket under **Tickets**, with tabs by status and filters for assignee, visibility,
+  label and dates.
 - People outside the team see **My tickets** and can switch to **Public issues**.
 
 ## Reply and mention people
@@ -110,6 +110,44 @@ The task gets the ticket's title and description, followed by a line `— From s
 reference, the one shown in the ticket's header. Its priority follows the ticket's urgency: **Emergency** becomes
 **Urgent**, **Urgent** becomes **High**, and **Normal** becomes **No priority**. The ticket lists its tasks and their
 status under **Tasks**.
+
+## Label a ticket
+
+Labels sort tickets by topic, such as *billing* or *bug*. They're the same labels projects use for tasks, and only the
+team sees them.
+
+- On the ticket, choose labels under **Labels**. Type a new name and select it to create a label.
+- Under **Tickets**, filter by a label to see only those tickets.
+- An admin can make [automations](/admin/automations) act on labels, or add them.
+
+Admins and members can change a ticket's labels; viewers see them.
+
+## Use AI on a ticket
+
+If an admin has [turned on AI](/admin/ai), the team sees an **AI** card on tickets:
+
+- **Suggestions**: labels and urgency AI proposes for a new ticket. Select **Accept** to apply one, as you, or
+  **Dismiss**. If AI applied them itself, the card says so, and history shows **AI**.
+- **Possible spam**: AI thinks the ticket is spam. Ticketer doesn't act on it; select **Not spam** to clear it.
+- **Summarise**: a short summary of where the ticket stands, including internal notes. It's kept until the ticket
+  changes; select **Update summary** after that.
+
+In the reply box, admins and members get an **AI** menu: **Draft a reply** (or **Draft a note** while writing an
+internal note), then **Improve**, **Shorter**, **Friendlier**, **More formal** or **Fix spelling** for what you've
+written. AI fills the box; nothing is sent until you post it. A draft for a reply never uses internal notes.
+
+## Duplicates
+
+If an admin has turned on duplicate detection in [AI](/admin/ai#set-up-triage), a ticket that looks like the same
+problem as another shows it at the top:
+
+- **The team** sees **Possible duplicate** with **Link as duplicate** and **Dismiss**, or, once linked, **Same problem
+  as another ticket**.
+- **The person who reported it** sees **Same problem as another ticket** only when they can see that ticket. They
+  follow it automatically, so they hear about changes there. If theirs is different, they select **This is a
+  different problem**, and the team is asked to look at it.
+
+The original ticket lists **Possible duplicates** at the bottom, showing each person only the tickets they can see.
 
 ## Links and apps
 

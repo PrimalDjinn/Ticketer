@@ -117,6 +117,21 @@ async function assign(assigneeId: string | null) {
   }
 }
 
+// --- Labels (the team sees them; staff change them) ---
+const { data: labels } = await useFetch<LabelDTO[]>('/api/labels', { default: () => [], immediate: internal.value })
+onRealtime('labels.updated', (all) => (labels.value = all))
+const labelling = ref(false)
+async function setLabels(labelIds: number[]) {
+  labelling.value = true
+  try {
+    applyTicket(await $fetch<TicketDTO>(`/api/tickets/${id.value}`, { method: 'PATCH', body: { labelIds } }))
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    labelling.value = false
+  }
+}
+
 const updating = ref<TicketStatus | null>(null)
 async function setStatus(status: TicketStatus) {
   updating.value = status
@@ -269,6 +284,8 @@ async function copyReference() {
             <AttachmentGrid :attachments="ticket.attachments" />
           </section>
 
+          <TicketDuplicates :key="`dup-${ticket.id}`" :ticket-id="ticket.id" />
+
           <UAlert
             v-if="ticket.conversationId"
             color="neutral"
@@ -308,6 +325,7 @@ async function copyReference() {
               v-if="canReply"
               :endpoint="`/api/tickets/${ticket.id}/comments`"
               :people="people"
+              :ai-ticket-id="ticket.id"
               :allow-internal="staff"
               :audience="isPublic ? 'everyone — this issue is public' : 'the person who reported it and anyone following'"
               :submit-label="staff ? 'Reply' : 'Comment'"
@@ -322,6 +340,8 @@ async function copyReference() {
               :title="internal ? 'You have read-only access' : 'Replies are closed for you on this ticket'"
               :description="internal ? 'Viewers can follow tickets but not reply or change them.' : undefined"
             />
+
+            <TicketDuplicates :key="`dup-note-${ticket.id}`" :ticket-id="ticket.id" footnote />
           </section>
         </div>
 
@@ -393,6 +413,19 @@ async function copyReference() {
                   </span>
                 </dd>
               </div>
+              <div v-if="internal">
+                <dt class="text-muted">Labels</dt>
+                <dd class="mt-1">
+                  <LabelPicker
+                    :model-value="ticket.labelIds"
+                    :labels="labels"
+                    :readonly="!staff"
+                    :loading="labelling"
+                    @update:model-value="setLabels"
+                    @created="(l) => (labels = [...labels, l])"
+                  />
+                </dd>
+              </div>
               <div>
                 <dt class="text-muted">Opened</dt>
                 <dd class="mt-0.5 text-highlighted">{{ formatDateTime(ticket.createdAt) }}</dd>
@@ -444,6 +477,8 @@ async function copyReference() {
               </template>
             </div>
           </UCard>
+
+          <AiTicketPanel v-if="internal" :key="`ai-${ticket.id}`" :ticket="ticket" :labels="labels" :can-edit="staff" @updated="applyTicket" />
 
           <AppsAgentSessions v-if="internal" :key="`agents-${ticket.id}`" subject="ticket" :id="ticket.id" :can-stop="staff" />
 

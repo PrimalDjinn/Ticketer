@@ -11,5 +11,6 @@ export default defineEventHandler(async (event) => {
     fields: AUTOMATION_FIELDS,
     people: [...(await members()), ...(await agentUsers('assignable'))].map((p) => ({ id: p.id, name: p.name, agent: !!p.agent })),
     projects,
+    labels: await allLabels(),
   }
 })

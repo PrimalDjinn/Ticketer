@@ -14,6 +14,7 @@ export const fields = z.object({
  */
 export default defineEventHandler(async (event): Promise<ConversationMessageDTO> => {
   const user = await requireUser(event)
+  await limitOutsidePosting(event, user, 'message')
   const { id } = await getValidatedRouterParams(event, idParams.parse)
   const { row, asCustomer } = await loadConversationToAct(user, id)
   const { files, text } = await readMultipart(event)

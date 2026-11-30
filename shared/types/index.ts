@@ -80,6 +80,8 @@ export interface TicketDTO {
   resolvedAt: string | number | Date | null
   /** Tasks created from this ticket. Only the ticket list for the team fills this in. */
   tasks?: { ref: string; projectKey: string; number: number }[]
+  /** Labels: the team only; always empty for people outside it. */
+  labelIds: number[]
 }
 
 export interface CommentDTO {
@@ -217,6 +219,8 @@ export type RealtimeEvent =
   | { type: 'issue.removed'; body: { reference: string } }
   | { type: 'ping'; body: number }
   | { type: 'agent.session.updated'; body: AgentSessionDTO }
+  | { type: 'ai.suggestions'; body: { ticketId: number; suggestions: AiSuggestionDTO[] } }
+  | { type: 'ticket.duplicates'; body: { ticketIds: number[] } }
   | TaskRealtime
 
 export type RealtimeEventType = RealtimeEvent['type']
@@ -284,6 +288,7 @@ export interface LabelDTO {
   id: number
   name: string
   color: string
+  description?: string | null
 }
 
 export interface ProjectDTO {
@@ -424,6 +429,7 @@ export type AutomationAction =
   | { type: 'ticket.set_status'; status: TicketStatus }
   | { type: 'ticket.assign'; userId: string | null }
   | { type: 'ticket.comment'; body: string; internal: boolean }
+  | { type: 'ticket.add_label'; labelId: number }
   | { type: 'task.assign'; userId: string | null }
   | { type: 'task.set_priority'; priority: TaskPriority }
   | { type: 'task.comment'; body: string }
@@ -440,4 +446,98 @@ export interface AutomationDTO {
   lastError: string | null
   lastErrorAt: string | number | Date | null
   createdAt: string | number | Date
+}
+
+/** What AI triage proposed for a ticket (server/utils/ai-triage.ts). Team only. */
+export interface AiSuggestionDTO {
+  id: number
+  field: 'labels' | 'urgency' | 'spam'
+  /** labels: label ids; urgency: a TicketUrgency; spam: true. */
+  value: number[] | string | boolean
+  /** 0–1 from a decision model (Clef, Jev); null from a chat model. */
+  confidence: number | null
+  state: 'pending' | 'accepted' | 'dismissed' | 'applied'
+  model: string
+  createdAt: string | number | Date
+}
+
+/** Which AI features are on, for the pages that offer them. */
+export interface AiStatusDTO {
+  summaries: boolean
+  writing: boolean
+  triage: boolean
+}
+
+/** Uptime monitoring (server/utils/monitoring.ts). Team only, except PublicServiceDTO. */
+export interface MonitorDTO {
+  id: number
+  name: string
+  publicName: string | null
+  group: string | null
+  type: 'http' | 'keyword'
+  url: string
+  method: 'GET' | 'HEAD' | 'POST'
+  hasHeaders: boolean
+  statusMin: number
+  statusMax: number
+  keyword: string | null
+  keywordAbsent: boolean
+  timeoutMs: number
+  intervalSec: number
+  confirmAfter: number
+  degradedMs: number | null
+  public: boolean
+  enabled: boolean
+  channelIds: number[]
+  remindMinutes: number | null
+  state: 'pending' | 'up' | 'down'
+  degraded: boolean
+  stateSince: string | number | Date | null
+  lastCheckAt: string | number | Date | null
+  lastMs: number | null
+  lastError: string | null
+  /** 0–1, or null before any check. */
+  uptime24h: number | null
+  uptime30d: number | null
+}
+export interface MonitorDayDTO {
+  /** YYYY-MM-DD (UTC). */
+  day: string
+  /** 0–1, or null without checks that day. */
+  uptime: number | null
+  downMinutes: number
+}
+export interface PublicServiceDTO {
+  id: number
+  name: string
+  group: string | null
+  state: 'pending' | 'up' | 'degraded' | 'down'
+  uptime90d: number | null
+  days: MonitorDayDTO[]
+}
+export interface AlertChannelDTO {
+  id: number
+  name: string
+  type: 'email' | 'slack' | 'mattermost' | 'discord' | 'teams' | 'telegram' | 'ntfy' | 'whatsapp' | 'twilio' | 'apprise' | 'webhook' | 'http'
+  enabled: boolean
+  /** Where it goes, without keys: a host, addresses or numbers. */
+  target: string
+  lastSentAt: string | number | Date | null
+  lastError: string | null
+}
+
+/** Duplicates around a ticket (server/utils/ai-duplicates.ts), filtered to what the viewer may see. */
+export interface TicketDuplicatesDTO {
+  /** Tickets this one may be a duplicate of. Outside the team: only linked ones they can see. */
+  duplicateOf: {
+    id: number
+    state: 'suggested' | 'linked' | 'rejected'
+    source: 'ai' | 'person'
+    confidence: number | null
+    ticket: { id: number; reference: string; title: string; status: TicketStatus; public: boolean; link: string }
+    /** Whether the viewer may say it's a different problem (the reporter, for AI's links; the team, always). */
+    canReject: boolean
+  }[]
+  /** Tickets linked as duplicates of this one: the footnote. */
+  duplicates: { id: number; reference: string; title: string; status: TicketStatus; public: boolean; link: string }[]
 }

@@ -20,6 +20,8 @@ const filtersSchema = z.object({
   to: z.string().optional().catch(undefined),
   /** Team: me, none, or a user id. */
   assignee: z.string().max(64).optional().catch(undefined),
+  /** Team: tickets with this label. */
+  label: z.coerce.number().int().positive().optional().catch(undefined),
   /** Team: public or private only. */
   visibility: z.enum(TICKET_VISIBILITIES).optional().catch(undefined),
   /** Outside the team: own tickets or public issues. */
@@ -55,7 +57,9 @@ onRealtime('ticket.updated', (ticket) => {
   if (index === -1) return
   const current = data.value.items[index]!
   const filteredOut =
-    (filters.value.status && ticket.status !== filters.value.status) || (filters.value.visibility && ticket.visibility !== filters.value.visibility)
+    (filters.value.status && ticket.status !== filters.value.status) ||
+    (filters.value.visibility && ticket.visibility !== filters.value.visibility) ||
+    (filters.value.label && !ticket.labelIds.includes(filters.value.label))
   if (filteredOut) refresh()
   else data.value.items.splice(index, 1, { ...current, ...ticket, creatorId: ticket.creatorId ?? current.creatorId, creatorName: ticket.creatorName ?? current.creatorName })
 })
@@ -214,10 +218,19 @@ const visibilityFilter = computed({
   set: (value: string) => setFilters({ visibility: TICKET_VISIBILITIES.find((v) => v === value) }),
 })
 
-const hasFilters = computed(() => !!(filters.value.q || filters.value.from || filters.value.to || filters.value.assignee || filters.value.visibility))
+const { data: labels } = await useFetch<LabelDTO[]>('/api/labels', { default: () => [], immediate: internal.value })
+onRealtime('labels.updated', (all) => (labels.value = all))
+const labelsById = computed(() => new Map(labels.value.map((l) => [l.id, l])))
+const labelFilterItems = computed(() => [{ label: 'Any label', value: 0 }, ...labels.value.map((l) => ({ label: l.name, value: l.id }))])
+const labelFilter = computed({
+  get: () => filters.value.label ?? 0,
+  set: (value: number) => setFilters({ label: value || undefined }),
+})
+
+const hasFilters = computed(() => !!(filters.value.q || filters.value.from || filters.value.to || filters.value.assignee || filters.value.visibility || filters.value.label))
 function clearFilters() {
   searchText.value = ''
-  setFilters({ q: undefined, from: undefined, to: undefined, assignee: undefined, visibility: undefined })
+  setFilters({ q: undefined, from: undefined, to: undefined, assignee: undefined, visibility: undefined, label: undefined })
 }
 
 const statusText: Record<TicketStatus, string> = { Open: 'text-info', Pending: 'text-warning', Resolved: 'text-success', Closed: 'text-muted' }
@@ -251,6 +264,7 @@ const emptyText = computed(() => {
         <template v-if="internal">
           <USelect v-model="assigneeFilter" :items="assigneeFilterItems" icon="i-lucide-user" class="w-44" aria-label="Filter by assignee" />
           <USelect v-model="visibilityFilter" :items="visibilityItems" class="w-44" aria-label="Filter by visibility" />
+          <USelect v-if="labels.length" v-model="labelFilter" :items="labelFilterItems" icon="i-lucide-tag" class="w-44" aria-label="Filter by label" />
           <UInput :model-value="filters.from" type="date" aria-label="From date" class="hidden xl:block" @update:model-value="(v) => setFilters({ from: String(v) || undefined })" />
           <UInput :model-value="filters.to" type="date" aria-label="To date" class="hidden xl:block" @update:model-value="(v) => setFilters({ to: String(v) || undefined })" />
         </template>
@@ -284,6 +298,11 @@ const emptyText = computed(() => {
               </UTooltip>
               <span class="truncate">{{ row.original.title }}</span>
             </p>
+            <span v-if="row.original.labelIds.length" class="mt-1 flex flex-wrap gap-1">
+              <template v-for="labelId in row.original.labelIds" :key="labelId">
+                <LabelChip v-if="labelsById.get(labelId)" :label="labelsById.get(labelId)!" />
+              </template>
+            </span>
             <p class="text-xs text-muted">
               #{{ shortRef(row.original.reference) }}<span class="md:hidden"> · <NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
             </p>

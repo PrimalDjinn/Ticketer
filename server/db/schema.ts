@@ -403,6 +403,8 @@ export const labels = sqliteTable('labels', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull().unique(),
   color: text('color').notNull().default('neutral'),
+  /** When the label applies, in a sentence: shown in pickers and used by AI triage. */
+  description: text('description'),
 })
 
 export const taskLabels = sqliteTable(
@@ -712,7 +714,7 @@ export const events = sqliteTable(
     type: text('type').notNull(),
     occurredAt: integer('occurred_at', { mode: 'timestamp_ms' }).notNull(),
     /** `user`, `app` (an integration or GitHub) or `system` (scheduled jobs). */
-    actorType: text('actor_type', { enum: ['user', 'app', 'automation', 'system'] }).notNull(),
+    actorType: text('actor_type', { enum: ['user', 'app', 'automation', 'ai', 'system'] }).notNull(),
     actorId: text('actor_id'),
     actorName: text('actor_name'),
     subjectType: text('subject_type').notNull(),
@@ -957,3 +959,220 @@ export const automations = sqliteTable('automations', {
   createdAt: createdAt(),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
 })
+
+/** Labels on tickets: the same workspace labels tasks use. Team only. */
+export const ticketLabels = sqliteTable(
+  'ticket_labels',
+  {
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    labelId: integer('label_id')
+      .notNull()
+      .references(() => labels.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.labelId] }), index('ticket_labels_label_idx').on(t.labelId)],
+)
+
+/** Fixed-window counters for rate limits that must hold across Workers isolates and Node processes. */
+export const rateLimits = sqliteTable('rate_limits', {
+  key: text('key').primaryKey(),
+  windowStart: integer('window_start').notNull(),
+  count: integer('count').notNull().default(0),
+})
+
+/**
+ * AI (rfcs/0002-ai.md): one row per model call, for budgets and the usage view. Never the prompt or the answer.
+ */
+export const aiUsage = sqliteTable(
+  'ai_usage',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    feature: text('feature', { enum: ['summary', 'writing', 'triage', 'test'] }).notNull(),
+    model: text('model').notNull(),
+    inputTokens: integer('input_tokens').notNull().default(0),
+    outputTokens: integer('output_tokens').notNull().default(0),
+    userId: text('user_id'),
+    subjectType: text('subject_type'),
+    subjectId: integer('subject_id'),
+    ok: integer('ok', { mode: 'boolean' }).notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index('ai_usage_created_idx').on(t.createdAt), index('ai_usage_user_idx').on(t.userId, t.createdAt)],
+)
+
+/** What AI triage proposed for a ticket, field by field, and what became of it. Team only. */
+export const aiSuggestions = sqliteTable(
+  'ai_suggestions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    field: text('field', { enum: ['labels', 'urgency', 'spam'] }).notNull(),
+    /** labels: label ids; urgency: a TicketUrgency; spam: true. */
+    value: text('value', { mode: 'json' }).$type<number[] | string | boolean>().notNull(),
+    /** 0–1 when the classifier gives one (Clef, Jev); null from a chat model. */
+    confidence: real('confidence'),
+    state: text('state', { enum: ['pending', 'accepted', 'dismissed', 'applied'] })
+      .notNull()
+      .default('pending'),
+    model: text('model').notNull(),
+    createdAt: createdAt(),
+    decidedById: text('decided_by_id').references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => [index('ai_suggestions_ticket_idx').on(t.ticketId)],
+)
+
+/** A ticket's AI summary, kept until the thread changes. */
+export const aiSummaries = sqliteTable('ai_summaries', {
+  ticketId: integer('ticket_id')
+    .primaryKey()
+    .references(() => tickets.id, { onDelete: 'cascade' }),
+  /** Fingerprint of the thread it summarises: comment count and last change. */
+  sourceKey: text('source_key').notNull(),
+  body: text('body').notNull(),
+  model: text('model').notNull(),
+  createdAt: createdAt(),
+})
+
+/**
+ * Uptime monitoring (rfcs/0003-uptime-monitoring.md). Monitors are checked by the every-minute job; raw checks are
+ * kept a few days, hourly and daily rollups much longer, outages for good.
+ */
+export const monitors = sqliteTable('monitors', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  /** What the status page shows instead of the name, so internal names stay internal. */
+  publicName: text('public_name'),
+  group: text('group'),
+  type: text('type', { enum: ['http', 'keyword'] }).notNull().default('http'),
+  url: text('url').notNull(),
+  method: text('method', { enum: ['GET', 'HEAD', 'POST'] }).notNull().default('GET'),
+  /** Request headers as encrypted JSON (they often hold tokens). */
+  headers: text('headers'),
+  statusMin: integer('status_min').notNull().default(200),
+  statusMax: integer('status_max').notNull().default(399),
+  keyword: text('keyword'),
+  /** keyword monitors: up when the body contains it, or when it doesn't. */
+  keywordAbsent: integer('keyword_absent', { mode: 'boolean' }).notNull().default(false),
+  timeoutMs: integer('timeout_ms').notNull().default(10_000),
+  intervalSec: integer('interval_sec').notNull().default(60),
+  confirmAfter: integer('confirm_after').notNull().default(2),
+  /** Up but slower than this counts as degraded. */
+  degradedMs: integer('degraded_ms'),
+  public: integer('public', { mode: 'boolean' }).notNull().default(false),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  channelIds: text('channel_ids', { mode: 'json' }).$type<number[]>().notNull().default([]),
+  /** Remind the channels every N minutes while down; null = once. */
+  remindMinutes: integer('remind_minutes'),
+  position: integer('position').notNull().default(0),
+  state: text('state', { enum: ['pending', 'up', 'down'] }).notNull().default('pending'),
+  stateSince: integer('state_since', { mode: 'timestamp_ms' }),
+  failStreak: integer('fail_streak').notNull().default(0),
+  lastCheckAt: integer('last_check_at', { mode: 'timestamp_ms' }),
+  nextCheckAt: integer('next_check_at', { mode: 'timestamp_ms' }),
+  lastMs: integer('last_ms'),
+  lastError: text('last_error'),
+  lastAlertAt: integer('last_alert_at', { mode: 'timestamp_ms' }),
+  createdAt: createdAt(),
+})
+
+export const monitorChecks = sqliteTable(
+  'monitor_checks',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    monitorId: integer('monitor_id')
+      .notNull()
+      .references(() => monitors.id, { onDelete: 'cascade' }),
+    at: integer('at', { mode: 'timestamp_ms' }).notNull(),
+    ok: integer('ok', { mode: 'boolean' }).notNull(),
+    status: integer('status'),
+    ms: integer('ms'),
+    error: text('error'),
+  },
+  (t) => [index('monitor_checks_monitor_at_idx').on(t.monitorId, t.at), index('monitor_checks_at_idx').on(t.at)],
+)
+
+/** Rollups: `bucket` is the start of the hour (ms) or the UTC day (ms at 00:00). */
+export const monitorHourly = sqliteTable(
+  'monitor_hourly',
+  {
+    monitorId: integer('monitor_id')
+      .notNull()
+      .references(() => monitors.id, { onDelete: 'cascade' }),
+    bucket: integer('bucket').notNull(),
+    checks: integer('checks').notNull(),
+    failures: integer('failures').notNull(),
+    totalMs: integer('total_ms').notNull(),
+    maxMs: integer('max_ms').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.monitorId, t.bucket] })],
+)
+
+export const monitorDaily = sqliteTable(
+  'monitor_daily',
+  {
+    monitorId: integer('monitor_id')
+      .notNull()
+      .references(() => monitors.id, { onDelete: 'cascade' }),
+    bucket: integer('bucket').notNull(),
+    checks: integer('checks').notNull(),
+    failures: integer('failures').notNull(),
+    totalMs: integer('total_ms').notNull(),
+    maxMs: integer('max_ms').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.monitorId, t.bucket] })],
+)
+
+export const monitorOutages = sqliteTable(
+  'monitor_outages',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    monitorId: integer('monitor_id')
+      .notNull()
+      .references(() => monitors.id, { onDelete: 'cascade' }),
+    startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
+    endedAt: integer('ended_at', { mode: 'timestamp_ms' }),
+    error: text('error'),
+  },
+  (t) => [index('monitor_outages_monitor_idx').on(t.monitorId, t.startedAt)],
+)
+
+/** Where alerts go: chat tools, email, phones, or any HTTP request. `config` is encrypted JSON (it holds keys). */
+export const alertChannels = sqliteTable('alert_channels', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  type: text('type', { enum: ['email', 'slack', 'mattermost', 'discord', 'teams', 'telegram', 'ntfy', 'whatsapp', 'twilio', 'apprise', 'webhook', 'http'] }).notNull(),
+  config: text('config').notNull(),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  lastSentAt: integer('last_sent_at', { mode: 'timestamp_ms' }),
+  lastError: text('last_error'),
+  createdAt: createdAt(),
+})
+
+/**
+ * Duplicate tickets (rfcs/0002-ai.md): `ticketId` looks like the same problem as `duplicateOfId`. Found by AI triage
+ * or linked by a person; a reporter can say theirs is different.
+ */
+export const ticketDuplicates = sqliteTable(
+  'ticket_duplicates',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    duplicateOfId: integer('duplicate_of_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    source: text('source', { enum: ['ai', 'person'] }).notNull(),
+    /** suggested: only the team sees it. linked: confirmed, or AI told the reporter. rejected: not the same. */
+    state: text('state', { enum: ['suggested', 'linked', 'rejected'] }).notNull(),
+    confidence: real('confidence'),
+    /** AI told the reporter and made them follow the original: undo the follow if they say it's different. */
+    addedFollow: integer('added_follow', { mode: 'boolean' }).notNull().default(false),
+    decidedById: text('decided_by_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('ticket_duplicates_pair').on(t.ticketId, t.duplicateOfId), index('ticket_duplicates_of_idx').on(t.duplicateOfId)],
+)

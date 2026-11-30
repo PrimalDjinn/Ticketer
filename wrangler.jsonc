@@ -18,6 +18,8 @@
     }
   ],
   "r2_buckets": [{ "binding": "BLOB" }],
+  // Workers AI, for Settings → AI (rfcs/0002-ai.md). Unused, and free, until an admin turns AI on.
+  "ai": { "binding": "AI" },
   // Realtime: every WebSocket/SSE/long-poll connection is held by one Durable Object.
   "durable_objects": { "bindings": [{ "name": "$DurableObject", "class_name": "$DurableObject" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["$DurableObject"] }],

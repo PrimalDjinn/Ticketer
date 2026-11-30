@@ -19,7 +19,7 @@ const MAX_ACTIONS = 10
 // --- what a rule can check ------------------------------------------------------------------------------------------
 
 /** The fields a condition can look at, per trigger. Keys are paths into the event's data. */
-export const AUTOMATION_FIELDS: Record<AutomationTrigger, Record<string, { label: string; kind: 'text' | 'enum' | 'person' | 'boolean'; options?: readonly string[] }>> = {
+export const AUTOMATION_FIELDS: Record<AutomationTrigger, Record<string, { label: string; kind: 'text' | 'enum' | 'person' | 'boolean' | 'label'; options?: readonly string[] }>> = {
   'ticket.created': ticketFields(),
   'ticket.updated': ticketFields(),
   'ticket.comment.created': {
@@ -40,6 +40,7 @@ function ticketFields() {
     urgency: { label: 'Urgency', kind: 'enum' as const, options: TICKET_URGENCIES },
     visibility: { label: 'Visibility', kind: 'enum' as const, options: ['private', 'public'] },
     assigneeId: { label: 'Assignee', kind: 'person' as const },
+    labelIds: { label: 'Labels', kind: 'label' as const },
   }
 }
 function taskFields() {
@@ -49,6 +50,7 @@ function taskFields() {
     assigneeId: { label: 'Assignee', kind: 'person' as const },
     projectId: { label: 'Project', kind: 'text' as const },
     completedAt: { label: 'Completed', kind: 'text' as const },
+    labelIds: { label: 'Labels', kind: 'label' as const },
   }
 }
 
@@ -59,6 +61,7 @@ const actionShape = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ticket.set_status'), status: z.enum(TICKET_STATUSES) }),
   z.object({ type: z.literal('ticket.assign'), userId: userId.nullable() }),
   z.object({ type: z.literal('ticket.comment'), body: z.string().trim().min(1).max(10_000), internal: z.boolean().default(true) }),
+  z.object({ type: z.literal('ticket.add_label'), labelId: z.number().int().positive() }),
   z.object({ type: z.literal('task.assign'), userId: userId.nullable() }),
   z.object({ type: z.literal('task.set_priority'), priority: z.enum(TASK_PRIORITIES) }),
   z.object({ type: z.literal('task.comment'), body: z.string().trim().min(1).max(10_000) }),
@@ -120,11 +123,16 @@ export async function checkAutomationPeople(actions: AutomationAction[]) {
 
 /** The hidden account automations act as. Never listed, can't sign in. */
 async function automationsUser() {
-  const found = await db.query.users.findFirst({ where: eq(schema.users.botAppId, AUTOMATIONS_BOT) })
+  return hiddenAccount(AUTOMATIONS_BOT, 'Automations')
+}
+
+/** Hidden accounts Ticketer acts as (Automations, AI): role member, never listed, can't sign in. */
+export async function hiddenAccount(key: 'automations' | 'ai', name: string) {
+  const found = await db.query.users.findFirst({ where: eq(schema.users.botAppId, key) })
   if (found) return found
   const [user] = await db
     .insert(schema.users)
-    .values({ id: ulid(), name: 'Automations', role: 'member', isGuest: false, botAppId: AUTOMATIONS_BOT, emailNotifications: false, taskReminders: false })
+    .values({ id: ulid(), name, role: 'member', isGuest: false, botAppId: key, emailNotifications: false, taskReminders: false })
     .returning()
   return user!
 }
@@ -134,10 +142,30 @@ export interface AutomationContext {
   ruleId: string
   ruleName: string
   userId: string
+  /** Who acts: an automation rule (the default) or AI triage. */
+  kind?: 'automation' | 'ai'
 }
 
 function matches(condition: AutomationCondition, data: Record<string, unknown>, changes: Record<string, unknown> | null) {
   const raw = data[condition.field]
+  // Lists (label ids): "is" and "contains" mean the list has the value.
+  if (Array.isArray(raw)) {
+    const has = raw.map(String).includes((condition.value ?? '').trim())
+    switch (condition.op) {
+      case 'equals':
+      case 'contains':
+        return has
+      case 'not_equals':
+      case 'not_contains':
+        return !has
+      case 'is_set':
+        return raw.length > 0
+      case 'is_not_set':
+        return raw.length === 0
+      case 'changed':
+        return !!changes && condition.field in changes
+    }
+  }
   const value = raw === null || raw === undefined ? '' : String(raw)
   const want = (condition.value ?? '').trim()
   switch (condition.op) {
@@ -167,7 +195,7 @@ function subjectOf(type: string, data: Record<string, unknown>): { ticketId?: nu
   return {}
 }
 
-async function call(event: H3Event, auth: AutomationContext, method: string, path: string, body: unknown) {
+export async function callApiAs(event: H3Event, auth: AutomationContext, method: string, path: string, body: unknown) {
   const cf = event.context.cloudflare as { context?: { waitUntil(p: Promise<unknown>): void } } | undefined
   const response = await useNitroApp().localFetch(`/api/v1${path}`, {
     method,
@@ -186,17 +214,22 @@ async function runAction(event: H3Event, auth: AutomationContext, action: Automa
   const { ticketId, taskId } = subject
   switch (action.type) {
     case 'ticket.set_status':
-      return call(event, auth, 'PATCH', `/tickets/${ticketId}`, { status: action.status })
+      return callApiAs(event, auth, 'PATCH', `/tickets/${ticketId}`, { status: action.status })
     case 'ticket.assign':
-      return call(event, auth, 'PATCH', `/tickets/${ticketId}`, { assigneeId: action.userId })
+      return callApiAs(event, auth, 'PATCH', `/tickets/${ticketId}`, { assigneeId: action.userId })
     case 'ticket.comment':
-      return call(event, auth, 'POST', `/tickets/${ticketId}/comments`, { body: action.body, internal: action.internal })
+      return callApiAs(event, auth, 'POST', `/tickets/${ticketId}/comments`, { body: action.body, internal: action.internal })
+    case 'ticket.add_label': {
+      const current = (await ticketLabelIds([ticketId!])).get(ticketId!) ?? []
+      if (current.includes(action.labelId)) return
+      return callApiAs(event, auth, 'PATCH', `/tickets/${ticketId}`, { labelIds: [...current, action.labelId] })
+    }
     case 'task.assign':
-      return call(event, auth, 'PATCH', `/tasks/${taskId}`, { assigneeId: action.userId })
+      return callApiAs(event, auth, 'PATCH', `/tasks/${taskId}`, { assigneeId: action.userId })
     case 'task.set_priority':
-      return call(event, auth, 'PATCH', `/tasks/${taskId}`, { priority: action.priority })
+      return callApiAs(event, auth, 'PATCH', `/tasks/${taskId}`, { priority: action.priority })
     case 'task.comment':
-      return call(event, auth, 'POST', `/tasks/${taskId}/comments`, { body: action.body })
+      return callApiAs(event, auth, 'POST', `/tasks/${taskId}/comments`, { body: action.body })
     case 'notify':
       return notify(event, action.userId, { type: 'automation', message: action.message, link })
   }
@@ -229,14 +262,14 @@ export async function runAutomations(event: H3Event, row: EventRow) {
 
 /** For authenticateToken: an in-process call made by an automation acts as the Automations account. */
 export async function authenticateAutomation(event: H3Event, auth: AutomationContext) {
-  const owner = await db.query.users.findFirst({ where: and(eq(schema.users.id, auth.userId), eq(schema.users.botAppId, AUTOMATIONS_BOT)) })
-  if (!owner) throw apiError(401, 'invalid_token', 'The Automations account is missing')
+  const owner = await db.query.users.findFirst({ where: and(eq(schema.users.id, auth.userId), eq(schema.users.botAppId, auth.kind === 'ai' ? 'ai' : AUTOMATIONS_BOT)) })
+  if (!owner) throw apiError(401, 'invalid_token', 'The account is missing')
   const user = { ...toPublicUser(owner), name: auth.ruleName }
   event.context.apiUser = user
   // Automations can do what a member can, through the scopes; admins chose each action.
   event.context.apiScopes = new Set<string>(API_SCOPES)
   event.context.apiTokenId = null
   event.context.apiAppId = null
-  setEventActor(event, { type: 'automation', id: auth.ruleId, name: auth.ruleName })
-  return { user, scopes: [...API_SCOPES] as ApiScope[], tokenId: `automation:${auth.ruleId}` }
+  setEventActor(event, { type: auth.kind ?? 'automation', id: auth.ruleId, name: auth.ruleName })
+  return { user, scopes: [...API_SCOPES] as ApiScope[], tokenId: `${auth.kind ?? 'automation'}:${auth.ruleId}` }
 }

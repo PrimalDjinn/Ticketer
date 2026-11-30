@@ -9,6 +9,7 @@ On Cloudflare, Ticketer uses these resources, declared in `wrangler.jsonc`:
 | --- | --- | --- |
 | `DB` | D1 database | All data |
 | `BLOB` | R2 bucket | Uploaded files |
+| `AI` | Workers AI | [AI](/admin/ai), when an admin turns it on. Costs nothing until then. |
 | `$DurableObject` | Durable Object | Holding realtime connections |
 | `EMAIL` (optional) | `send_email` binding | Sending invitations and password resets |
 

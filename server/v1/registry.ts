@@ -26,6 +26,7 @@ import ticketLinkCreate from '../api/tickets/[id]/links.post'
 import taskLinks from '../api/tasks/[id]/links.get'
 import taskLinkCreate from '../api/tasks/[id]/links.post'
 import linkDelete from '../api/links/[id].delete'
+import labelList from '../api/labels/index.get'
 
 /**
  * The public API, `/api/v1` (rfcs/0001-apps-platform.md, phase 1). Each endpoint is an existing handler (the same code
@@ -388,6 +389,17 @@ export const endpoints: Endpoint[] = [
       const input = await readValidatedBody(event, sessionPatchBody.parse)
       return updateSession(event, (await sessionForApp(event, id)).row, input)
     }),
+  },
+
+  {
+    method: 'GET',
+    path: '/labels',
+    tool: { name: 'list_labels', title: 'List labels', readOnly: true },
+    scope: null,
+    tag: 'People',
+    summary: 'The workspace labels (for tickets and tasks), with their descriptions',
+    description: 'Team only. Use the ids in `labelIds` on tickets and tasks.',
+    handler: labelList,
   },
 
   // People and events --------------------------------------------------------------------------------------------------

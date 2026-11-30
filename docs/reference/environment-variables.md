@@ -83,6 +83,18 @@ See [Protect forms from bots](/admin/bot-protection). Each variable overrides it
 | `NUXT_CAPTCHA_SITE_KEY` | None | The provider's site key. Public. | Both |
 | `NUXT_CAPTCHA_SECRET_KEY` | None | The provider's secret key. On Cloudflare, add it as a secret. | Both |
 
+## AI
+
+See [Set up AI](/admin/ai). AI is turned on, and everything else is chosen, in **Settings** > **AI**. These variables
+only hold secrets, each overriding the one stored in Settings, so you can keep keys out of the database.
+
+| Variable | Default | Description | Applies to |
+| --- | --- | --- | --- |
+| `NUXT_AI_API_KEY` | None | Key for the OpenAI- or Anthropic-compatible provider. | Both |
+| `NUXT_AI_CLOUDFLARE_ACCOUNT_ID` | None | For Workers AI and Clef from Node, without the `AI` binding. | Node |
+| `NUXT_AI_CLOUDFLARE_API_TOKEN` | None | A Cloudflare API token with the **Workers AI** permission, for the same. | Node |
+| `NUXT_AI_OPENROUTER_API_KEY` | None | OpenRouter key, for the Jev classifier. | Both |
+
 ## GitHub
 
 See [Sync projects with GitHub issues](/admin/github). Each variable overrides the GitHub App stored in Settings.

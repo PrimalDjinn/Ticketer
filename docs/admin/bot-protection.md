@@ -61,6 +61,23 @@ secret key with `wrangler secret put NUXT_CAPTCHA_SECRET_KEY`.
 - If the provider rejects your keys or can't be reached, forms show **The robot check is unavailable right now** and
   aren't accepted, so bots can't slip through. The server log shows the reason under the tag `[captcha]`.
 
+## Limits on how fast people post
+
+The check runs before a visitor's first ticket or chat. After that, Ticketer limits how fast anyone outside the team,
+signed in or not, can post. Each limit counts per account and per network address, so new guest accounts from one
+address don't get around it:
+
+| What | Limit |
+| --- | --- |
+| New tickets | 5 an hour |
+| New support chats | 5 an hour |
+| Replies on tickets | 30 in 10 minutes |
+| Chat messages | 40 in 10 minutes |
+
+Over a limit, the person sees **You've sent a lot of … in a short time** with how long to wait. The team is never
+limited. On Cloudflare the address is the one Cloudflare saw; on Node, Ticketer uses the `X-Forwarded-For` header
+from your proxy, so put Ticketer behind one.
+
 ## Troubleshooting
 
 ### The check doesn't appear

@@ -7,6 +7,9 @@ const { loggedIn } = useUserSession()
 const { data: overview, refresh: refreshOverview } = await usePublicOverview()
 useLivePublicIssues(refreshOverview)
 const { data: signup } = await useFetch<SignupInfo>('/api/auth/signup', { key: 'signup-info' })
+const { data: services } = await useFetch<{ services: PublicServiceDTO[] }>('/api/public/services', { default: () => ({ services: [] }) })
+/** With open public incidents, they come first and services follow; otherwise services lead. */
+const incidentsFirst = computed(() => overview.value.status.open > 0)
 const canRegister = computed(() => !!signup.value && (signup.value.firstAccount || signup.value.mode !== 'invite'))
 
 useSeoMeta({
@@ -50,6 +53,8 @@ useSeoMeta({
       </NuxtLink>
     </section>
 
+    <PublicServices v-if="!incidentsFirst" :services="services.services" class="mt-12" />
+
     <section class="mt-12 space-y-4" aria-labelledby="status-heading">
       <div class="flex items-end justify-between gap-3">
         <h2 id="status-heading" class="text-lg font-semibold text-highlighted">Current status</h2>
@@ -67,6 +72,8 @@ useSeoMeta({
         </li>
       </ul>
     </section>
+
+    <PublicServices v-if="incidentsFirst" :services="services.services" class="mt-8" />
 
     <section class="mt-12 flex flex-col items-center gap-2 border-t border-default pt-8 text-center text-sm text-muted">
       <p>Have an account? Sign in to follow your tickets and get replies by email.</p>
