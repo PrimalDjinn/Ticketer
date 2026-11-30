@@ -6,4 +6,5 @@ accepted, its status changes to **Accepted** and the work is tracked in issues.
 
 | RFC | Title | Status |
 | --- | --- | --- |
-| [0001](0001-apps-platform.md) | Apps, a public API and webhooks | Draft |
+| [0001](0001-apps-platform.md) | Apps, a public API and webhooks | Implemented |
+| [0003](0003-uptime-monitoring.md) | Uptime monitoring, status and paging | Draft |
