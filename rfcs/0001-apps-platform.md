@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Phases 0 to 4 implemented (see [Implementation status](#implementation-status)); the rest is a proposal |
+| Status | Phases 0 to 5 implemented (see [Implementation status](#implementation-status)); the rest is a proposal |
 | Date | 2026-11-26 |
 | Scope | How other software extends Ticketer and calls it: a public API, webhooks, installable apps, UI extensions, and AI agents |
 
@@ -33,7 +33,7 @@ build a Slack or Linear bridge. They take roughly two months of focused work for
 
 ## Implementation status
 
-Built in November 2026. Phases 0 to 4 are done, adapted as follows.
+Built in November 2026. Phases 0 to 5 are done, adapted as follows.
 
 - **Phase 0, the event log.** Events are recorded where Ticketer already announces changes to the team in realtime
   (`publish` in `server/utils/realtime.ts` feeds `server/utils/events.ts`). That covers every route, GitHub sync and
@@ -67,6 +67,9 @@ Built in November 2026. Phases 0 to 4 are done, adapted as follows.
   - Manifests are re-read about once a day on token refresh, or with **Check for updates**; more scopes wait for an
     admin.
   - External links: `external_links`, `POST /api/v1/{tickets|tasks}/{id}/links`, upserted by URL.
+- **Phase 5, UI extensions.** As designed: manifest `extensions` and `interactions.url`; requests signed like
+  webhooks; card v1 (`server/utils/extensions.ts`) drawn by `components/apps/Card.vue`, with unknown blocks dropped.
+  Panels need a team role, actions and forms need staff. Panels aren't cached; each page view asks the app.
 
 ## Contents
 

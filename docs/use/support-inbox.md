@@ -45,6 +45,11 @@ Viewers can read conversations but can't reply, assign or close them.
 
 The customer is notified of replies. Internal notes are for the team only; the assignee is notified of them.
 
+## Apps in a conversation
+
+If an admin has added apps that work with support chats, their panels appear at the top of the conversation, and
+their actions in an **Apps** menu there.
+
 ## Assign a conversation
 
 Choose a person under **Assignee**, or select **Assign to me**. Conversations can be assigned to admins and members.

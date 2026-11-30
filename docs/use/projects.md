@@ -58,6 +58,9 @@ A task has a title, a description, a status, a priority (**Urgent**, **High**, *
 priority**), an assignee, a start date, a due date, labels, subtasks, attachments and comments. The **Activity** tab
 records every change.
 
+Under the relations, a task lists its **Links**, links to things elsewhere such as a pull request, and any panels and
+**Apps** actions from apps an admin has added.
+
 Descriptions and comments are written in Markdown, as on GitHub: `**bold**`, lists, `- [ ]` checklists, `` `code` ``,
 code blocks, tables and links. To change the description, click it; the editor shows the Markdown.
 

@@ -445,6 +445,8 @@ async function copyReference() {
             </div>
           </UCard>
 
+          <AppsExtensions v-if="internal" subject="ticket" :id="ticket.id" :can-act="staff" @refresh="refresh()" />
+
           <UCard v-if="internal" variant="subtle">
             <LinkedItems subject="ticket" :id="ticket.id" :editable="staff" />
           </UCard>

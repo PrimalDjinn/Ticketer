@@ -583,6 +583,7 @@ function openInPlace(event: MouseEvent, id: number) {
       />
 
       <LinkedItems :key="task.id" subject="task" :id="task.id" :editable="canEdit" />
+      <AppsExtensions :key="`apps-${task.id}`" subject="task" :id="task.id" :can-act="canEdit" @refresh="refresh()" />
 
       <!-- Attachments -->
       <section

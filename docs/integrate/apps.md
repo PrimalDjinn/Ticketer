@@ -114,6 +114,88 @@ token's `scope` tells you what it has.
 Posting the same `url` again updates the link, so you can keep its `status` current. Links are visible to the team
 only. `DELETE /api/v1/links/{id}` removes one.
 
+## Add actions and panels
+
+An app can add **actions**, listed in an **Apps** menu, and **panels**, cards in the sidebar, to tickets, tasks and
+support chats. Declare them in the manifest, with the address Ticketer sends requests to:
+
+```json
+{
+  "interactions": { "url": "https://crm.example.com/ticketer/interactions" },
+  "extensions": [
+    { "type": "ticket.panel", "key": "customer", "label": "Customer" },
+    { "type": "ticket.action", "key": "share", "label": "Share to Slack…" }
+  ]
+}
+```
+
+Types are `ticket.action`, `task.action`, `conversation.action`, `ticket.panel`, `task.panel` and
+`conversation.panel`. `key` is up to 40 lowercase letters, digits, `-` and `_`; `label` up to 40 characters.
+
+When someone opens the page (panels) or picks the action, Ticketer sends a `POST` to `interactions.url`, signed like a
+[webhook](/integrate/webhooks#check-the-signature) with the app's signing secret. Verify it the same way.
+
+```json
+{
+  "id": "int_01m8…",
+  "type": "panel",
+  "key": "customer",
+  "extension": "ticket.panel",
+  "subject": { "type": "ticket", "id": 42 },
+  "user": { "id": "01M7…", "name": "alice" },
+  "action": null,
+  "values": null
+}
+```
+
+`type` is `panel`, `action` (the menu item was picked), `button` (a button in your card, with its `action`) or
+`submit` (your card's form, with `values`). Panels load for anyone on the team; actions, buttons and forms are for
+admins and members.
+
+Answer within 5 seconds with JSON, all fields optional:
+
+| Field | Does |
+| --- | --- |
+| `card` | A card to show: in the panel, or in a dialog for actions. For a button or form, it replaces the card. |
+| `toast` | `{ "title", "description", "color" }`: a short message. `color` is `success`, `error`, `warning`, `info` or `neutral`. |
+| `openUrl` | An `https://` address to open in a new tab. |
+| `refresh` | `true` to reload the page's data, after your app changed something through the API. |
+
+An action's dialog closes when an answer has no `card`.
+
+### Cards
+
+A card is `{ "title": "…", "blocks": [ … ] }`, up to 50 blocks and 32 KB. Ticketer draws it with its own components,
+in the viewer's theme. Unknown block types are skipped, so newer blocks don't break older Ticketers.
+
+| Block | Fields |
+| --- | --- |
+| `text` | `markdown`: Markdown, without HTML |
+| `fields` | `items`: `[{ "label", "value" }]` |
+| `list` | `items`: `[{ "title", "subtitle", "url", "status" }]` |
+| `badge` | `label`, `color` |
+| `divider` | None |
+| `image` | `url` (`https://` only), `alt` |
+| `actions` | `items`: up to 5 `{ "label", "action", "style" }` buttons; `style` is `primary`, `neutral` or `danger` |
+| `input`, `textarea` | `name`, `label`, `placeholder`, `value` |
+| `select` | `name`, `label`, `options`: `[{ "label", "value" }]`, `value` |
+| `checkbox` | `name`, `label`, `value` (true or false) |
+
+A card with inputs and no buttons gets a **Send** button that submits the form.
+
+```json
+{
+  "card": {
+    "title": "Acme CRM",
+    "blocks": [
+      { "type": "fields", "items": [{ "label": "Plan", "value": "Pro" }, { "label": "Seats", "value": "12" }] },
+      { "type": "list", "items": [{ "title": "INV-1042", "subtitle": "Overdue", "status": "Unpaid", "url": "https://crm.example.com/inv/1042" }] },
+      { "type": "actions", "items": [{ "label": "Extend trial", "action": "extend", "style": "primary" }] }
+    ]
+  }
+}
+```
+
 ## What's next
 
 - [Use the API](/integrate/api)
