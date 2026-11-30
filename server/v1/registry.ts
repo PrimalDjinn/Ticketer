@@ -387,7 +387,7 @@ export const endpoints: Endpoint[] = [
     handler: defineEventHandler(async (event) => {
       const { id } = await getValidatedRouterParams(event, sessionParams.parse)
       const input = await readValidatedBody(event, sessionPatchBody.parse)
-      return updateSession(event, (await sessionForApp(event, id)).row, input)
+      return updateAgentSession(event, (await sessionForApp(event, id)).row, input)
     }),
   },
 

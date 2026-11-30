@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
     let app = await db.query.apps.findFirst({ where: eq(schema.apps.manifestUrl, client.id) })
     if (app && !app.enabled) throw createError({ status: 409, message: 'This app is installed but turned off. Turn it on in Settings → Apps first.' })
     if (app) app = await refreshAppManifest(app)
-    else app = (await createApp(event, { kind: 'shared', manifest: client.manifest!, manifestUrl: client.id, installedById: user.id })).app
+    else app = (await installApp(event, { kind: 'shared', manifest: client.manifest!, manifestUrl: client.id, installedById: user.id })).app
     const code = await newAuthorizationCode(input, { userId: user.id, scopes: app.scopes, appId: app.id })
     return { redirect: clientRedirect(event, input, { code }) }
   }

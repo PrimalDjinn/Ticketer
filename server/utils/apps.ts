@@ -96,7 +96,7 @@ async function botName(base: string) {
 }
 
 /** Creates the app, its bot account and its webhook. Returns the signing secret, shown once. */
-export async function createApp(
+export async function installApp(
   event: H3Event,
   input: { kind: 'custom' | 'shared'; manifest: AppManifest; manifestUrl?: string | null; installedById: string },
 ) {

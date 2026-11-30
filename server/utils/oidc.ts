@@ -308,7 +308,8 @@ async function jwks(uri: string, refresh: boolean) {
 
 const encoder = new TextEncoder()
 
-export function base64url(bytes: Uint8Array) {
+/** base64url without padding. Module-private: webpush.ts exports the auto-imported `base64url` (encode/decode). */
+function toBase64Url(bytes: Uint8Array) {
   let text = ''
   for (const byte of bytes) text += String.fromCharCode(byte)
   return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -320,11 +321,11 @@ function fromBase64url(value: string) {
 }
 
 function randomUrlToken(bytes = 32) {
-  return base64url(crypto.getRandomValues(new Uint8Array(bytes)))
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(bytes)))
 }
 
 async function pkceChallenge(verifier: string) {
-  return base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(verifier))))
+  return toBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(verifier))))
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
