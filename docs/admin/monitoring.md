@@ -64,7 +64,7 @@ An alert says which monitor is down, since when, and why. When it's back up, the
 
 Monitors marked **Show on the public status page** appear under **Services** on the public home. Each shows
 **Operational**, **Degraded** or **Down**, its uptime over 90 days, and one bar a day. Hover over a bar for that day's
-uptime and downtime. When public issues are open, they come first and services follow; otherwise services come first.
+uptime and downtime. They come after **Current status** and the open issues.
 
 The status page never shows addresses, errors or response times, and updates within a minute.
 

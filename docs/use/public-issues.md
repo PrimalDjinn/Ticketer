@@ -21,7 +21,7 @@ one-line status:
 The help page also lists those five most recently updated open issues, with their status.
 
 If an admin has made [monitors](/admin/monitoring) public, the help page also shows **Services**: each one's current
-state and 90 days of uptime. They come after the issues while any are open, and before them otherwise.
+state and 90 days of uptime, below **Current status**.
 
 Everything here updates by itself. When the team publishes an issue, people with Ticketer open see **New public
 issue** in the corner, and the help page and **Status and known issues** show it within seconds. Visitors who aren't signed in get updates within a minute.
