@@ -345,196 +345,195 @@ async function copyReference() {
           </section>
         </div>
 
-        <aside class="space-y-6 lg:sticky lg:top-0 lg:self-start">
-          <UCard variant="subtle">
-            <div class="flex items-center justify-between gap-2">
-              <UButton
-                v-if="canFollow"
-                :icon="ticket.watching ? 'i-lucide-bell-off' : 'i-lucide-bell'"
-                :label="ticket.watching ? 'Unfollow' : 'Follow'"
-                :color="ticket.watching ? 'neutral' : 'primary'"
-                :variant="ticket.watching ? 'outline' : 'soft'"
-                size="sm"
-                :loading="following"
-                @click="toggleFollow"
-              />
-              <span class="flex items-center gap-1 text-sm text-muted">
-                <UIcon name="i-lucide-users" class="size-4" />
-                {{ ticket.watcherCount }} follower{{ ticket.watcherCount === 1 ? '' : 's' }}
-              </span>
-            </div>
-          </UCard>
-
-          <UCard variant="subtle">
-            <dl class="space-y-4 text-sm">
-              <div>
-                <dt class="text-muted">Reference</dt>
-                <dd class="mt-0.5 flex items-center gap-1 font-mono text-xs text-highlighted">
-                  <span class="truncate">{{ ticket.reference }}</span>
-                  <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="ghost" aria-label="Copy reference" @click="copyReference" />
-                </dd>
+        <aside class="space-y-4 lg:sticky lg:top-0 lg:self-start">
+          <!-- One properties panel: sections divided by rules instead of separate cards -->
+          <div class="divide-y divide-default overflow-hidden rounded-[10px] border border-default bg-default">
+            <section class="p-5">
+              <div class="flex items-center justify-between gap-2">
+                <UButton
+                  v-if="canFollow"
+                  :icon="ticket.watching ? 'i-lucide-bell-off' : 'i-lucide-bell'"
+                  :label="ticket.watching ? 'Unfollow' : 'Follow'"
+                  :color="ticket.watching ? 'neutral' : 'primary'"
+                  :variant="ticket.watching ? 'outline' : 'soft'"
+                  size="sm"
+                  :loading="following"
+                  @click="toggleFollow"
+                />
+                <span class="flex items-center gap-1 text-sm text-muted">
+                  <UIcon name="i-lucide-users" class="size-4" />
+                  {{ ticket.watcherCount }} follower{{ ticket.watcherCount === 1 ? '' : 's' }}
+                </span>
               </div>
-              <div>
-                <dt class="text-muted">Opened by</dt>
-                <dd class="mt-0.5 flex items-center gap-2 text-highlighted">
-                  <UAvatar :text="initials(ticket.creatorName ?? '?')" size="2xs" />
-                  {{ isReporter ? `${ticket.creatorName ?? 'You'} (you)` : (ticket.creatorName ?? 'Unknown') }}
-                </dd>
-              </div>
-              <div>
-                <dt class="flex items-center justify-between text-muted">
-                  Assignee
+            </section>
+            <section class="p-5">
+              <dl class="space-y-4 text-sm">
+                <div>
+                  <dt class="text-muted">Reference</dt>
+                  <dd class="mt-0.5 flex items-center gap-1 font-mono text-xs text-highlighted">
+                    <span class="truncate">{{ ticket.reference }}</span>
+                    <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="ghost" aria-label="Copy reference" @click="copyReference" />
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-muted">Opened by</dt>
+                  <dd class="mt-0.5 flex items-center gap-2 text-highlighted">
+                    <UAvatar :text="initials(ticket.creatorName ?? '?')" size="2xs" />
+                    {{ isReporter ? `${ticket.creatorName ?? 'You'} (you)` : (ticket.creatorName ?? 'Unknown') }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="flex items-center justify-between text-muted">
+                    Assignee
+                    <UButton
+                      v-if="staff && ticket.assigneeId !== user?.id"
+                      size="xs"
+                      variant="link"
+                      color="primary"
+                      label="Assign to me"
+                      class="p-0"
+                      :loading="assigning"
+                      @click="assign(user!.id)"
+                    />
+                  </dt>
+                  <dd class="mt-1">
+                    <USelectMenu
+                      v-if="staff"
+                      :model-value="ticket.assigneeId"
+                      :items="staffItems"
+                      value-key="value"
+                      :search-input="{ placeholder: 'Find a teammate…' }"
+                      :loading="assigning"
+                      class="w-full"
+                      aria-label="Assign ticket"
+                      @update:model-value="(v: string | null) => assign(v)"
+                    />
+                    <span v-else class="flex items-center gap-2 text-highlighted">
+                      <UAvatar v-if="ticket.assigneeName" :text="initials(ticket.assigneeName)" size="2xs" />
+                      {{ ticket.assigneeName ?? 'Not picked up yet' }}
+                    </span>
+                  </dd>
+                </div>
+                <div v-if="internal">
+                  <dt class="text-muted">Labels</dt>
+                  <dd class="mt-1">
+                    <LabelPicker
+                      :model-value="ticket.labelIds"
+                      :labels="labels"
+                      :readonly="!staff"
+                      :loading="labelling"
+                      @update:model-value="setLabels"
+                      @created="(l) => (labels = [...labels, l])"
+                    />
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-muted">Opened</dt>
+                  <dd class="mt-0.5 text-highlighted">{{ formatDateTime(ticket.createdAt) }}</dd>
+                </div>
+                <div v-if="ticket.publishedAt && isPublic">
+                  <dt class="text-muted">Published</dt>
+                  <dd class="mt-0.5 text-highlighted">{{ formatDateTime(ticket.publishedAt) }}</dd>
+                </div>
+                <div v-if="ticket.resolvedAt">
+                  <dt class="text-muted">{{ ticket.status === 'Closed' ? 'Closed' : 'Resolved' }}</dt>
+                  <dd class="mt-0.5 text-highlighted">{{ formatDateTime(ticket.resolvedAt) }}</dd>
+                </div>
+              </dl>
+            </section>
+            <section v-if="staff || isPublic" class="p-5">
+              <p class="mb-1 flex items-center gap-2 text-sm font-medium text-highlighted">
+                <UIcon :name="isPublic ? 'i-lucide-globe' : 'i-lucide-lock'" class="size-4" :class="isPublic ? 'text-info' : 'text-muted'" />
+                {{ isPublic ? 'Public' : 'Private' }}
+              </p>
+              <p class="mb-3 text-xs text-muted">
+                {{ isPublic ? 'Listed on the public issues page. Anyone with the link can read it; internal notes stay hidden.' : 'Only the reporter and the team can see this ticket.' }}
+              </p>
+              <div class="flex flex-col gap-2">
+                <UButton v-if="isPublic" icon="i-lucide-link" label="Copy public link" color="neutral" variant="outline" size="sm" block @click="copyPublicLink" />
+                <UButton v-if="isPublic" :to="`/issues/${ticket.reference}`" icon="i-lucide-external-link" label="View public page" color="neutral" variant="ghost" size="sm" block />
+                <template v-if="staff">
                   <UButton
-                    v-if="staff && ticket.assigneeId !== user?.id"
-                    size="xs"
-                    variant="link"
-                    color="primary"
-                    label="Assign to me"
-                    class="p-0"
-                    :loading="assigning"
-                    @click="assign(user!.id)"
+                    v-if="!isPublic"
+                    icon="i-lucide-globe"
+                    label="Make public"
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    block
+                    @click="confirmPublish = true"
                   />
-                </dt>
-                <dd class="mt-1">
-                  <USelectMenu
-                    v-if="staff"
-                    :model-value="ticket.assigneeId"
-                    :items="staffItems"
-                    value-key="value"
-                    :search-input="{ placeholder: 'Find a teammate…' }"
-                    :loading="assigning"
-                    class="w-full"
-                    aria-label="Assign ticket"
-                    @update:model-value="(v: string | null) => assign(v)"
+                  <UButton
+                    v-else
+                    icon="i-lucide-lock"
+                    label="Make private"
+                    color="neutral"
+                    variant="ghost"
+                    size="sm"
+                    block
+                    :loading="changingVisibility"
+                    @click="setVisibility('private')"
                   />
-                  <span v-else class="flex items-center gap-2 text-highlighted">
-                    <UAvatar v-if="ticket.assigneeName" :text="initials(ticket.assigneeName)" size="2xs" />
-                    {{ ticket.assigneeName ?? 'Not picked up yet' }}
-                  </span>
-                </dd>
+                </template>
               </div>
-              <div v-if="internal">
-                <dt class="text-muted">Labels</dt>
-                <dd class="mt-1">
-                  <LabelPicker
-                    :model-value="ticket.labelIds"
-                    :labels="labels"
-                    :readonly="!staff"
-                    :loading="labelling"
-                    @update:model-value="setLabels"
-                    @created="(l) => (labels = [...labels, l])"
-                  />
-                </dd>
-              </div>
-              <div>
-                <dt class="text-muted">Opened</dt>
-                <dd class="mt-0.5 text-highlighted">{{ formatDateTime(ticket.createdAt) }}</dd>
-              </div>
-              <div v-if="ticket.publishedAt && isPublic">
-                <dt class="text-muted">Published</dt>
-                <dd class="mt-0.5 text-highlighted">{{ formatDateTime(ticket.publishedAt) }}</dd>
-              </div>
-              <div v-if="ticket.resolvedAt">
-                <dt class="text-muted">{{ ticket.status === 'Closed' ? 'Closed' : 'Resolved' }}</dt>
-                <dd class="mt-0.5 text-highlighted">{{ formatDateTime(ticket.resolvedAt) }}</dd>
-              </div>
-            </dl>
-          </UCard>
-
-          <UCard v-if="staff || isPublic" variant="subtle">
-            <p class="mb-1 flex items-center gap-2 text-sm font-medium text-highlighted">
-              <UIcon :name="isPublic ? 'i-lucide-globe' : 'i-lucide-lock'" class="size-4" :class="isPublic ? 'text-info' : 'text-muted'" />
-              {{ isPublic ? 'Public' : 'Private' }}
-            </p>
-            <p class="mb-3 text-xs text-muted">
-              {{ isPublic ? 'Listed on the public issues page. Anyone with the link can read it; internal notes stay hidden.' : 'Only the reporter and the team can see this ticket.' }}
-            </p>
-            <div class="flex flex-col gap-2">
-              <UButton v-if="isPublic" icon="i-lucide-link" label="Copy public link" color="neutral" variant="outline" size="sm" block @click="copyPublicLink" />
-              <UButton v-if="isPublic" :to="`/issues/${ticket.reference}`" icon="i-lucide-external-link" label="View public page" color="neutral" variant="ghost" size="sm" block />
-              <template v-if="staff">
+            </section>
+            <section v-if="internal" class="p-5">
+              <LinkedItems subject="ticket" :id="ticket.id" :editable="staff" />
+            </section>
+            <section v-if="internal && (ticket.tasks.length || (staff && projects.length))" class="p-5">
+              <p class="mb-3 text-sm font-medium text-highlighted">Tasks</p>
+              <ul v-if="ticket.tasks.length" class="mb-3 space-y-1.5">
+                <li v-for="t in ticket.tasks" :key="t.id">
+                  <NuxtLink :to="`/projects/${t.projectKey}/${t.number}`" class="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-elevated">
+                    <UIcon :name="t.isDone ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'" class="size-4 shrink-0" :class="t.isDone ? 'text-success' : 'text-muted'" />
+                    <span class="font-mono text-xs text-muted">{{ t.ref }}</span>
+                    <span class="min-w-0 flex-1 truncate">{{ t.title }}</span>
+                  </NuxtLink>
+                  <p class="ml-7 text-xs text-dimmed">{{ t.status }}</p>
+                </li>
+              </ul>
+              <UDropdownMenu v-if="staff && projects.length" :items="handOffItems" :content="{ align: 'start' }">
                 <UButton
-                  v-if="!isPublic"
-                  icon="i-lucide-globe"
-                  label="Make public"
-                  color="neutral"
-                  variant="outline"
+                  :icon="ticket.tasks.length ? 'i-lucide-folder-check' : 'i-lucide-folder-input'"
+                  :label="ticket.tasks.length ? 'Create another task in…' : 'Create task in…'"
+                  :color="ticket.tasks.length ? 'success' : 'neutral'"
+                  :variant="ticket.tasks.length ? 'soft' : 'outline'"
                   size="sm"
                   block
-                  @click="confirmPublish = true"
+                  :loading="handingOff"
                 />
+              </UDropdownMenu>
+            </section>
+            <section v-if="staff" class="p-5">
+              <p class="mb-3 text-sm font-medium text-highlighted">Status</p>
+              <div class="grid grid-cols-2 gap-2">
                 <UButton
-                  v-else
-                  icon="i-lucide-lock"
-                  label="Make private"
-                  color="neutral"
-                  variant="ghost"
+                  v-for="status in TICKET_STATUSES"
+                  :key="status"
+                  :icon="statusMeta[status].icon"
+                  :label="statusMeta[status].label"
+                  :color="ticket.status === status ? statusMeta[status].color : 'neutral'"
+                  :variant="ticket.status === status ? 'soft' : 'outline'"
+                  :loading="updating === status"
+                  :disabled="ticket.status === status"
                   size="sm"
                   block
-                  :loading="changingVisibility"
-                  @click="setVisibility('private')"
+                  @click="setStatus(status)"
                 />
+              </div>
+              <template v-if="admin">
+                <USeparator class="my-4" />
+                <UButton color="error" variant="ghost" icon="i-lucide-trash-2" label="Delete ticket" block size="sm" @click="confirmDelete = true" />
               </template>
-            </div>
-          </UCard>
+            </section>
+
+          </div>
 
           <AiTicketPanel v-if="internal" :key="`ai-${ticket.id}`" :ticket="ticket" :labels="labels" :can-edit="staff" @updated="applyTicket" />
 
           <AppsAgentSessions v-if="internal" :key="`agents-${ticket.id}`" subject="ticket" :id="ticket.id" :can-stop="staff" />
 
           <AppsExtensions v-if="internal" subject="ticket" :id="ticket.id" :can-act="staff" @refresh="refresh()" />
-
-          <UCard v-if="internal" variant="subtle">
-            <LinkedItems subject="ticket" :id="ticket.id" :editable="staff" />
-          </UCard>
-
-          <UCard v-if="internal && (ticket.tasks.length || (staff && projects.length))" variant="subtle">
-            <p class="mb-3 text-sm font-medium text-highlighted">Tasks</p>
-            <ul v-if="ticket.tasks.length" class="mb-3 space-y-1.5">
-              <li v-for="t in ticket.tasks" :key="t.id">
-                <NuxtLink :to="`/projects/${t.projectKey}/${t.number}`" class="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-elevated">
-                  <UIcon :name="t.isDone ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'" class="size-4 shrink-0" :class="t.isDone ? 'text-success' : 'text-muted'" />
-                  <span class="font-mono text-xs text-muted">{{ t.ref }}</span>
-                  <span class="min-w-0 flex-1 truncate">{{ t.title }}</span>
-                </NuxtLink>
-                <p class="ml-7 text-xs text-dimmed">{{ t.status }}</p>
-              </li>
-            </ul>
-            <UDropdownMenu v-if="staff && projects.length" :items="handOffItems" :content="{ align: 'start' }">
-              <UButton
-                :icon="ticket.tasks.length ? 'i-lucide-folder-check' : 'i-lucide-folder-input'"
-                :label="ticket.tasks.length ? 'Create another task in…' : 'Create task in…'"
-                :color="ticket.tasks.length ? 'success' : 'neutral'"
-                :variant="ticket.tasks.length ? 'soft' : 'outline'"
-                size="sm"
-                block
-                :loading="handingOff"
-              />
-            </UDropdownMenu>
-          </UCard>
-
-          <UCard v-if="staff" variant="subtle">
-            <p class="mb-3 text-sm font-medium text-highlighted">Status</p>
-            <div class="grid grid-cols-2 gap-2">
-              <UButton
-                v-for="status in TICKET_STATUSES"
-                :key="status"
-                :icon="statusMeta[status].icon"
-                :label="statusMeta[status].label"
-                :color="ticket.status === status ? statusMeta[status].color : 'neutral'"
-                :variant="ticket.status === status ? 'soft' : 'outline'"
-                :loading="updating === status"
-                :disabled="ticket.status === status"
-                size="sm"
-                block
-                @click="setStatus(status)"
-              />
-            </div>
-            <template v-if="admin">
-              <USeparator class="my-4" />
-              <UButton color="error" variant="ghost" icon="i-lucide-trash-2" label="Delete ticket" block size="sm" @click="confirmDelete = true" />
-            </template>
-          </UCard>
         </aside>
       </div>
 
