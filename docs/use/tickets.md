@@ -33,8 +33,9 @@ Admins are notified of every new ticket. You follow your own tickets automatical
 | **Waiting on others** | Your pending tickets, and your chats with nothing new |
 | **Coming up** | Your other tasks, by due date |
 
-The line at the top counts open and pending tickets, unassigned and unread chats, the median first reply, and any
-[monitored service](/admin/monitoring) that's down; each is a link. Press <kbd>J</kbd> and <kbd>K</kbd> to move
+The tiles at the top show open and pending tickets, unassigned and unread chats, and the median first reply; each is a
+link. A banner appears when a [monitored service](/admin/monitoring) is down. On wide screens, **Needs you** and
+**Waiting on others** sit on the left, **Up for grabs** and **Coming up** on the right. Press <kbd>J</kbd> and <kbd>K</kbd> to move
 through the list and <kbd>Enter</kbd> to open an item.
 
 ## Find tickets

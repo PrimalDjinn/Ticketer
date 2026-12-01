@@ -559,5 +559,5 @@ export interface QueueItem {
 }
 export interface QueueDTO {
   sections: { needsYou: QueueItem[]; upForGrabs: QueueItem[]; waiting: QueueItem[]; comingUp: QueueItem[] }
-  stats: { open: number; pending: number; unassignedChats: number; unreadChats: number; servicesDown: string[] }
+  stats: { open: number; pending: number; unassignedChats: number; unassignedTickets: number; unreadChats: number; servicesDown: string[] }
 }
