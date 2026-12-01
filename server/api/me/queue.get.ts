@@ -13,7 +13,7 @@ export default defineEventHandler(async (event): Promise<QueueDTO> => {
   const today = new Date(now).toISOString().slice(0, 10)
   const week = new Date(now + 7 * 86_400_000).toISOString().slice(0, 10)
 
-  const [myOpen, myPending, poolTickets, myChats, poolChats, myTaskRows, mentions, [openCount], [pendingCount], openChats, services] = await Promise.all([
+  const [myOpen, myPending, poolTickets, myChats, poolChats, myTaskRows, mentions, [openCount], [pendingCount], openChats, services, [poolCount]] = await Promise.all([
     db.select().from(t).where(and(eq(t.assigneeId, user.id), eq(t.status, 'Open'))).orderBy(asc(t.updatedAt)).limit(25),
     db.select().from(t).where(and(eq(t.assigneeId, user.id), eq(t.status, 'Pending'))).orderBy(desc(t.updatedAt)).limit(10),
     db.select().from(t).where(and(isNull(t.assigneeId), eq(t.status, 'Open'))).orderBy(asc(t.createdAt)).limit(10),
@@ -36,6 +36,7 @@ export default defineEventHandler(async (event): Promise<QueueDTO> => {
     db.select({ n: count() }).from(t).where(eq(t.status, 'Pending')),
     db.select({ id: c.id, assigneeId: c.assigneeId }).from(c).where(eq(c.status, 'open')),
     db.select({ name: schema.monitors.name, state: schema.monitors.state }).from(schema.monitors).where(eq(schema.monitors.enabled, true)),
+    db.select({ n: count() }).from(t).where(and(isNull(t.assigneeId), eq(t.status, 'Open'))),
   ])
 
   const [names, chatUnread, chatDTOs, tasks] = await Promise.all([
@@ -106,6 +107,7 @@ export default defineEventHandler(async (event): Promise<QueueDTO> => {
       open: openCount?.n ?? 0,
       pending: pendingCount?.n ?? 0,
       unassignedChats: openChats.filter((r) => !r.assigneeId).length,
+      unassignedTickets: poolCount?.n ?? 0,
       unreadChats: [...chatUnread.values()].filter((n) => n > 0).length,
       servicesDown: services.filter((s) => s.state === 'down').map((s) => s.name),
     },
