@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
 export const query = z.object({
-  status: z.enum(TICKET_STATUSES).optional(),
+  /** A status, or `active` for open and pending tickets. Absent: every status. */
+  status: z.enum([...TICKET_STATUSES, 'active']).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   q: z.string().trim().max(200).optional(),
@@ -38,7 +39,8 @@ export default defineEventHandler(async (event) => {
   } else {
     where.push(input.scope === 'public' ? eq(t.visibility, 'public') : eq(t.creatorId, user.id))
   }
-  if (input.status) where.push(eq(t.status, input.status))
+  if (input.status === 'active') where.push(inArray(t.status, ['Open', 'Pending']))
+  else if (input.status) where.push(eq(t.status, input.status))
   if (input.from) where.push(gte(t.createdAt, input.from))
   if (input.to) where.push(lte(t.createdAt, new Date(input.to.getTime() + 86_400_000 - 1)))
   if (input.q) {

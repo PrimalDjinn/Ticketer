@@ -94,7 +94,7 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | Method | Path | Does | Scope |
 | --- | --- | --- | --- |
 | `GET` | `/me` | Who the token acts as, and its scopes | Any |
-| `GET` | `/tickets` | List tickets | `tickets:read` |
+| `GET` | `/tickets` | List tickets; `status=active` for open and pending only | `tickets:read` |
 | `POST` | `/tickets` | Open a ticket | `tickets:write` |
 | `GET` | `/tickets/{id}` | Get a ticket with its replies, files and linked tasks | `tickets:read` |
 | `PATCH` | `/tickets/{id}` | Change a ticket's status, assignee, title, visibility, urgency or labels (`labelIds`) | `tickets:write` |
