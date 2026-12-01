@@ -45,7 +45,7 @@ watchDebounced(searchText, (q) => setFilters({ q: q || undefined }), { debounce:
 
 const pageSize = 20
 const { data, status, refresh } = await useFetch('/api/tickets', {
-  query: computed(() => ({ ...filters.value, pageSize })),
+  query: computed(() => ({ ...filters.value, status: filters.value.status ?? (internal.value ? 'active' : undefined), pageSize })),
   default: () => ({ items: [] as TicketDTO[], total: 0, page: 1, pageSize }),
   deep: true, // rows are patched in place by realtime updates and status actions
 })
@@ -58,6 +58,7 @@ onRealtime('ticket.updated', (ticket) => {
   const current = data.value.items[index]!
   const filteredOut =
     (filters.value.status && ticket.status !== filters.value.status) ||
+    (internal.value && !filters.value.status && (ticket.status === 'Resolved' || ticket.status === 'Closed')) ||
     (filters.value.visibility && ticket.visibility !== filters.value.visibility) ||
     (filters.value.label && !ticket.labelIds.includes(filters.value.label))
   if (filteredOut) refresh()
@@ -65,12 +66,13 @@ onRealtime('ticket.updated', (ticket) => {
 })
 onRealtimeResync(() => refresh())
 
+// The team's list hides resolved and closed tickets unless asked: “Active” is open and pending.
 const tabs = computed(() => [
-  { label: 'All', value: 'all' },
+  { label: 'Active', value: 'active', icon: 'i-lucide-inbox' },
   ...TICKET_STATUSES.map((s) => ({ label: statusMeta[s].label, value: s, icon: statusMeta[s].icon })),
 ])
 const activeTab = computed({
-  get: () => filters.value.status ?? 'all',
+  get: () => filters.value.status ?? 'active',
   set: (value: string) => setFilters({ status: TICKET_STATUSES.find((s) => s === value) }),
 })
 

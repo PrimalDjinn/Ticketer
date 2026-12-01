@@ -40,7 +40,8 @@ through the list and <kbd>Enter</kbd> to open an item.
 
 ## Find tickets
 
-- People on the team see every ticket under **Tickets**, with tabs by status and filters for assignee, visibility,
+- People on the team see tickets under **Tickets**. The **Active** tab, shown first, lists open and pending
+  tickets; resolved and closed ones are under their own tabs, out of the way. Filters narrow by assignee, visibility,
   label and dates.
 - People outside the team see **My tickets** and can switch to **Public issues**.
 
