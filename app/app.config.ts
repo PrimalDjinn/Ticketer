@@ -24,6 +24,8 @@ export default defineAppConfig({
       },
     },
     modal: { slots: { content: 'rounded-xl ring-default shadow-float' } },
+    // Empty states: a dashed outline, so "nothing here" doesn't look like a card with content.
+    empty: { variants: { variant: { outline: { root: 'rounded-[10px] bg-default ring-0 border border-dashed border-default' } } } },
     dropdownMenu: { slots: { content: 'shadow-float' } },
     popover: { slots: { content: 'shadow-float' } },
     dashboardSidebar: { slots: { header: 'h-14' } },
