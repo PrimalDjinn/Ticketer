@@ -91,7 +91,7 @@ const indexOf = (item: QueueItem) => flat.value.indexOf(item)
         />
 
         <!-- Stat tiles -->
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
           <NuxtLink
             v-for="t in tiles"
             :key="t.label"

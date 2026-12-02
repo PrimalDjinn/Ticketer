@@ -198,7 +198,8 @@ const columns = computed<TableColumn<TicketDTO>[]>(() => [
   { accessorKey: 'status', header: 'Status' },
   { accessorKey: 'urgency', header: 'Urgency', meta: wideOnly },
   { accessorKey: 'updatedAt', header: 'Updated', meta: desktopOnly },
-  ...(staff.value ? [{ id: 'actions', header: () => h('span', { class: 'sr-only' }, 'Actions') } as TableColumn<TicketDTO>] : []),
+  // Row actions from small tablets up; on phones, tapping the row opens the ticket.
+  ...(staff.value ? [{ id: 'actions', header: () => h('span', { class: 'sr-only' }, 'Actions'), meta: { class: { th: 'hidden sm:table-cell', td: 'hidden sm:table-cell' } } } as TableColumn<TicketDTO>] : []),
 ])
 
 const assigneeFilterItems = [
@@ -264,9 +265,9 @@ const emptyText = computed(() => {
       <div class="flex flex-wrap items-end gap-3">
         <UInput v-model="searchText" icon="i-lucide-search" :placeholder="internal ? 'Search title, text, reference, reporter…' : 'Search tickets…'" class="w-full sm:w-64" aria-label="Search tickets" />
         <template v-if="internal">
-          <USelect v-model="assigneeFilter" :items="assigneeFilterItems" icon="i-lucide-user" class="w-44" aria-label="Filter by assignee" />
-          <USelect v-model="visibilityFilter" :items="visibilityItems" class="w-44" aria-label="Filter by visibility" />
-          <USelect v-if="labels.length" v-model="labelFilter" :items="labelFilterItems" icon="i-lucide-tag" class="w-44" aria-label="Filter by label" />
+          <USelect v-model="assigneeFilter" :items="assigneeFilterItems" icon="i-lucide-user" class="w-[calc(50%-0.375rem)] sm:w-44" aria-label="Filter by assignee" />
+          <USelect v-model="visibilityFilter" :items="visibilityItems" class="w-[calc(50%-0.375rem)] sm:w-44" aria-label="Filter by visibility" />
+          <USelect v-if="labels.length" v-model="labelFilter" :items="labelFilterItems" icon="i-lucide-tag" class="w-full sm:w-44" aria-label="Filter by label" />
           <UInput :model-value="filters.from" type="date" aria-label="From date" class="hidden xl:block" @update:model-value="(v) => setFilters({ from: String(v) || undefined })" />
           <UInput :model-value="filters.to" type="date" aria-label="To date" class="hidden xl:block" @update:model-value="(v) => setFilters({ to: String(v) || undefined })" />
         </template>

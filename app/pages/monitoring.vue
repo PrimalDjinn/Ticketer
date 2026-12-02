@@ -294,8 +294,8 @@ async function removeChannel(c: AlertChannelDTO) {
     <template #header>
       <AppNavbar title="Monitoring">
         <template #right>
-          <UButton v-if="admin && tab === 'monitors'" icon="i-lucide-plus" label="Add monitor" @click="openCreate" />
-          <UButton v-if="admin && tab === 'channels'" icon="i-lucide-plus" label="Add channel" @click="openChannel" />
+          <UButton v-if="admin && tab === 'monitors'" icon="i-lucide-plus" aria-label="Add monitor" :ui="{ label: 'hidden sm:inline' }" label="Add monitor" @click="openCreate" />
+          <UButton v-if="admin && tab === 'channels'" icon="i-lucide-plus" aria-label="Add channel" :ui="{ label: 'hidden sm:inline' }" label="Add channel" @click="openChannel" />
         </template>
       </AppNavbar>
       <UDashboardToolbar>
