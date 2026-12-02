@@ -5,7 +5,7 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 definePageMeta({ middleware: ['auth', 'admin'] })
 useSeoMeta({ title: 'Settings' })
 
-/** Grouped for the side menu on wide screens; one scrolling row on small ones. */
+/** Grouped: a side menu on wide screens, a dropdown on phones and tablets. */
 const groups: { label: string; items: NavigationMenuItem[] }[] = [
   { label: '', items: [{ label: 'Overview', icon: 'i-lucide-settings', to: '/settings', exact: true }] },
   {
@@ -37,15 +37,33 @@ const groups: { label: string; items: NavigationMenuItem[] }[] = [
   },
 ]
 const flat = groups.flatMap((g) => g.items)
+
+// Phones and tablets: pick the section from a dropdown, grouped like the side menu.
+const route = useRoute()
+const current = computed(() => [...flat].reverse().find((i) => i.to === '/settings' ? route.path === '/settings' : route.path.startsWith(String(i.to))) ?? flat[0]!)
+const pickerItems = computed(() =>
+  groups.flatMap((g, gi) => [
+    ...(g.label ? [{ type: 'label' as const, label: g.label }] : []),
+    ...g.items.map((i) => ({ label: String(i.label), value: String(i.to), icon: i.icon as string })),
+    ...(gi < groups.length - 1 ? [{ type: 'separator' as const }] : []),
+  ]),
+)
 </script>
 
 <template>
   <UDashboardPanel id="settings">
     <template #header>
       <AppNavbar title="Settings" />
-      <!-- Small screens: one row that scrolls sideways, labels in full -->
+      <!-- Phones and tablets: a dropdown of the sections -->
       <UDashboardToolbar class="lg:hidden">
-        <UNavigationMenu :items="flat" highlight class="-mx-1 flex-1 overflow-x-auto" :ui="{ link: 'whitespace-nowrap', linkLabel: 'overflow-visible' }" />
+        <USelect
+          :model-value="String(current.to)"
+          :items="pickerItems"
+          :icon="current.icon as string"
+          class="my-1.5 w-full sm:w-72"
+          aria-label="Settings section"
+          @update:model-value="(to) => navigateTo(String(to))"
+        />
       </UDashboardToolbar>
     </template>
     <template #body>
