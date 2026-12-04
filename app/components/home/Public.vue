@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
+
 /**
  * The front page for visitors who aren't signed in (and guests): ways to get help, the team's typical reply time,
  * the status of monitored services and the current public issues. Signed-in people get their dashboard instead.
@@ -45,7 +47,7 @@ useSeoMeta({
       <!-- Ways to get help -->
       <section class="grid gap-3 sm:grid-cols-3" aria-label="Ways to get help">
         <component
-          :is="way.to ? resolveComponent('NuxtLink') : 'button'"
+          :is="way.to ? NuxtLink : 'button'"
           v-for="way in ways"
           :key="way.title"
           :to="way.to"
