@@ -65,6 +65,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Action | Admin | Member | Viewer | External | Guest |
 | --- | --- | --- | --- | --- | --- |
 | **Members**: list people, change roles | Yes | No | No | No | No |
+| **Members**: map GitHub accounts for assignee sync | Yes | No | No | No | No |
 | Invite people, manage invitations | Yes | No | No | No | No |
 | Change **Who can sign up** | Yes | No | No | No | No |
 | **Settings**: email, sign-in, integrations, webhooks, API | Yes | No | No | No | No |

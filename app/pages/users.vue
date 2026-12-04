@@ -7,7 +7,7 @@ const roleSchema = z.enum(USER_ROLES)
 definePageMeta({ middleware: ['auth', 'admin'] })
 useSeoMeta({ title: 'Members' })
 
-type Row = PublicUser & { createdAt: string | number }
+type Row = PublicUser & { createdAt: string | number; githubLogin: string | null }
 const { user: me } = useUserSession()
 const toast = useToast()
 const { data: users, refresh } = await useFetch<Row[]>('/api/users', { default: () => [], deep: true })
@@ -52,6 +52,35 @@ async function setRole(row: Row, role: UserRole) {
     row.role = previous
     toast.add({ title: errorMessage(e), color: 'error' })
     await refresh()
+  }
+}
+
+const githubMember = ref<Row | null>(null)
+const githubOpen = computed({ get: () => !!githubMember.value, set: (open) => { if (!open) githubMember.value = null } })
+const githubLogin = ref('')
+const githubBusy = ref(false)
+const githubError = ref('')
+const canMapGithub = (row: Row) => STAFF_ROLES.some((role) => role === row.role)
+
+function editGithub(row: Row) {
+  githubMember.value = row
+  githubLogin.value = row.githubLogin ?? ''
+  githubError.value = ''
+}
+
+async function saveGithub(login: string | null) {
+  const row = githubMember.value
+  if (!row || githubBusy.value) return
+  githubBusy.value = true
+  githubError.value = ''
+  try {
+    const saved = await $fetch(`/api/users/${row.id}/github-assignee`, { method: 'PUT', body: { login } })
+    row.githubLogin = saved.login
+    githubMember.value = null
+  } catch (e) {
+    githubError.value = errorMessage(e, 'Could not save the GitHub mapping')
+  } finally {
+    githubBusy.value = false
   }
 }
 
@@ -244,12 +273,31 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
         </template>
         <template #actions-cell="{ row }">
           <div class="flex justify-end">
+            <UTooltip v-if="row.original.githubLogin || canMapGithub(row.original)" :text="row.original.githubLogin ? `GitHub: ${row.original.githubLogin}` : 'Link GitHub account'">
+              <UButton icon="i-lucide-github" color="neutral" variant="ghost" size="sm" :aria-label="`GitHub account for ${row.original.name}`" @click="editGithub(row.original)" />
+            </UTooltip>
             <UTooltip v-if="row.original.id !== me?.id" text="Delete account">
               <UButton icon="i-lucide-user-x" color="neutral" variant="ghost" size="sm" :aria-label="`Delete ${row.original.name}'s account`" @click="askDelete(row.original)" />
             </UTooltip>
           </div>
         </template>
       </UTable>
+      <UModal v-model:open="githubOpen" :title="`GitHub account for ${githubMember?.name}`" description="This link is only used to sync issue assignees. It does not grant sign-in access." :dismissible="!githubBusy">
+        <template #body>
+          <form id="github-assignee-form" @submit.prevent="saveGithub(githubLogin.trim())">
+            <UFormField label="GitHub username" :error="githubError || undefined">
+              <UInput v-model="githubLogin" autocomplete="off" class="w-full" :disabled="githubBusy" autofocus />
+            </UFormField>
+          </form>
+        </template>
+        <template #footer>
+          <UButton v-if="githubMember?.githubLogin" label="Unlink" color="error" variant="ghost" :disabled="githubBusy" @click="saveGithub(null)" />
+          <div class="ml-auto flex gap-2">
+            <UButton label="Cancel" color="neutral" variant="ghost" :disabled="githubBusy" @click="githubMember = null" />
+            <UButton label="Save" type="submit" form="github-assignee-form" :loading="githubBusy" :disabled="!githubLogin.trim() || !githubMember || !canMapGithub(githubMember)" />
+          </div>
+        </template>
+      </UModal>
       <UModal v-model:open="deleteOpen" :title="`Delete ${deleting?.name}'s account?`" description="This can't be undone.">
         <template #body>
           <div v-if="deleting" class="space-y-4 text-sm">

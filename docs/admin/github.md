@@ -11,6 +11,7 @@ step both ways.
 | Title and description edits | The task's title and description |
 | Closing or reopening the issue | Moving the task to the first done column, or back to the first open column |
 | Labels | The task's labels, matched by name. Missing labels are created. |
+| Assignee changes | The task's assignee, for mapped team members |
 | A comment, and edits or deletion of it | A comment on the task, shown with the GitHub user's name and **via GitHub** |
 
 | In Ticketer | On GitHub |
@@ -19,13 +20,14 @@ step both ways.
 | Title and description edits | The issue's title and body |
 | Moving the task into or out of a done column | Closing (as completed) or reopening the issue |
 | Labels | The issue's labels. Missing labels are created on the repository. |
+| Assignee changes | The issue's mapped assignees. GitHub-only assignees stay in place. |
 | A comment, if you turn it on | A comment by the app, starting with the author's name |
 
 Mentions of people on the team (`@Name`) go to GitHub as their email address, so they don't notify a GitHub user who
 happens to have that login, and come back as `@Name`. Other `@handles` are left as written. If the repository is
 public, those email addresses are public too.
 
-Assignees, priority, due dates and pull requests don't sync. Deleting a task leaves its issue on GitHub; deleting or
+Priority, due dates and pull requests don't sync. Deleting a task leaves its issue on GitHub; deleting or
 transferring an issue unlinks its task.
 
 Each project syncs with one repository, and each repository with one project.
@@ -96,12 +98,33 @@ Admins and members can link a project.
 Linking doesn't change existing tasks or issues. To bring in the repository's open issues, select **Import open
 issues**. It imports each open issue once, so it's safe to select again.
 
+## Map GitHub assignees
+
+1. As a Ticketer admin, open **Members** and select **GitHub account for _name_** next to an admin or member.
+2. Confirm that person's GitHub username with them, enter it under **GitHub username**, and select **Save**.
+3. Make sure the person can be assigned issues in the linked repository on GitHub.
+
+Ticketer looks up the account and saves its numeric GitHub ID, so the mapping survives a username change. This is
+an admin-confirmed mapping, not a sign-in method. A GitHub account can only map to one member on the configured
+GitHub instance. To remove a mapping, use **Unlink** in the same dialog. Saving or removing a mapping does not change
+existing assignments.
+
+| Change | What happens |
+| --- | --- |
+| Assign a mapped member in Ticketer | GitHub adds them and removes other mapped assignees. Assignees without a mapping stay. |
+| Clear the assignee in Ticketer | GitHub removes mapped assignees only. Selecting a Ticketer member without a mapping leaves GitHub unchanged. |
+| An issue is opened, imported, assigned or unassigned on GitHub | One mapped person becomes the task's assignee. If several are mapped, Ticketer keeps the current assignee rather than picking one arbitrarily. |
+| No mapped GitHub assignees remain | Ticketer clears a mapped task assignee but leaves a local-only assignee alone. |
+
 ## Work with linked tasks
 
 - A task with an issue shows its number, such as **#42**, next to its key. Select it to open the issue. Board cards
   show it too.
 - To create an issue for a task that doesn't have one, open the task's **⋯** menu and select **Create issue in
   owner/repo**.
+- To send a linked task's current values, including its mapped assignee, select **⋯** > **Sync task to GitHub**. Use
+  this after setting up a mapping for an existing assignment or to retry a failed push. This sends Ticketer's values
+  to GitHub, not the reverse. Ordinary title, description, status and label edits do not push assignee changes.
 - When an issue is closed or reopened on GitHub, the task's followers are notified.
 
 ## Unlink a project
@@ -127,6 +150,8 @@ The server log shows the reason under the tag `[github]`. Common causes:
 - The app was uninstalled, or lost access to the repository. Check **Repositories** next to the account in
   **Settings → GitHub**.
 - **Settings → GitHub** shows a problem with the keys, such as after `NUXT_APP_SECRET` changed. Enter them again.
+- If only the assignee is missing, check the mapping in **Members** and make sure that account is assignable in the
+  repository. Then use **Sync task to GitHub** to retry.
 
 ## What's next
 
