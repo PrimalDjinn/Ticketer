@@ -1,8 +1,8 @@
 /**
  * Two-way sync between a project's tasks and its GitHub repository's issues.
  *
- * Ticketer → GitHub: after a task changes, `pushTask` writes its whole current state to the issue (title, body with a
- * link back, open/closed, labels): one idempotent PATCH, so ordering and retries can't leave the two apart.
+ * Ticketer → GitHub: `pushTask` writes the title, body with a link back, open/closed and labels. An explicit assignee
+ * change (or issue creation) also syncs mapped assignees, without replacing GitHub-only assignees.
  * GitHub → Ticketer: webhooks (`handleGithubEvent`) apply issue and comment changes to tasks.
  *
  * Echo prevention: everything we write to GitHub is attributed to the app's bot account, and webhooks sent by that bot
@@ -13,6 +13,7 @@ import type { H3Event } from 'h3'
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
+import { githubIssueAssignees, incomingGithubAssignee } from '../../shared/utils/github-assignees'
 
 
 type Link = typeof schema.projectGithub.$inferSelect
@@ -111,22 +112,29 @@ interface IssueResponse {
  * Writes the task's current state to its issue, creating the issue first when `create` is set (and the project creates
  * issues for new tasks) or when `force` is set (the "Create GitHub issue" button). Runs after the response; never throws.
  */
-export function pushTask(event: H3Event, taskId: number, options: { create?: boolean; force?: boolean } = {}) {
+type PushTaskOptions = { create?: boolean; force?: boolean; assigneeChanged?: boolean; assigneeOnly?: boolean }
+
+export function pushTask(event: H3Event, taskId: number, options: PushTaskOptions = {}) {
   const work = pushTaskNow(event, taskId, options).catch((error) => logGithubError(`could not sync task ${taskId} to GitHub`, error))
   event.waitUntil(work)
   return work
 }
 
-export async function pushTaskNow(event: H3Event, taskId: number, options: { create?: boolean; force?: boolean } = {}) {
+export async function pushTaskNow(event: H3Event, taskId: number, options: PushTaskOptions = {}) {
   const task = await db.query.tasks.findFirst({ where: eq(schema.tasks.id, taskId) })
   if (!task) return null
   const link = await projectGithubLink(task.projectId)
   if (!link) return null
   const mapping = await db.query.taskGithub.findFirst({ where: eq(schema.taskGithub.taskId, taskId) })
+  if (mapping && mapping.repoId !== link.repoId) return null
   if (!mapping && !options.force && !(options.create && link.createIssues)) return null
 
   const config = await githubConfig(event)
   if (config.problem) return null
+  if (mapping && options.assigneeOnly) {
+    await pushGithubAssignees(config, { ...link, issueNumber: mapping.issueNumber }, taskId)
+    return null
+  }
   const [project, status, labels, branding] = await Promise.all([
     db.query.projects.findFirst({ where: eq(schema.projects.id, task.projectId) }),
     db.query.projectStatuses.findFirst({ where: eq(schema.projectStatuses.id, task.statusId) }),
@@ -159,6 +167,9 @@ export async function pushTaskNow(event: H3Event, taskId: number, options: { cre
     .values({ taskId, repoId: link.repoId, issueNumber: issue.number, url: issue.html_url, state: issue.state, syncedAt: new Date() })
     .onConflictDoUpdate({ target: schema.taskGithub.taskId, set: { url: issue.html_url, state: issue.state, syncedAt: new Date() } })
   if (!mapping) publishTask(event, { type: 'task.updated', body: await taskDTO(taskId) })
+  if (options.assigneeChanged || options.force || !mapping) {
+    await pushGithubAssignees(config, { ...link, issueNumber: issue.number }, taskId)
+  }
   return issue
 }
 
@@ -195,6 +206,7 @@ const issueShape = z.object({
   state: z.enum(['open', 'closed']),
   html_url: z.string(),
   user: account.nullable().optional(),
+  assignees: githubIssueAssignees.optional(),
   labels: z.array(z.union([z.string(), z.object({ name: z.string() })])).default([]),
   pull_request: z.unknown().optional(),
 })
@@ -216,17 +228,21 @@ const payloadShape = z.looseObject({
 const issueLabelNames = (issue: Issue) => issue.labels.map((l) => (typeof l === 'string' ? l : l.name))
 
 /** Creates the task for an issue (import or a new issue), unless the issue is already linked. */
-async function taskFromIssue(event: H3Event, link: Link, issue: Issue, by: string) {
+async function taskFromIssue(event: H3Event, config: GithubConfig, link: Link, issue: Issue, by: string) {
   const existing = await db.query.taskGithub.findFirst({ where: and(eq(schema.taskGithub.repoId, link.repoId), eq(schema.taskGithub.issueNumber, issue.number)) })
   if (existing) return null
   const project = await db.query.projects.findFirst({ where: eq(schema.projects.id, link.projectId) })
   if (!project) return null
   const columns = await statusColumns(project.id)
   const status = issue.state === 'closed' ? (columns.firstDone ?? columns.firstOpen) : columns.firstOpen
+  const assigneeId = issue.assignees?.length
+    ? incomingGithubAssignee(issue.assignees.map(({ id }) => id), await githubAssigneeMembers(config), null)
+    : undefined
   const task = await createTask(event, { id: null, name: `${by} (GitHub)` }, project, {
     title: issue.title.slice(0, 300) || `Issue #${issue.number}`,
     description: (await mentionsFromGithub(stripFooter(issue.body))).slice(0, 20_000),
     statusId: status?.id,
+    assigneeId,
     labelIds: await labelIdsFor(issueLabelNames(issue)),
     fromGithub: true,
   })
@@ -277,6 +293,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
 
   const link = await db.query.projectGithub.findFirst({ where: eq(schema.projectGithub.repoId, payload.repository.id) })
   if (!link) return 'ignored: repository not linked'
+  if (payload.installation && payload.installation.id !== link.installationId) return 'ignored: installation not linked'
   const project = (await db.query.projects.findFirst({ where: eq(schema.projects.id, link.projectId) }))!
   const issue = payload.issue
   const by = payload.sender?.login ?? 'someone'
@@ -284,7 +301,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
   if (name === 'issues') {
     if (payload.action === 'opened' || (payload.action === 'reopened' && link.importIssues && !(await linkedTask(link.repoId, issue.number)))) {
       if (!link.importIssues) return 'ignored: project does not import new issues'
-      const task = await taskFromIssue(event, link, issue, by)
+      const task = await taskFromIssue(event, config, link, issue, by)
       return task ? `created ${task.ref}` : 'already linked'
     }
     const task = await linkedTask(link.repoId, issue.number)
@@ -292,6 +309,9 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
     const { ref, link: href } = await taskLink(project, task)
 
     switch (payload.action) {
+      case 'assigned':
+      case 'unassigned':
+        return applyGithubAssignee(event, config, { ...link, issueNumber: issue.number }, task, by, ref, href)
       case 'edited': {
         const patch: Partial<TaskRow> = {}
         const activity: { field: string; from?: string | null; to?: string | null }[] = []
@@ -408,7 +428,7 @@ export async function importOpenIssues(event: H3Event, link: Link, by: string, l
     page++
     for (const issue of issues) {
       if (issue.pull_request) continue
-      if (await taskFromIssue(event, link, issue, issue.user?.login ?? by)) imported++
+      if (await taskFromIssue(event, config, link, issue, issue.user?.login ?? by)) imported++
       if (imported >= limit) break
     }
     if (page > 10) break
@@ -431,4 +451,3 @@ export async function githubForTasks(taskIds: number[]) {
   const rows = await db.select().from(schema.taskGithub).where(inArray(schema.taskGithub.taskId, taskIds))
   return new Map(rows.map((r) => [r.taskId, { number: r.issueNumber, url: r.url, state: r.state }]))
 }
-

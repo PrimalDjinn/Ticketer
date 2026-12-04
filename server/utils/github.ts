@@ -170,12 +170,12 @@ export class GithubError extends Error {
   }
 }
 
-async function githubFetch<T>(config: Pick<GithubConfig, 'apiUrl'>, path: string, options: { method?: string; body?: unknown; auth: string }): Promise<T> {
+async function githubFetch<T>(config: Pick<GithubConfig, 'apiUrl'>, path: string, options: { method?: string; body?: unknown; auth?: string } = {}): Promise<T> {
   const response = await fetch(`${config.apiUrl}${path}`, {
     method: options.method ?? 'GET',
     headers: {
       accept: 'application/vnd.github+json',
-      authorization: options.auth,
+      ...(options.auth && { authorization: options.auth }),
       'x-github-api-version': '2022-11-28',
       'user-agent': 'Ticketer',
       ...(options.body !== undefined && { 'content-type': 'application/json' }),
@@ -190,6 +190,18 @@ async function githubFetch<T>(config: Pick<GithubConfig, 'apiUrl'>, path: string
     throw new GithubError(`GitHub ${options.method ?? 'GET'} ${path.split('?')[0]}: ${response.status} ${message}`, response.status, body)
   }
   return body as T
+}
+
+const githubUser = z.object({ id: z.number().int().positive(), login: z.string().min(1), type: z.literal('User') })
+
+export async function githubUserByLogin(config: GithubConfig, login: string) {
+  return githubUser.parse(await githubFetch<unknown>(config, `/users/${encodeURIComponent(login)}`))
+}
+
+export async function githubLoginById(config: GithubConfig, installationId: number, id: number) {
+  const user = githubUser.parse(await asInstallation<unknown>(config, installationId, `/user/${id}`))
+  if (user.id !== id) throw new Error('GitHub returned an unexpected account ID')
+  return user.login
 }
 
 /** Calls the GitHub API as the app (JWT): app and installation metadata. */

@@ -108,7 +108,7 @@ A project can have up to 20 fields. Removing a field deletes its values from eve
 ## Sync with GitHub
 
 A project can be linked to a GitHub repository, so new issues become tasks, tasks become issues, and titles,
-descriptions, open or done, labels and comments stay in step. See [Sync projects with GitHub issues](/admin/github).
+descriptions, open or done, labels, mapped assignees and comments stay in step. See [Sync projects with GitHub issues](/admin/github).
 
 ## Link tickets to tasks
 

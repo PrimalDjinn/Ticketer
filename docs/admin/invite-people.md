@@ -61,6 +61,8 @@ For what each role can do, see [Roles and permissions](/reference/roles). To rem
 
 ## What's next
 
+- [Map GitHub assignees for team members](/admin/github#map-github-assignees)
+
 - [Control who can sign up](/admin/sign-up)
 - [Roles and permissions](/reference/roles)
 - [Set up single sign-on](/admin/single-sign-on)

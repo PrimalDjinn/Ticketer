@@ -643,6 +643,18 @@ export const accountDeletions = sqliteTable('account_deletions', {
 // GitHub issues sync (see server/utils/github*.ts)
 // ---------------------------------------------------------------------------------------------------------------------
 
+/** Admin-confirmed assignment mapping, not a sign-in identity. GitHub account IDs are scoped to an API instance. */
+export const githubAssigneeIdentities = sqliteTable(
+  'github_assignee_identities',
+  {
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    apiUrl: text('api_url').notNull(),
+    accountId: integer('account_id').notNull(),
+    login: text('login').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.apiUrl] }), uniqueIndex('github_assignee_account_idx').on(t.apiUrl, t.accountId)],
+)
+
 /** Accounts (users or organisations) the GitHub App is installed on. `id` is GitHub's installation id. */
 export const githubInstallations = sqliteTable('github_installations', {
   id: integer('id').primaryKey(),
