@@ -118,6 +118,12 @@ existing assignments.
 
 ## Work with linked tasks
 
+Links in synced descriptions and comments automatically point to the destination's matching task, issue or comment.
+On GitHub, a linked Ticketer task points to its GitHub issue; in Ticketer, that issue points back to its task.
+Comment links change only when the comment itself has a stored sync mapping. If no counterpart exists, the original
+link stays unchanged. Link labels and code examples stay as written. The sync footer still links back to Ticketer.
+Existing text is translated on its next sync; saving a mapping does not rewrite previously synced bodies.
+
 - A task with an issue shows its number, such as **#42**, next to its key. Select it to open the issue. Board cards
   show it too.
 - To create an issue for a task that doesn't have one, open the task's **⋯** menu and select **Create issue in
