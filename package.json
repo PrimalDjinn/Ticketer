@@ -53,6 +53,7 @@
     "ai": "7.0.184",
     "consola": "^3.4.2",
     "drizzle-orm": "^0.45.4",
+    "mermaid": "^12.4.1",
     "nuxt": "^4.6.4",
     "nuxt-auth-utils": "^0.6.2",
     "remark-breaks": "^4.0.0",

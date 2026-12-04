@@ -68,6 +68,19 @@ progress shows on the task, with a **Stop** button; its questions and answers ap
 Descriptions and comments are written in Markdown, as on GitHub: `**bold**`, lists, `- [ ]` checklists, `` `code` ``,
 code blocks, tables and links. To change the description, click it; the editor shows the Markdown.
 
+Use a fenced `mermaid` code block to draw a diagram in a description or comment:
+
+````markdown
+```mermaid
+flowchart LR
+  Plan --> Implement --> Verify
+```
+````
+
+Diagrams render in your browser. Select **Mermaid source** to read or copy their source. Invalid or oversized diagrams
+show the source with an error message. Diagrams are static images: embedded links and actions are disabled. The same
+syntax works in ticket descriptions, public issues and comments.
+
 To assign a task quickly, use the assignee menu on a board card or list row, or press `I` with the task open.
 
 ### Follow a task
