@@ -48,7 +48,9 @@ export async function pushGithubAssignees(config: GithubConfig, issue: IssuePath
       if (!result.assignees.some(({ id }) => id === change.add)) throw new Error(`GitHub could not assign ${login} to issue #${issue.issueNumber}`)
     }
     if (change.remove.length) {
-      const result = assignments.parse(await asInstallation<unknown>(config, issue.installationId, path, { method: 'DELETE', body: { assignees: change.remove.map(({ login }) => login) } }))
+      const result = assignments.parse(await asInstallation<unknown>(config, issue.installationId, path, {
+        method: 'DELETE', body: { assignees: change.remove.map(({ login }) => login) },
+      }))
       if (change.remove.some(({ id }) => result.assignees.some((assignee) => assignee.id === id))) {
         throw new Error(`GitHub could not remove mapped assignees from issue #${issue.issueNumber}`)
       }

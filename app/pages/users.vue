@@ -77,6 +77,7 @@ async function saveGithub(login: string | null) {
     const saved = await $fetch(`/api/users/${row.id}/github-assignee`, { method: 'PUT', body: { login } })
     row.githubLogin = saved.login
     githubMember.value = null
+    toast.add({ title: saved.login ? `Linked GitHub account @${saved.login}` : 'Unlinked GitHub account', color: 'success' })
   } catch (e) {
     githubError.value = errorMessage(e, 'Could not save the GitHub mapping')
   } finally {
