@@ -8,7 +8,7 @@ assignment and status.
 Anyone can open a ticket, with or without an account.
 
 1. Select **New ticket** in the sidebar, or open `/tickets/new`. Visitors who aren't signed in can select **Report an
-   issue** on the public help page at `/`.
+   issue** on the public help page at `/`. The whole card is a link; you can also focus it with Tab and press Enter.
 2. Enter a **Title** (up to 140 characters) and a **Description** (up to 10,000 characters).
 3. Optional: add **Screenshots and documents**, up to 10 files of 32 MB each.
 4. Choose the **Urgency**:
