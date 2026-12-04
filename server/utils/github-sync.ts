@@ -143,7 +143,7 @@ export async function pushTaskNow(event: H3Event, taskId: number, options: PushT
   ])
   const ref = `${project!.key}-${task.number}`
   const origin = (await knownSiteOrigin()) ?? siteOrigin(event)
-  const body = issueBody(await mentionsToGithub(task.description), ref, `${origin}/projects/${project!.key}/${task.number}`, brandName(branding, event))
+  const body = issueBody(await githubContextLinks(event, await mentionsToGithub(task.description), 'github'), ref, `${origin}/projects/${project!.key}/${task.number}`, brandName(branding, event))
   const state = status?.isDone ? 'closed' : 'open'
   const fields = { title: task.title, body, labels, state, ...(state === 'closed' && { state_reason: 'completed' }) }
 
@@ -186,7 +186,7 @@ export function pushComment(event: H3Event, commentId: number, author: string) {
     if (config.problem) return
     const posted = await asInstallation<{ id: number }>(config, link.installationId, `/repositories/${link.repoId}/issues/${mapping.issueNumber}/comments`, {
       method: 'POST',
-      body: { body: `**${author}** wrote:\n\n${await mentionsToGithub(comment.body)}` },
+      body: { body: `**${author}** wrote:\n\n${await githubContextLinks(event, await mentionsToGithub(comment.body), 'github')}` },
     })
     await db.update(schema.taskComments).set({ githubCommentId: posted.id }).where(eq(schema.taskComments.id, commentId))
   })().catch((error) => logGithubError(`could not post comment ${commentId} to GitHub`, error))
@@ -240,7 +240,7 @@ async function taskFromIssue(event: H3Event, config: GithubConfig, link: Link, i
     : undefined
   const task = await createTask(event, { id: null, name: `${by} (GitHub)` }, project, {
     title: issue.title.slice(0, 300) || `Issue #${issue.number}`,
-    description: (await mentionsFromGithub(stripFooter(issue.body))).slice(0, 20_000),
+    description: (await githubContextLinks(event, await mentionsFromGithub(stripFooter(issue.body)), 'ticketer')).slice(0, 20_000),
     statusId: status?.id,
     assigneeId,
     labelIds: await labelIdsFor(issueLabelNames(issue)),
@@ -319,7 +319,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
           patch.title = issue.title.slice(0, 300)
           activity.push({ field: 'title', from: task.title, to: patch.title })
         }
-        const description = await mentionsFromGithub(stripFooter(issue.body))
+        const description = await githubContextLinks(event, await mentionsFromGithub(stripFooter(issue.body)), 'ticketer')
         if (payload.changes?.body !== undefined && description !== task.description.trimEnd()) {
           patch.description = description.slice(0, 20_000)
           activity.push({ field: 'description' })
@@ -380,7 +380,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
         .insert(schema.taskComments)
         .values({
           taskId: task.id,
-          body: (await mentionsFromGithub(comment.body ?? '')).slice(0, 10_000),
+          body: (await githubContextLinks(event, await mentionsFromGithub(comment.body ?? ''), 'ticketer')).slice(0, 10_000),
           githubCommentId: comment.id,
           externalAuthor: comment.user?.login ?? by,
           externalUrl: comment.html_url,
@@ -396,7 +396,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
     const mirrored = await db.query.taskComments.findFirst({ where: eq(schema.taskComments.githubCommentId, comment.id) })
     if (!mirrored) return 'ignored: comment not mirrored'
     if (payload.action === 'edited') {
-      const body = (await mentionsFromGithub(comment.body ?? '')).slice(0, 10_000)
+      const body = (await githubContextLinks(event, await mentionsFromGithub(comment.body ?? ''), 'ticketer')).slice(0, 10_000)
       await db.update(schema.taskComments).set({ body }).where(eq(schema.taskComments.id, mirrored.id))
       const [dto] = await toTaskCommentDTOs([{ ...mirrored, body }])
       publishTask(event, { type: 'task.comment.created', body: { ...dto!, taskId: task.id } })
