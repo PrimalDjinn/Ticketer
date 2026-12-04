@@ -422,7 +422,7 @@ function openInPlace(event: MouseEvent, id: number) {
             <UIcon name="i-lucide-github" class="size-3.5" />#{{ task.github.number }}
           </ULink>
         </UTooltip>
-        <UTooltip v-else-if="creatingIssue" text="Creating the GitHub issue…">
+        <UTooltip v-else-if="syncingIssue" text="Creating the GitHub issue…">
           <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin text-muted" />
         </UTooltip>
         <UTooltip v-if="task.repeat" :text="`Repeats: ${repeatText.toLowerCase()}`">
