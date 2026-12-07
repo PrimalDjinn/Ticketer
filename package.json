@@ -48,7 +48,7 @@
     "@vue-email/render": "^0.0.9",
     "@vue-email/section": "0.0.3",
     "@vue-email/text": "0.0.3",
-    "@vueuse/core": "^14.4.0",
+    "@vueuse/core": "^15.1.0",
     "@vueuse/integrations": "^14.4.0",
     "ai": "7.0.184",
     "consola": "^3.4.2",
