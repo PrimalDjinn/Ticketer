@@ -65,7 +65,7 @@
     "zod": "^4.6.7"
   },
   "optionalDependencies": {
-    "nodemailer": "^7.0.10"
+    "nodemailer": "^10.6.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261018.1",

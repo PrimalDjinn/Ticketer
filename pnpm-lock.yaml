@@ -310,8 +310,8 @@ importers:
         version: 4.166.0(@cloudflare/workers-types@5.20261121.1)(@types/node@24.19.2)
     optionalDependencies:
       nodemailer:
-        specifier: ^7.0.10
-        version: 7.0.13
+        specifier: ^10.6.1
+        version: 10.6.3
 
 packages:
 
@@ -5555,9 +5555,9 @@ packages:
     resolution: {integrity: sha512-PfvofsGQ+MiOQIPkX9fU8ELUWmy5zL74CdQaph/ismKszfFkfwXaw0cGiwbwym2hT9k5+mdyl8O5WQ1MD8EHmA==}
     engines: {node: '>=18'}
 
-  nodemailer@7.0.13:
-    resolution: {integrity: sha512-PNDFSJdP+KFgdsG3ZzMXCgquO7I6McjY2vlqILjtJd0hy8wEvtugS9xKRF2NWlPNGxvLCXlTNIae4serI7dinw==}
-    engines: {node: '>=6.0.0'}
+  nodemailer@10.6.3:
+    resolution: {integrity: sha512-Dv3Q5hYfKOhVzrs6NeJDJm29wurE9pgoVLu7u/o7yvyRQxh1TFTVMPmBtgAZA7SS3SP2nC3RcwMf7vgxlyc21g==}
+    engines: {node: '>=20.0.0'}
 
   nopt@7.2.1:
     resolution: {integrity: sha512-taM24ViiimT/XntxbPyJQzCG+p4EKOpgD3mxFwW38mGjVUrfERQOeY4EDHjdnptttfHuHQXFx+lTP08Q+mLa/w==}
@@ -12897,7 +12897,7 @@ snapshots:
 
   node-releases@2.0.65: {}
 
-  nodemailer@7.0.13:
+  nodemailer@10.6.3:
     optional: true
 
   nopt@7.2.1:
