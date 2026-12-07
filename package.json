@@ -70,7 +70,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261018.1",
     "@libsql/client": "^0.18.0",
-    "@types/node": "^24.10.1",
+    "@types/node": "^26.6.11",
     "@types/nodemailer": "^7.0.4",
     "@types/sortablejs": "^1.15.9",
     "@vitejs/plugin-vue": "^6.0.11",
