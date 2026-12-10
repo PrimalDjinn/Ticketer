@@ -101,6 +101,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Push notifications and email copies (**Account** page) | Yes | Yes | Yes | Yes | No |
 | Create access tokens for the API (**Account** page) | Yes | Yes | Yes | No | No |
 | Connect an AI assistant by signing in | Yes | Yes | Yes | No | No |
+| Sign in to the desktop and mobile app (Tenzi) | Yes | Yes | Yes | Yes | No |
 | Delete other people's accounts (**Members**) | Yes | No | No | No | No |
 
 See [Manage your account](/use/account) and [Delete accounts and personal data](/admin/delete-accounts).
@@ -113,6 +114,9 @@ receive anyone else's email address.
 
 An access token acts as its owner, within its scopes: it can never do more than the owner's role allows. A viewer's
 token reads only. See [Use the API](/integrate/api).
+
+The desktop and mobile app's sign-in acts as its owner with exactly the access they have in the browser, and works only
+in the app: the API refuses it. See [Use the desktop and mobile apps](/use/apps).
 
 ## Notifications
 
