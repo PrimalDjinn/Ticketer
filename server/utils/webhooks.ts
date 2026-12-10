@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, desc, eq, inArray, lte } from 'drizzle-orm'
+import { and, desc, eq, lte } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { db, schema } from 'hub:db'
 
@@ -109,10 +109,8 @@ export async function queueWebhookDeliveries(event: H3Event, row: EventRow) {
     : enabled.filter((hook) => subscribed(hook, row.type) && (hook.includeNotes || !isInternalNoteEvent(row)))
   if (!hooks.length) return
   const now = new Date()
-  const deliveries = await db
-    .insert(schema.webhookDeliveries)
-    .values(hooks.map((hook) => ({ id: ulid(), webhookId: hook.id, eventId: row.id, eventType: row.type, nextAttemptAt: new Date(now.getTime() + LEASE_MS) })))
-    .returning()
+  const values = hooks.map((hook) => ({ id: ulid(), webhookId: hook.id, eventId: row.id, eventType: row.type, nextAttemptAt: new Date(now.getTime() + LEASE_MS) }))
+  const deliveries = await inChunks(values, rowsPerInsert(schema.webhookDeliveries), (part) => db.insert(schema.webhookDeliveries).values(part).returning())
   // Claimed with a lease from the start, so the minute job leaves them alone while this attempt runs.
   event.waitUntil(Promise.all(deliveries.map((delivery) => attempt(event, delivery, hooks.find((h) => h.id === delivery.webhookId)!, row))))
 }
@@ -229,7 +227,7 @@ export async function processDueDeliveries(event: H3Event, limit = 50) {
       .returning()
     if (row) claimed.push(delivery)
   }
-  const hooks = await db.select().from(schema.webhooks).where(inArray(schema.webhooks.id, [...new Set(claimed.map((d) => d.webhookId))]))
+  const hooks = await db.select().from(schema.webhooks).where(inList(schema.webhooks.id, [...new Set(claimed.map((d) => d.webhookId))]))
   const rows = await eventsById([...new Set(claimed.map((d) => d.eventId))])
   await Promise.all(
     claimed.map(async (delivery) => {

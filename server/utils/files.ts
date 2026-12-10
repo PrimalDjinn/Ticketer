@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { blob } from 'hub:blob'
 import { db, schema } from 'hub:db'
-import { inArray, type SQL } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
 import { ulid } from 'ulid'
 
 type Owner = { ticketId: number } | { commentId: number } | { messageId: number } | { taskId: number } | { taskCommentId: number } | { conversationMessageId: number }
@@ -59,7 +59,7 @@ export async function storeAttachments(folder: string, files: File[], owner: Own
       await blob.put(pathname, file, { contentType })
       stored.push({ pathname, name: file.name || 'file', contentType, size: file.size, uploaderId, ...owner })
     }
-    return await db.insert(schema.attachments).values(stored).returning()
+    return await inChunks(stored, rowsPerInsert(schema.attachments), (part) => db.insert(schema.attachments).values(part).returning())
   } catch (error) {
     await blob.del(stored.map((s) => s.pathname)).catch(() => {})
     throw error
@@ -95,7 +95,7 @@ export function toAttachmentDTO(a: typeof schema.attachments.$inferSelect): Atta
 export async function attachmentsFor(column: 'ticketId' | 'commentId' | 'messageId' | 'taskId' | 'taskCommentId' | 'conversationMessageId', ids: number[]) {
   const map = new Map<number, AttachmentDTO[]>()
   if (!ids.length) return map
-  const rows = await db.select().from(schema.attachments).where(inArray(schema.attachments[column], ids))
+  const rows = await db.select().from(schema.attachments).where(inList(schema.attachments[column], ids))
   for (const row of rows) {
     const key = row[column]!
     if (!map.has(key)) map.set(key, [])

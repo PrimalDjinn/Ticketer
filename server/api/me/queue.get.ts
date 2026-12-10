@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, count, desc, eq, isNull } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 /**
@@ -45,7 +45,7 @@ export default defineEventHandler(async (event): Promise<QueueDTO> => {
     toConversationDTOs([...myChats, ...poolChats], { id: user.id, asCustomer: false }),
     toTaskDTOs(myTaskRows.map((r) => r.task)),
   ])
-  const projects = tasks.length ? new Map((await db.select({ id: schema.projects.id, key: schema.projects.key }).from(schema.projects).where(inArray(schema.projects.id, [...new Set(tasks.map((x) => x.projectId))]))).map((p) => [p.id, p.key])) : new Map<number, string>()
+  const projects = tasks.length ? new Map((await db.select({ id: schema.projects.id, key: schema.projects.key }).from(schema.projects).where(inList(schema.projects.id, [...new Set(tasks.map((x) => x.projectId))]))).map((p) => [p.id, p.key])) : new Map<number, string>()
   const chatsById = new Map(chatDTOs.map((d) => [d.id, d]))
 
   const ticketItem = (r: typeof myOpen[number], note: string): QueueItem => ({

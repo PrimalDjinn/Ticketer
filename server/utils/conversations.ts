@@ -68,7 +68,7 @@ export async function unreadCounts(ids: number[], viewerId: string, asCustomer: 
     .from(m)
     .innerJoin(c, eq(c.id, m.conversationId))
     .leftJoin(r, and(eq(r.conversationId, m.conversationId), eq(r.userId, viewerId)))
-    .where(and(inArray(m.conversationId, ids), side, or(isNull(r.readAt), gt(m.createdAt, r.readAt))))
+    .where(and(inList(m.conversationId, ids), side, or(isNull(r.readAt), gt(m.createdAt, r.readAt))))
     .groupBy(m.conversationId)
   for (const row of rows) map.set(row.id, row.n)
   return map
@@ -82,11 +82,11 @@ async function latestMessages(ids: number[], includeInternal: boolean) {
   const latest = await db
     .select({ id: max(m.id) })
     .from(m)
-    .where(and(inArray(m.conversationId, ids), includeInternal ? undefined : eq(m.internal, false)))
+    .where(and(inList(m.conversationId, ids), includeInternal ? undefined : eq(m.internal, false)))
     .groupBy(m.conversationId)
   const messageIds = latest.map((l) => l.id).filter((id): id is number => id != null)
   if (!messageIds.length) return map
-  const rows = await db.select().from(m).where(inArray(m.id, messageIds))
+  const rows = await db.select().from(m).where(inList(m.id, messageIds))
   for (const row of rows) map.set(row.conversationId, row)
   return map
 }
@@ -103,7 +103,7 @@ export async function toConversationDTOs(rows: ConversationRow[], viewer: { id: 
     db
       .select({ id: schema.users.id, name: schema.users.name, email: schema.users.email, isGuest: schema.users.isGuest })
       .from(schema.users)
-      .where(inArray(schema.users.id, [...new Set(rows.flatMap((r) => [r.customerId, r.assigneeId]).filter((id): id is string => !!id))])),
+      .where(inList(schema.users.id, [...new Set(rows.flatMap((r) => [r.customerId, r.assigneeId]).filter((id): id is string => !!id))])),
     latestMessages(ids, !asCustomer),
     viewer ? unreadCounts(ids, viewer.id, asCustomer) : Promise.resolve(new Map<number, number>()),
   ])

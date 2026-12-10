@@ -33,7 +33,7 @@ async function candidates(ticket: TicketRow) {
     .orderBy(desc(t.updatedAt), desc(t.id))
     .limit(MAX_CANDIDATES * 3)
   // Not tickets that are themselves duplicates: point at the original.
-  const dupes = rows.length ? await db.select({ id: schema.ticketDuplicates.ticketId }).from(schema.ticketDuplicates).where(and(inArray(schema.ticketDuplicates.ticketId, rows.map((r) => r.id)), eq(schema.ticketDuplicates.state, 'linked'))) : []
+  const dupes = rows.length ? await db.select({ id: schema.ticketDuplicates.ticketId }).from(schema.ticketDuplicates).where(and(inList(schema.ticketDuplicates.ticketId, rows.map((r) => r.id)), eq(schema.ticketDuplicates.state, 'linked'))) : []
   const skip = new Set(dupes.map((d) => d.id))
   // Rank by how many title words they share.
   return rows
@@ -127,7 +127,7 @@ export async function duplicatesFor(ticket: TicketRow, viewer: TicketViewer): Pr
     db.select().from(d).where(and(eq(d.duplicateOfId, ticket.id), eq(d.state, 'linked'))),
   ])
   const ids = [...ofRows.map((r) => r.duplicateOfId), ...byRows.map((r) => r.ticketId)]
-  const tickets = ids.length ? new Map((await db.select().from(schema.tickets).where(inArray(schema.tickets.id, ids))).map((t) => [t.id, t])) : new Map<number, TicketRow>()
+  const tickets = ids.length ? new Map((await db.select().from(schema.tickets).where(inList(schema.tickets.id, ids))).map((t) => [t.id, t])) : new Map<number, TicketRow>()
   const visible = (t: TicketRow) => internal || ticketAccess.see(viewer, t)
   const brief = (t: TicketRow) => ({ id: t.id, reference: t.reference, title: ticketTitle(t), status: t.status, public: t.visibility === 'public', link: !internal && t.visibility === 'public' ? `/issues/${t.reference}` : `/tickets/${t.id}` })
   return {

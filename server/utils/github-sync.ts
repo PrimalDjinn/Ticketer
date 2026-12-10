@@ -449,6 +449,6 @@ export async function linkedTaskCount(projectId: number) {
 
 export async function githubForTasks(taskIds: number[]) {
   if (!taskIds.length) return new Map<number, { number: number; url: string; state: 'open' | 'closed' }>()
-  const rows = await db.select().from(schema.taskGithub).where(inArray(schema.taskGithub.taskId, taskIds))
+  const rows = await db.select().from(schema.taskGithub).where(inList(schema.taskGithub.taskId, taskIds))
   return new Map(rows.map((r) => [r.taskId, { number: r.issueNumber, url: r.url, state: r.state }]))
 }

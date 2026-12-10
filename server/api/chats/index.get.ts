@@ -29,7 +29,7 @@ export default defineEventHandler(async (event): Promise<ChatDTO[]> => {
     ? await db
         .select()
         .from(schema.messages)
-        .where(inArray(schema.messages.chatId, chatRows.map((r) => r.id)))
+        .where(inList(schema.messages.chatId, chatRows.map((r) => r.id)))
         .orderBy(asc(schema.messages.createdAt))
     : []
   // Keep the payload small: the last 50 messages per chat; older ones load on demand.

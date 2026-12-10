@@ -1,4 +1,4 @@
-import { eq, inArray, or } from 'drizzle-orm'
+import { eq, or } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 export default defineEventHandler(async (event) => {
@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const files = await db
     .select({ pathname: schema.attachments.pathname })
     .from(schema.attachments)
-    .where(or(eq(schema.attachments.ticketId, id), commentIds.length ? inArray(schema.attachments.commentId, commentIds) : undefined))
+    .where(or(eq(schema.attachments.ticketId, id), commentIds.length ? inList(schema.attachments.commentId, commentIds) : undefined))
 
   // Work out who hears about it before the watcher rows cascade away.
   const outside = await outsideAudience(ticket)

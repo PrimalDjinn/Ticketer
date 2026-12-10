@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, count, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm'
+import { and, count, eq, gt, isNull, lt, sql } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
@@ -45,7 +45,7 @@ export async function appDTOs(rows: AppRow[]): Promise<IntegrationAppDTO[]> {
     db
       .select({ provider: schema.userIdentities.provider, value: count() })
       .from(schema.userIdentities)
-      .where(inArray(schema.userIdentities.provider, rows.map((r) => appProvider(r.id))))
+      .where(inList(schema.userIdentities.provider, rows.map((r) => appProvider(r.id))))
       .groupBy(schema.userIdentities.provider),
   ])
   const peopleBy = new Map(people.map((p) => [p.provider, p.value]))

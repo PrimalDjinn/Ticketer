@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, asc, count, eq, inArray, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
+import { and, asc, count, eq, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 type TicketRow = typeof schema.tickets.$inferSelect
@@ -71,7 +71,7 @@ export async function peopleFor(ids: (string | null | undefined)[]) {
   const rows = await db
     .select({ id: schema.users.id, name: schema.users.name, role: schema.users.role, isGuest: schema.users.isGuest })
     .from(schema.users)
-    .where(inArray(schema.users.id, unique))
+    .where(inList(schema.users.id, unique))
   for (const row of rows) map.set(row.id, { id: row.id, name: displayName(row), internal: isInternal(row) })
   return map
 }
@@ -124,7 +124,7 @@ export function toTicketDTO(t: TicketRow, creatorName?: string | null, assigneeN
 export async function ticketLabelIds(ticketIds: number[]) {
   const map = new Map<number, number[]>()
   if (!ticketIds.length) return map
-  const rows = await db.select().from(schema.ticketLabels).where(inArray(schema.ticketLabels.ticketId, ticketIds))
+  const rows = await db.select().from(schema.ticketLabels).where(inList(schema.ticketLabels.ticketId, ticketIds))
   for (const r of rows) map.set(r.ticketId, [...(map.get(r.ticketId) ?? []), r.labelId])
   return map
 }
@@ -133,8 +133,8 @@ export async function ticketLabelIds(ticketIds: number[]) {
 export async function setTicketLabels(ticketId: number, labelIds: number[]) {
   await db.delete(schema.ticketLabels).where(eq(schema.ticketLabels.ticketId, ticketId))
   if (!labelIds.length) return
-  const valid = await db.select({ id: schema.labels.id }).from(schema.labels).where(inArray(schema.labels.id, [...new Set(labelIds)]))
-  if (valid.length) await db.insert(schema.ticketLabels).values(valid.map((l) => ({ ticketId, labelId: l.id })))
+  const valid = await db.select({ id: schema.labels.id }).from(schema.labels).where(inList(schema.labels.id, [...new Set(labelIds)]))
+  for (const part of chunk(valid, rowsPerInsert(schema.ticketLabels))) await db.insert(schema.ticketLabels).values(part.map((l) => ({ ticketId, labelId: l.id })))
 }
 
 export async function withCreatorNames(rows: TicketRow[], viewer?: TicketViewer | null) {
@@ -355,7 +355,7 @@ export async function toPublicTicketDTOs(rows: TicketRow[]): Promise<PublicTicke
     db
       .select({ ticketId: schema.comments.ticketId, value: count() })
       .from(schema.comments)
-      .where(and(inArray(schema.comments.ticketId, ids), eq(schema.comments.internal, false)))
+      .where(and(inList(schema.comments.ticketId, ids), eq(schema.comments.internal, false)))
       .groupBy(schema.comments.ticketId),
   ])
   const replyCount = new Map(replies.map((r) => [r.ticketId, r.value]))

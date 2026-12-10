@@ -9,10 +9,7 @@ export default defineEventHandler(async (event) => {
   const config = await requireGithubConfig(event)
   const list = installations.parse(await asApp(config, '/app/installations?per_page=100'))
   await db.delete(schema.githubInstallations)
-  if (list.length) {
-    await db.insert(schema.githubInstallations).values(
-      list.map((i) => ({ id: i.id, accountLogin: i.account?.login ?? 'unknown', accountType: i.account?.type ?? 'User', suspended: !!i.suspended_at })),
-    )
-  }
+  const values = list.map((i) => ({ id: i.id, accountLogin: i.account?.login ?? 'unknown', accountType: i.account?.type ?? 'User', suspended: !!i.suspended_at }))
+  for (const part of chunk(values, rowsPerInsert(schema.githubInstallations))) await db.insert(schema.githubInstallations).values(part)
   return { count: list.length }
 })

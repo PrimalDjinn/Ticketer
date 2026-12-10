@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
@@ -191,7 +191,7 @@ async function loadConfig(row: typeof schema.alertChannels.$inferSelect): Promis
 /** Sends an alert to channels. Failures are recorded on the channel, never thrown. */
 export async function sendAlerts(event: H3Event, channelIds: number[], alert: MonitorAlert) {
   if (!channelIds.length) return
-  const rows = await db.select().from(schema.alertChannels).where(inArray(schema.alertChannels.id, channelIds))
+  const rows = await db.select().from(schema.alertChannels).where(inList(schema.alertChannels.id, channelIds))
   await Promise.all(
     rows
       .filter((r) => r.enabled)
