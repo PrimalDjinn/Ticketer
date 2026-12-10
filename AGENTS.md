@@ -2,6 +2,9 @@
 
 Instructions for AI coding agents (and people) changing this repository. `CLAUDE.md` points here.
 
+The repository is a pnpm + Turborepo workspace: the app is in `apps/web`, the docs in `apps/docs`, shared packages in
+`packages/`. Run `pnpm` commands from the root; they run in the right app.
+
 ## Keep the docs in step: required
 
 A change isn't done until the documentation matches it. In the **same** pull request, update every page the change
@@ -9,12 +12,12 @@ affects. If nothing needs updating, say so in the pull request description.
 
 | If you change… | Update |
 | --- | --- |
-| Anything a person sees or does: a page, button, label, default, message, notification, email | The page under `docs/use/` or `docs/admin/` that describes it |
-| Who may do what | `docs/reference/roles.md` |
-| An environment variable or setting | `docs/reference/environment-variables.md`, `.env.example`, and the admin page for that setting |
-| The integration API (`/api/integrations/v1`, `/launch`) | `docs/integrate/`, `docs/reference/integration-api.md`, and the AI skill in `skills/ticketer/` (its `references/` and recipes) |
-| Deployment, Docker, Cloudflare, the build | `docs/guide/` and `README.md` |
-| A new page | Add it to the sidebar in `docs/.vitepress/config.mts` and link it from a related page |
+| Anything a person sees or does: a page, button, label, default, message, notification, email | The page under `apps/docs/use/` or `apps/docs/admin/` that describes it |
+| Who may do what | `apps/docs/reference/roles.md` |
+| An environment variable or setting | `apps/docs/reference/environment-variables.md`, `apps/web/.env.example`, and the admin page for that setting |
+| The integration API (`/api/integrations/v1`, `/launch`) | `apps/docs/integrate/`, `apps/docs/reference/integration-api.md`, and the AI skill in `skills/ticketer/` (its `references/` and recipes) |
+| Deployment, Docker, Cloudflare, the build | `apps/docs/guide/` and `README.md` |
+| A new page | Add it to the sidebar in `apps/docs/.vitepress/config.mts` and link it from a related page |
 | A design decision under discussion | An RFC in `rfcs/`, not the docs |
 
 Document only what exists. Never describe planned features as if they work.
@@ -40,8 +43,8 @@ Match the existing pages:
   anything runtime-specific.
 - **People outside the team** (external users and guests) must never receive internal notes, other people's email
   addresses, or tasks linked to tickets: not in pages, API responses, realtime events, notifications or emails.
-- **Database changes** go in `server/db/schema.ts` with a migration from `pnpm db:generate` in
-  `server/db/migrations/sqlite/`.
+- **Database changes** go in `apps/web/server/db/schema.ts` with a migration from `pnpm db:generate` in
+  `apps/web/server/db/migrations/sqlite/`.
 - **Text people write** (descriptions, comments) is rendered as Markdown with
   `<MDC :value="…" :parser-options="userMarkdown" />`. The options turn off raw HTML and MDC component syntax;
   never render it without them, and never with `v-html`.
@@ -51,7 +54,7 @@ Match the existing pages:
 
 ## Before you open a pull request
 
-- `pnpm typecheck` passes.
+- `pnpm typecheck` and `pnpm test` pass.
 - You ran the app (`pnpm dev`) and tried the change, including as a person outside the team when it touches tickets,
   chats or public issues.
 - The docs are updated (see the top of this file).

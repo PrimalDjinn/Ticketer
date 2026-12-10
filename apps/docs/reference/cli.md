@@ -1,6 +1,6 @@
 # Command-line tool
 
-`scripts/admin.mjs` creates an admin or promotes an existing account to admin, directly in the SQLite database of a
+`apps/web/scripts/admin.mjs` creates an admin or promotes an existing account to admin, directly in the SQLite database of a
 Node or Docker deployment. Use it to set up the first admin, to recover access when no admin can sign in, or to reset
 an admin's password.
 
@@ -13,7 +13,9 @@ It doesn't work on Cloudflare, because D1 isn't a local file. On Cloudflare, use
 pnpm admin --email <email> [--password <password>] [--name <username>] [--reset-password]
 ```
 
-In Docker:
+`pnpm admin` works from the repository root or from `apps/web`; either way it runs in `apps/web`.
+
+In Docker, where the tool is at `scripts/admin.mjs`:
 
 ```bash
 docker compose -f docker-compose.prod.yml exec ticketer node scripts/admin.mjs --email <email>
@@ -44,7 +46,8 @@ It prints, for example, `✔ Created admin you@example.com (username you).` or
 
 ## Database location
 
-The tool opens `LIBSQL_URL`, or `file:.data/db/sqlite.db` relative to the current directory if it's unset. In the
+The tool opens `LIBSQL_URL`, or `file:.data/db/sqlite.db` relative to the current directory if it's unset. With
+`pnpm admin`, that's `apps/web/.data/db/sqlite.db`, the same database `pnpm dev` uses. In the
 Docker image, `LIBSQL_URL` is already `file:/app/.data/db/sqlite.db`.
 
 The tool doesn't apply migrations. If the database is new, start the app once first; otherwise the tool stops with
@@ -52,7 +55,7 @@ The tool doesn't apply migrations. If the database is new, start the app once fi
 
 ## Run it from a source checkout
 
-Run the tool from the app directory. It loads `@libsql/client` and `@adonisjs/hash` from
+Run the tool with `pnpm admin`, or with `node scripts/admin.mjs` from `apps/web`. It loads `@libsql/client` and `@adonisjs/hash` from
 `.output/server/node_modules` (a Node build) or from `node_modules`. With pnpm, `@adonisjs/hash` is only reachable
 after a Node build, so run `pnpm build:node` first if the tool reports `Cannot find @adonisjs/hash`.
 

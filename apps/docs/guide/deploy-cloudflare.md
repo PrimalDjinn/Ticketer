@@ -3,7 +3,7 @@
 This page shows you how to run Ticketer on Cloudflare Workers, either with the Deploy to Cloudflare button or from
 your own machine with Wrangler. It also covers custom domains and email.
 
-On Cloudflare, Ticketer uses these resources, declared in `wrangler.jsonc`:
+On Cloudflare, Ticketer uses these resources, declared in `wrangler.jsonc` at the root of the repository:
 
 | Binding | Resource | Used for |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ integration credentials. Push notifications pause for each person until they nex
 
 ## Deploy with the button
 
-1. Open the [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/PrimalDjinn/Ticketer)
+1. Open the [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/ChibaLLC/Ticketer)
    link.
 2. Sign in to Cloudflare and connect your GitHub account when asked. Cloudflare copies the repository to your GitHub
    account.
@@ -58,7 +58,7 @@ Use this route if you want to control the build, reuse existing D1 or R2 resourc
 1. Clone the repository and install dependencies:
 
    ```bash
-   git clone https://github.com/PrimalDjinn/Ticketer.git
+   git clone https://github.com/ChibaLLC/Ticketer.git
    cd Ticketer
    pnpm install
    ```
@@ -85,7 +85,7 @@ Use this route if you want to control the build, reuse existing D1 or R2 resourc
    pnpm build:cloudflare
    ```
 
-   The build writes `.output/server/wrangler.json`. `wrangler deploy` finds it automatically.
+   The build writes `apps/web/.output/server/wrangler.json`. `wrangler deploy` finds it automatically.
 
 5. Deploy, then set the app secret:
 
@@ -105,7 +105,7 @@ Use this route if you want to control the build, reuse existing D1 or R2 resourc
 
 ### Build settings
 
-`pnpm build:cloudflare` reads these variables and writes them into `.output/server/wrangler.json`:
+`pnpm build:cloudflare` reads these variables and writes them into `apps/web/.output/server/wrangler.json`:
 
 | Variable | Effect |
 | --- | --- |

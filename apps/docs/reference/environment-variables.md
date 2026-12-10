@@ -121,7 +121,7 @@ See [Use the API](/integrate/api) and [Send events to other tools](/admin/webhoo
 
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
-| `LIBSQL_URL` | `file:.data/db/sqlite.db` (Docker image: `file:/app/.data/db/sqlite.db`) | SQLite database. The directory is created if needed. | Node |
+| `LIBSQL_URL` | `file:.data/db/sqlite.db`, relative to the working directory (`apps/web/` for `pnpm dev` and `pnpm start`; Docker image: `file:/app/.data/db/sqlite.db`) | SQLite database. The directory is created if needed. | Node |
 | `PORT` | `3000` | Port to listen on. | Node |
 | `HOST` | All interfaces (the Docker image sets `0.0.0.0`) | Interface to listen on. | Node |
 
@@ -134,7 +134,7 @@ Read by `docker-compose.prod.yml` (and, for `TICKETER_PORT`, `docker-compose.yml
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `TICKETER_IMAGE` | `ghcr.io/primaldjinn/ticketer:latest` | Image to run, such as a `:sha-<commit>` tag or a fork's image. |
+| `TICKETER_IMAGE` | `ghcr.io/chiballc/ticketer:latest` | Image to run, such as a `:sha-<commit>` tag or a fork's image. |
 | `TICKETER_BIND` | `127.0.0.1` | Host interface the port is published on. |
 | `TICKETER_PORT` | `3000` | Host port. |
 | `CLOUDFLARE_TUNNEL_TOKEN` | None | Tunnel token. Required with `--profile tunnel`. |
@@ -142,7 +142,7 @@ Read by `docker-compose.prod.yml` (and, for `TICKETER_PORT`, `docker-compose.yml
 ## Cloudflare build
 
 Read by `pnpm build:cloudflare` (and by `pnpm build` in Cloudflare Workers Builds) when it writes
-`.output/server/wrangler.json`. Set them in the shell or CI that runs the build, not on the Worker.
+`apps/web/.output/server/wrangler.json`. Set them in the shell or CI that runs the build, not on the Worker.
 
 | Variable | Default | Description |
 | --- | --- | --- |

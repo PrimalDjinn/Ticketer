@@ -11,7 +11,7 @@ hero:
       link: /guide/overview
     - theme: alt
       text: View on GitHub
-      link: https://github.com/PrimalDjinn/Ticketer
+      link: https://github.com/ChibaLLC/Ticketer
 
 features:
   - title: Help desk

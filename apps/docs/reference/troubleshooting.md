@@ -156,7 +156,7 @@ shows `[migrations] failed` and requests wait or fail; the next request tries ag
 ### On Cloudflare
 
 - `[nuxt-hub] DB binding not found`: the Worker has no `DB` binding. Build with `pnpm build:cloudflare` and deploy
-  with the generated config, which `wrangler deploy` picks up from `.output/server/wrangler.json`.
+  with the generated config, which `wrangler deploy` picks up from `apps/web/.output/server/wrangler.json`.
 - To apply migrations yourself, run `pnpm cf:migrate` after `pnpm build:cloudflare`. It runs
   `wrangler d1 migrations apply DB --remote` with the generated config. The Worker and Wrangler record applied
   migrations in the same `_hub_migrations` table, so you can use both.
@@ -177,7 +177,7 @@ If you still see the error, `LIBSQL_URL` itself has an unsupported scheme. Set i
 
 | Message | Fix |
 | --- | --- |
-| `Cannot find @adonisjs/hash; run this from the app directory …` | Run it from the app directory. In a source checkout, run `pnpm build:node` first. |
+| `Cannot find @adonisjs/hash; run this from the app directory …` | Run it with `pnpm admin`, or from `apps/web`. In a source checkout, run `pnpm build:node` first. |
 | `No users table in <url>` | Start the app once so it applies migrations, or check `LIBSQL_URL`. |
 | `Pass --password when not running interactively` | Pass `--password`, or run in a terminal. |
 | `Use at least 8 characters for the password` | Use a longer password. |

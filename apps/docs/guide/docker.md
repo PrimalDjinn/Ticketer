@@ -9,7 +9,7 @@ replace containers freely.
 ## Before you begin
 
 - A server with Docker and the Docker Compose plugin.
-- The file `docker-compose.prod.yml` from the [repository](https://github.com/PrimalDjinn/Ticketer).
+- The file `docker-compose.prod.yml` from the [repository](https://github.com/ChibaLLC/Ticketer).
 - Optional: an SMTP server for invitation and password reset mail.
 
 ## Start Ticketer
@@ -55,7 +55,7 @@ Database migrations run before the server answers its first request.
 
 | Setting | Value |
 | --- | --- |
-| Image | `${TICKETER_IMAGE:-ghcr.io/primaldjinn/ticketer:latest}`, pulled on every `up` |
+| Image | `${TICKETER_IMAGE:-ghcr.io/chiballc/ticketer:latest}`, pulled on every `up` |
 | Port | `${TICKETER_BIND:-127.0.0.1}:${TICKETER_PORT:-3000}` on the host, `3000` in the container |
 | Volume | `ticketer_data` at `/app/.data` |
 | Secrets | `NUXT_APP_SECRET`, `NUXT_MAIL_SMTP_URL` and `NUXT_ADMIN_PASSWORD` are passed as Compose secrets |
@@ -91,7 +91,7 @@ CI publishes the image to GitHub Container Registry:
 To pin a version or run a fork's image, set `TICKETER_IMAGE`:
 
 ```bash
-export TICKETER_IMAGE=ghcr.io/primaldjinn/ticketer:sha-<short-commit>
+export TICKETER_IMAGE=ghcr.io/chiballc/ticketer:sha-<short-commit>
 docker compose -f docker-compose.prod.yml up -d
 ```
 
@@ -113,7 +113,7 @@ The `tunnel` profile adds a `cloudflared` container, so you don't need to open i
 ## Build the image yourself
 
 `docker-compose.yml` builds the image from your checkout instead of pulling it, and publishes port 3000 on all
-interfaces:
+interfaces. Run it from the repository root; the `Dockerfile` there builds the app in `apps/web`:
 
 ```bash
 export NUXT_APP_SECRET=$(openssl rand -base64 32)
@@ -129,13 +129,15 @@ docker compose up --build
    pnpm build:node
    ```
 
-2. Start it:
+2. Start it from the app's directory:
 
    ```bash
+   cd apps/web
    LIBSQL_URL=file:.data/db/sqlite.db NUXT_APP_SECRET='<secret>' node .output/server/index.mjs
    ```
 
-   `PORT` and `HOST` set where the server listens. Data goes to `.data/` in the working directory.
+   `PORT` and `HOST` set where the server listens. Data goes to `.data/` in the working directory, here
+   `apps/web/.data/`.
 
 ## What's next
 

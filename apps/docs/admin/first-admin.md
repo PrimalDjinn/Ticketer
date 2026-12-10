@@ -48,7 +48,7 @@ links sent earlier.
 
 ## Use the command-line tool
 
-On Docker and Node deployments, `scripts/admin.mjs` writes directly to the SQLite database. It creates an admin, or
+On Docker and Node deployments, the command-line tool (`apps/web/scripts/admin.mjs`) writes directly to the SQLite database. It creates an admin, or
 promotes an existing account to admin. It doesn't work on Cloudflare, because D1 isn't a local file.
 
 **Docker:**
@@ -57,7 +57,7 @@ promotes an existing account to admin. It doesn't work on Cloudflare, because D1
 docker compose -f docker-compose.prod.yml exec ticketer node scripts/admin.mjs --email you@example.com
 ```
 
-**Node (from the app directory):**
+**Node (from a source checkout):**
 
 ```bash
 pnpm admin --email you@example.com

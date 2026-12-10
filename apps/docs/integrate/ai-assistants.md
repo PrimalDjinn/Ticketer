@@ -23,13 +23,13 @@ rules to follow, and how to test the result.
 ## Install the skill
 
 The skill lives in the Ticketer repository, in
-[`skills/ticketer`](https://github.com/PrimalDjinn/Ticketer/tree/main/skills/ticketer).
+[`skills/ticketer`](https://github.com/ChibaLLC/Ticketer/tree/main/skills/ticketer).
 
 With [the `skills` command](https://github.com/vercel-labs/skills), which detects the assistants you use and installs
 the skill for each one, run this in your product's repository:
 
 ```bash
-npx skills add PrimalDjinn/Ticketer --skill ticketer
+npx skills add ChibaLLC/Ticketer --skill ticketer
 ```
 
 Or copy the `skills/ticketer` folder into the folder your assistant reads skills from:
