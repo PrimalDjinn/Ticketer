@@ -5,8 +5,9 @@
  *   - Cloudflare Workers Builds   → cloudflare-durable (WORKERS_CI=1 is set there, e.g. by the Deploy button)
  *   - otherwise                   → node-server
  *
- * Cloudflare builds then finish the generated .output/server/wrangler.json: Nitro has merged ./wrangler.jsonc into
- * it, and this script applies per-deployment settings from the environment:
+ * Cloudflare builds then finish the generated .output/server/wrangler.json: Nitro has merged the repository's
+ * wrangler.jsonc (at the repository root, found by walking up) into it, and this script applies per-deployment
+ * settings from the environment:
  *   CF_WORKER_NAME       Worker name (default from wrangler.jsonc)
  *   CF_D1_DATABASE_ID    use an existing D1 database (otherwise wrangler creates one on first deploy)
  *   CF_R2_BUCKET         use an existing R2 bucket (otherwise wrangler creates one on first deploy)
@@ -14,9 +15,9 @@
  *   CF_SEND_EMAIL=true   add the EMAIL send_email binding (Cloudflare Email Sending)
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 
 const preset = process.env.NITRO_PRESET || (process.env.WORKERS_CI ? 'cloudflare-durable' : 'node-server')
 console.log(`[ticketer] building with preset ${preset}`)
@@ -56,6 +57,25 @@ if (env.CF_SEND_EMAIL === 'true' && !config.send_email?.some((b) => b.name === '
 if (env.CF_CUSTOM_DOMAIN) config.routes = [{ pattern: env.CF_CUSTOM_DOMAIN, custom_domain: true }]
 
 writeFileSync(path, JSON.stringify(config, null, 2))
+
+// Nitro writes the redirect that points Wrangler at the generated config (.wrangler/deploy/config.json) next to the app,
+// but Wrangler only follows a redirect that sits next to the wrangler.jsonc it finds. wrangler.jsonc is at the
+// repository root (the Deploy to Cloudflare button reads it there), so move the redirect there too. `wrangler deploy`
+// then works from the root and from apps/web.
+const findUp = (names, dir = process.cwd()) => {
+  for (;;) {
+    const found = names.map((name) => join(dir, name)).find((file) => existsSync(file))
+    if (found || dirname(dir) === dir) return found
+    dir = dirname(dir)
+  }
+}
+const userConfig = findUp(['wrangler.json', 'wrangler.jsonc', 'wrangler.toml'])
+if (userConfig && dirname(userConfig) !== process.cwd()) {
+  const redirect = join(dirname(userConfig), '.wrangler', 'deploy', 'config.json')
+  mkdirSync(dirname(redirect), { recursive: true })
+  writeFileSync(redirect, JSON.stringify({ configPath: relative(dirname(redirect), resolve(path)) }))
+  rmSync(join('.wrangler', 'deploy', 'config.json'), { force: true })
+}
 console.log(
   `[ticketer] ${path}: worker "${config.name}", D1 ${db?.database_id ? db.database_id : 'auto-provisioned'}, R2 ${blob?.bucket_name ?? 'auto-provisioned'}` +
     `${config.send_email?.length ? ', email on' : ''}${config.routes?.length ? `, domain ${config.routes[0].pattern}` : ''}`,

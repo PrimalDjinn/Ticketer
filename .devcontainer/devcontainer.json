@@ -107,7 +107,7 @@
       "settings": {
         "files.eol": "\n",
         "telemetry.telemetryLevel": "off",
-        "typescript.tsdk": "node_modules/typescript/lib",
+        "typescript.tsdk": "apps/web/node_modules/typescript/lib",
       },
     },
     // https://github.com/coder/coder/blob/8b970e7ff37d3937ae963414276b9a442356c6f4/.devcontainer/devcontainer.json#L22

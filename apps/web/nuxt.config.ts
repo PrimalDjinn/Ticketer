@@ -8,8 +8,9 @@ import vue from '@vitejs/plugin-vue'
 const preset = process.env.NITRO_PRESET || ''
 const isCloudflare = preset.startsWith('cloudflare')
 
-// Cloudflare resources are declared in ./wrangler.jsonc; scripts/build.mjs applies per-deployment IDs from the
-// environment (CF_D1_DATABASE_ID, CF_R2_BUCKET, CF_WORKER_NAME, CF_CUSTOM_DOMAIN, CF_SEND_EMAIL) after the build.
+// Cloudflare resources are declared in the repository's wrangler.jsonc (at the root); scripts/build.mjs applies
+// per-deployment IDs from the environment (CF_D1_DATABASE_ID, CF_R2_BUCKET, CF_WORKER_NAME, CF_CUSTOM_DOMAIN,
+// CF_SEND_EMAIL) after the build.
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
@@ -144,7 +145,7 @@ export default defineNuxtConfig({
     },
     // Migrations ship with the server so the Node build can apply them to the volume on boot.
     serverAssets: [{ baseName: 'migrations', dir: './db/migrations/sqlite' }],
-    // Bindings, the Durable Object and its migrations live in ./wrangler.jsonc, which Nitro merges into the output.
+    // Bindings, the Durable Object and its migrations live in the root wrangler.jsonc, which Nitro merges into the output.
     cloudflare: {
       deployConfig: true,
       nodeCompat: true,

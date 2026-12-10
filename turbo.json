@@ -1,0 +1,62 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "globalDependencies": [
+    "pnpm-workspace.yaml"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env",
+        ".env.*",
+        "$TURBO_ROOT$/wrangler.jsonc"
+      ],
+      "outputs": [
+        ".output/**",
+        "$TURBO_ROOT$/.wrangler/deploy/**"
+      ],
+      "env": [
+        "NITRO_*",
+        "WORKERS_CI",
+        "CF_*",
+        "NUXT_*"
+      ],
+      "passThroughEnv": [
+        "CLOUDFLARE_*",
+        "NODE_OPTIONS"
+      ]
+    },
+    "@ticketer/docs#build": {
+      "outputs": [
+        ".vitepress/dist/**"
+      ]
+    },
+    "typecheck": {
+      "env": [
+        "NITRO_*"
+      ],
+      "outputs": []
+    },
+    "test": {
+      "outputs": []
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "NUXT_*",
+        "NITRO_*",
+        "LIBSQL_URL",
+        "DATABASE_URL",
+        "PORT",
+        "HOST",
+        "NODE_OPTIONS",
+        "CLOUDFLARE_*"
+      ]
+    }
+  }
+}

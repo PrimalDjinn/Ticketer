@@ -91,10 +91,10 @@ export default defineConfig({
         ],
       },
     ],
-    socialLinks: [{ icon: 'github', link: 'https://github.com/PrimalDjinn/Ticketer' }],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/ChibaLLC/Ticketer' }],
     search: { provider: 'local' },
     editLink: {
-      pattern: 'https://github.com/PrimalDjinn/Ticketer/edit/main/docs/:path',
+      pattern: 'https://github.com/ChibaLLC/Ticketer/edit/main/apps/docs/:path',
       text: 'Edit this page on GitHub',
     },
     footer: {
