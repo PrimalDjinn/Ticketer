@@ -85,7 +85,7 @@ async function answer(approve: boolean) {
       <!-- The desktop and mobile app: everything you can do, like this browser -->
       <div v-else-if="isNative" class="space-y-2 text-sm text-muted">
         <p>Only allow this if you just chose <strong class="text-highlighted">Sign in</strong> in the app yourself.</p>
-        <p>You can sign the app out any time under Account → Access tokens.</p>
+        <p>To end it, sign out in the app. People on the team can also revoke it under Account → Access tokens.</p>
       </div>
 
       <!-- An app: what it gets is set by its manifest -->
