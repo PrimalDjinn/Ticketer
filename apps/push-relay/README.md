@@ -82,15 +82,16 @@ remove it from `RELAY_KEYS`.
 
 From this folder:
 
-1. Sign in: `pnpm exec wrangler login`.
+1. Sign in: `pnpm exec wrangler login`. Pass `--config wrangler.jsonc` to every `wrangler` command here: otherwise
+   Wrangler may pick up the web app's generated configuration in the repository root after a Cloudflare build.
 2. Set the secrets:
 
    ```bash
-   pnpm exec wrangler secret put RELAY_KEYS
-   pnpm exec wrangler secret put FCM_SERVICE_ACCOUNT < service-account.json
-   pnpm exec wrangler secret put APNS_KEY_ID
-   pnpm exec wrangler secret put APNS_TEAM_ID
-   pnpm exec wrangler secret put APNS_PRIVATE_KEY < AuthKey_ABC123DEFG.p8
+   pnpm exec wrangler secret put RELAY_KEYS --config wrangler.jsonc
+   pnpm exec wrangler secret put FCM_SERVICE_ACCOUNT --config wrangler.jsonc < service-account.json
+   pnpm exec wrangler secret put APNS_KEY_ID --config wrangler.jsonc
+   pnpm exec wrangler secret put APNS_TEAM_ID --config wrangler.jsonc
+   pnpm exec wrangler secret put APNS_PRIVATE_KEY --config wrangler.jsonc < AuthKey_ABC123DEFG.p8
    ```
 
 3. Deploy: `pnpm run deploy`. Wrangler prints the address, for example
