@@ -169,6 +169,13 @@
       "when": 1796908172475,
       "tag": "0023_comment_edits",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1796908213796,
+      "tag": "0024_monitor_alert_retry",
+      "breakpoints": true
     }
   ]
 }

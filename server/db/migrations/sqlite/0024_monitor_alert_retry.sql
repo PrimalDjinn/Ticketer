@@ -1,0 +1,1 @@
+ALTER TABLE `monitors` ADD `alert_retry` text;

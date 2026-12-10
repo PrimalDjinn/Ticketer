@@ -60,6 +60,29 @@ channel off without removing it.
 
 An alert says which monitor is down, since when, and why. When it's back up, the alert says for how long it was down.
 
+### When a channel fails
+
+If a channel can't send a down or up alert, for example because the service behind it is unreachable, Ticketer sends
+that alert to it again 1, 2, 4 and 8 minutes later: up to 5 tries in all. Channels that already received the alert
+don't get it twice. Ticketer stops trying when:
+
+- the channel takes the alert,
+- the monitor changes state again, so a newer alert replaces it,
+- the channel is turned off or removed from the monitor, or **Checking on** is turned off for the monitor, or
+- the 5 tries are used up.
+
+Reminders aren't sent again; the next reminder follows on schedule. The last error shows under the channel on
+**Alert channels** until a send succeeds.
+
+## Notifications in the app
+
+Alert channels are optional. When a monitor goes down or comes back up, Ticketer also notifies every admin and member
+in the app, and as push notifications and email copies for people who turned those on. See
+[Get notifications](/use/notifications). Reminders while a monitor stays down go to the alert channels only.
+
+If a channel fails to send a down alert, admins get one notification for that outage, with the channel's name and the
+error, however many retries follow. Select it to open **Monitoring** > **Alert channels**.
+
 ## The public status page
 
 Monitors marked **Show on the public status page** appear under **Services** on the public home. Each shows

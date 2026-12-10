@@ -110,15 +110,19 @@ copies are on by default for external accounts and off for the team. See [Get no
 | Event | Who is notified |
 | --- | --- |
 | New ticket | Admins |
+| New **Urgent** or **Emergency** ticket, or a ticket raised to either | Admins and members |
 | New support conversation | Admins |
 | Reply or status change on a ticket | Its followers who can see it |
+| Reply from the reporter, outside the team, on a ticket nobody is assigned to | Its followers, and every admin and member |
 | Ticket assigned | The assignee |
 | Mention | The person mentioned, if they can read the comment |
-| Reply in a conversation | The customer (team replies) or the assignee (customer messages) |
+| Reply in a conversation | The customer (team replies); the assignee, or every admin and member when nobody is assigned (customer messages) |
 | Task assigned | The new assignee |
 | Comment on a task, task moved, completed or reassigned | The task's followers |
 | Ticket comment also posted to a task | The task's followers who weren't already notified about the ticket comment |
 | Task due tomorrow or today | The assignee, or the followers when nobody is assigned, unless they turned reminders off |
+| Monitored service goes down or comes back up | Admins and members |
+| An alert channel fails to send a down alert | Admins |
 | Issue made public | Everyone with Ticketer open sees a message in the corner; the dashboards update by themselves |
 
 ## What's next

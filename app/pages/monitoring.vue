@@ -13,7 +13,15 @@ const timer = ref<ReturnType<typeof setInterval>>()
 onMounted(() => (timer.value = setInterval(() => refresh(), 30_000)))
 onBeforeUnmount(() => clearInterval(timer.value))
 
-const tab = ref<'monitors' | 'channels'>('monitors')
+// `?tab=channels` opens the alert channels: notifications about a failing channel link there, maybe while it's open.
+const route = useRoute()
+const tab = ref<'monitors' | 'channels'>(route.query.tab === 'channels' ? 'channels' : 'monitors')
+watch(
+  () => route.query.tab,
+  (t) => {
+    if (t === 'channels') tab.value = 'channels'
+  },
+)
 const STATE = {
   up: { label: 'Up', dot: 'bg-success', text: 'text-success' },
   degraded: { label: 'Degraded', dot: 'bg-warning', text: 'text-warning' },

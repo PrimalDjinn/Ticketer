@@ -40,13 +40,13 @@ export default defineEventHandler(async (event): Promise<ConversationMessageDTO>
 
   const snippet = firstLine(input.body || `${files.length} file${files.length === 1 ? '' : 's'}`, 80)
   if (asCustomer) {
-    if (updated.assigneeId && updated.assigneeId !== user.id) {
-      await notify(event, updated.assigneeId, {
-        type: 'conversation',
-        message: `${dto.authorName}${row.status === 'closed' ? ' reopened a conversation' : ''}: ${snippet}`,
-        link: conversationLink(updated, false),
-      })
-    }
+    // The assignee hears about it; with nobody assigned, the whole team does, so the message isn't missed.
+    const recipients = updated.assigneeId ? [updated.assigneeId] : await staffIds()
+    await notify(event, recipients.filter((uid) => uid !== user.id), {
+      type: 'conversation',
+      message: `${dto.authorName}${row.status === 'closed' ? ' reopened a conversation' : ''}: ${snippet}`,
+      link: conversationLink(updated, false),
+    })
   } else if (input.internal) {
     if (updated.assigneeId && updated.assigneeId !== user.id) {
       await notify(event, updated.assigneeId, { type: 'conversation', message: `${dto.authorName} added a note: ${snippet}`, link: conversationLink(updated, false) })

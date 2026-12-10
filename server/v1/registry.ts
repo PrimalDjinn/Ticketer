@@ -79,7 +79,7 @@ export const endpoints: Endpoint[] = [
     scope: 'tickets:read',
     tag: 'Tickets',
     summary: 'List tickets',
-    description: 'The team sees every ticket; people outside it see their own (`scope=mine`, the default) or public ones (`scope=public`). Newest first.',
+    description: 'The team sees every ticket; people outside it see their own (`scope=mine`, the default) or public ones (`scope=public`). Latest activity first.',
     query: ticketsQuery,
     handler: ticketsList,
     shape: 'list',

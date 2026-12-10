@@ -198,15 +198,6 @@ export function broadcastConversationMessage(event: H3Event, row: ConversationRo
   publish(event, targets, { type: 'conversation.message', body: message })
 }
 
-/** Ids of admins and members (people who may answer support conversations). */
-export async function staffIds() {
-  const rows = await db
-    .select({ id: schema.users.id })
-    .from(schema.users)
-    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...STAFF_ROLES])))
-  return rows.map((r) => r.id)
-}
-
 /** Checks that `id` belongs to an admin or member; conversations can only be assigned to them. */
 export async function assertStaff(id: string) {
   const row = await db.query.users.findFirst({ where: eq(schema.users.id, id), columns: { role: true, isGuest: true } })
