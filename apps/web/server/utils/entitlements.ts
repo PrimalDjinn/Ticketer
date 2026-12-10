@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
-import { and, count, eq, gt, gte, inArray, isNull, ne, sql, sum } from 'drizzle-orm'
+import { count, eq, sql, sum } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
+import { countActivePeople, countAiTokensThisMonth, countOpenInvites, countUsage, type CountedRole } from './managed/usage-counts'
 import type { Entitlements, PlanLimitExceeded, PlanLimitName } from '#shared/utils/entitlements'
 
 /**
@@ -105,8 +106,6 @@ export function managedSettingError(event: H3Event | undefined, what: string) {
 // People: seats (admins and members) and viewers
 // ---------------------------------------------------------------------------------------------------------------------
 
-type CountedRole = 'admin' | 'member' | 'viewer'
-
 /** The limit a role counts against, or null for people outside the team. */
 export function limitForRole(role: UserRole): 'seats' | 'viewers' | null {
   return role === 'admin' || role === 'member' ? 'seats' : role === 'viewer' ? 'viewers' : null
@@ -117,20 +116,12 @@ function rolesOf(name: 'seats' | 'viewers'): CountedRole[] {
 }
 
 /** Active accounts with these roles: not guests, apps' bots or suspended people. */
-async function countPeople(roles: CountedRole[], excludeUserId?: string) {
-  const [row] = await db
-    .select({ n: count() })
-    .from(schema.users)
-    .where(and(inArray(schema.users.role, roles), eq(schema.users.isGuest, false), isNull(schema.users.botAppId), isNull(schema.users.suspendedAt), excludeUserId ? ne(schema.users.id, excludeUserId) : undefined))
-  return row?.n ?? 0
+function countPeople(roles: CountedRole[], excludeUserId?: string) {
+  return countActivePeople(db, roles, excludeUserId)
 }
 
-async function countPendingInvites(roles: CountedRole[], excludeInviteId?: number) {
-  const [row] = await db
-    .select({ n: count() })
-    .from(schema.invites)
-    .where(and(inArray(schema.invites.role, roles), isNull(schema.invites.acceptedAt), gt(schema.invites.expiresAt, new Date()), excludeInviteId !== undefined ? ne(schema.invites.id, excludeInviteId) : undefined))
-  return row?.n ?? 0
+function countPendingInvites(roles: CountedRole[], excludeInviteId?: number) {
+  return countOpenInvites(db, roles, { excludeInviteId })
 }
 
 /**
@@ -200,18 +191,9 @@ export async function assertCanAddAutomation(event: H3Event) {
 // AI credits
 // ---------------------------------------------------------------------------------------------------------------------
 
-function startOfMonth() {
-  const d = new Date()
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1))
-}
-
 /** Tokens used this calendar month (UTC). */
-export async function aiTokensThisMonth() {
-  const [row] = await db
-    .select({ input: sum(schema.aiUsage.inputTokens), output: sum(schema.aiUsage.outputTokens) })
-    .from(schema.aiUsage)
-    .where(gte(schema.aiUsage.createdAt, startOfMonth()))
-  return Number(row?.input ?? 0) + Number(row?.output ?? 0)
+export function aiTokensThisMonth() {
+  return countAiTokensThisMonth(db)
 }
 
 /**
@@ -311,5 +293,28 @@ export async function planView(event: H3Event): Promise<PlanView> {
       usage('alertChannels', channels?.n ?? 0),
       usage('automations', autos?.n ?? 0),
     ],
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Usage for the control plane (`GET /api/managed/usage`)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** What the workspace uses, as the plan counts it: counts only, no names, emails or content. */
+export async function workspaceUsage(event: H3Event) {
+  const m = managedConfig(event)
+  const [ent, counts, storageBytes] = await Promise.all([entitlements(event), countUsage(db), storageUsed()])
+  return {
+    workspaceId: m.workspaceId,
+    measuredAt: new Date().toISOString(),
+    plan: { id: ent.plan.id, status: ent.status },
+    seats: counts.seats,
+    viewers: counts.viewers,
+    monitors: counts.monitors,
+    alertChannels: counts.alertChannels,
+    automations: counts.automations,
+    storageBytes,
+    aiCreditsThisMonth: Math.floor(counts.aiTokensThisMonth / AI_TOKENS_PER_CREDIT),
+    pendingInvitations: counts.pendingInvitations,
   }
 }
