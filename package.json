@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "turbo": "^2.11.14",
-    "wrangler": "^4.166.0"
+    "wrangler": "^4.171.1"
   },
   "cloudflare": {
     "bindings": {
