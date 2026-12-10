@@ -10,6 +10,16 @@ export default defineEventHandler((event) =>
   oauthEndpoint(event, async () => {
     const parsed = body.safeParse(await readBody(event).catch(() => null))
     if (!parsed.success) throw oauthError(400, parsed.error.issues.some((i) => i.path[0] === 'grant_type') ? 'unsupported_grant_type' : 'invalid_request', parsed.error.issues[0]?.message ?? 'Bad request')
-    return parsed.data.grant_type === 'authorization_code' ? exchangeCode(parsed.data) : refreshTokens(parsed.data)
+    // Every request per client and address; refused codes and refresh tokens per address, whatever the client says it is.
+    const address = clientAddressKey(event)
+    const failures = [authLimit('badCredential', address)]
+    await refuseWhileLimited(event, failures)
+    await limitAttempts(event, [authLimit('oauthToken', `${(await sha256(parsed.data.client_id ?? '')).slice(0, 16)}:${address}`)])
+    try {
+      return parsed.data.grant_type === 'authorization_code' ? await exchangeCode(parsed.data) : await refreshTokens(parsed.data)
+    } catch (error) {
+      if ((error as { data?: { error?: string } }).data?.error === 'invalid_grant') await countFailure(event, failures)
+      throw error
+    }
   }),
 )

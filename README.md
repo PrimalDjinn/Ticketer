@@ -70,6 +70,9 @@ docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml --profile tunnel up -d   # + Cloudflare Tunnel (CLOUDFLARE_TUNNEL_TOKEN)
 ```
 
+Behind a reverse proxy or the tunnel, set `NUXT_TRUST_PROXY` (`1` for one proxy, `cloudflare` for the tunnel) so
+sign-in limits count each visitor's address instead of the proxy's.
+
 Without Docker: `pnpm build:node`, then
 `LIBSQL_URL=file:.data/db/sqlite.db NUXT_APP_SECRET=… node .output/server/index.mjs` (or `bun`).
 

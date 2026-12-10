@@ -70,7 +70,8 @@ Ticket and task IDs are numbers; user IDs are strings. Status IDs come from `GET
 - `Idempotency-Key: <unique text>` on a JSON POST: the same key and body within 24 hours replays the first answer
   (`Idempotent-Replayed: true`) instead of acting twice. Generate one key per logical action and reuse it on retries.
 - About 600 requests per minute per token; `RateLimit-Remaining` and `RateLimit-Reset` headers; `429` with
-  `Retry-After` when over.
+  `Retry-After` when over. 30 calls with unknown tokens in 15 minutes also get `429` from that address; valid tokens
+  keep working.
 - `/api/v1` only grows; fields are never removed.
 
 ## Errors

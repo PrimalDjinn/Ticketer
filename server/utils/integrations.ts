@@ -144,7 +144,7 @@ export async function requireIntegrationApp(event: H3Event) {
   const authorization = getRequestHeader(event, 'authorization')
   const raw = authorization?.match(/^Bearer\s+(.+)$/i)?.[1] ?? getRequestHeader(event, 'x-api-key')
   const key = keyHeader.safeParse(raw)
-  const ip = getRequestIP(event, { xForwardedFor: true }) ?? null
+  const ip = clientIp(event)
   if (!key.success) {
     log.warn('API call without a valid key', { path: event.path, ip })
     throw createError({ status: 401, message: 'Send the API key as "Authorization: Bearer <key>" or "X-Api-Key: <key>"' })
@@ -153,6 +153,7 @@ export async function requireIntegrationApp(event: H3Event) {
   const app = await db.query.integrationApps.findFirst({ where: eq(schema.integrationApps.keyHash, hash) })
   if (!app || !safeEqual(app.keyHash, hash)) {
     log.warn('API call with an unknown key', { path: event.path, prefix: key.data.slice(0, 12), ip })
+    await countFailureUnlessLimited(event, [authLimit('badCredential', addressKey(ip))])
     throw createError({ status: 401, message: 'Unknown API key' })
   }
   if (!app.enabled) {

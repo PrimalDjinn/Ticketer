@@ -130,6 +130,23 @@ Common log messages behind `oidc_failed`:
 If the provider shows its own error page about the redirect URI, register the **Callback URL** from **Settings** >
 **Sign-in** exactly, including the scheme and any trailing path.
 
+## "Too many attempts"
+
+A form shows **Too many attempts. Try again in N minutes.**, or a request gets `429` with a `Retry-After` header.
+Ticketer pauses sign-in, password reset, sign-up and similar forms after too many attempts; see
+[the limits](/admin/bot-protection#limits-on-sign-in-and-account-forms). Each pause ends by itself.
+
+- **One person is locked out of sign-in.** Their account had 10 wrong passwords in 15 minutes. They can wait, or
+  select **Forgot password?**: resetting the password lifts the pause. The log has a `[auth] sign-in failed` line,
+  with the address, for each wrong password.
+- **Everyone is locked out at once, on Node or Docker.** Ticketer is behind a proxy and counts everyone as the proxy's
+  address, so a few people's mistakes add up. The log shows
+  `requests come through a proxy but NUXT_TRUST_PROXY is not set`. Set `NUXT_TRUST_PROXY`; see
+  [Run behind a reverse proxy](/guide/docker#run-behind-a-reverse-proxy).
+- **Sign-in links from an app fail with `launch_limited`.** Too many unknown login links or wrong signatures came from
+  that network address. Fix the app's signing (see [Integration links fail](#integration-links-fail)) and wait 15
+  minutes.
+
 ## Integration links fail
 
 The person lands on `/auth/login?error=launch_<reason>`, and the log has a line tagged `[integrations]` with the

@@ -11,6 +11,7 @@ services:
       NUXT_ADMIN_EMAIL: ${NUXT_ADMIN_EMAIL:-}
       NUXT_MAIL_FROM: ${NUXT_MAIL_FROM:-}
       NUXT_MAIL_SMTP_URL: ${NUXT_MAIL_SMTP_URL:-}
+      NUXT_TRUST_PROXY: ${NUXT_TRUST_PROXY:-}
     ports:
       - "${TICKETER_PORT:-3000}:3000"
     volumes:

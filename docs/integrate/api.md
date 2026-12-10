@@ -140,7 +140,9 @@ Answers have the same shape as what Ticketer's own pages show, so a ticket from 
   `message` says how to fix it; `data.code` is stable. Validation errors answer `400` with a list of problems in
   `message`.
 - **Rate limits.** About 600 requests a minute per token by default. Every answer has `RateLimit-Limit`,
-  `RateLimit-Remaining` and `RateLimit-Reset` headers; over the limit, you get `429` with `Retry-After`.
+  `RateLimit-Remaining` and `RateLimit-Reset` headers; over the limit, you get `429` with `Retry-After`. After 30 calls
+  with an unknown token in 15 minutes, calls with unknown tokens from that network address get `429` too; valid tokens
+  keep working.
 - **Versions.** `/api/v1` only grows: fields and endpoints are added, never removed or changed. A breaking change would
   come as `/api/v2`.
 
@@ -156,7 +158,7 @@ Answers have the same shape as what Ticketer's own pages show, so a ticket from 
 | `403` | None | Your role doesn't allow it, for example a viewer changing a ticket. |
 | `404` | `not_found` | No such endpoint. Missing tickets and tasks answer `404` too, with a message. |
 | `422` | `idempotency_key_reused` | The `Idempotency-Key` was used for a different request. |
-| `429` | `rate_limited` | Wait for `Retry-After` seconds. |
+| `429` | `rate_limited` | Over the per-token limit, or 30 calls with unknown tokens from your address in 15 minutes. Wait for `Retry-After` seconds. |
 
 ## Follow what happens
 

@@ -93,6 +93,10 @@ Store all three per Ticketer installation. `webhook_secret` comes only with this
 an hour; get a new pair with `grant_type=refresh_token&refresh_token=<refresh_token>`. Each refresh token works once.
 Ticketer's endpoints are listed at `/.well-known/oauth-authorization-server`.
 
+`/oauth/token` answers `429` with `"error": "temporarily_unavailable"` and a `Retry-After` header after 30 requests in
+10 minutes from one `client_id` and address, or 30 refused codes and refresh tokens from one address in 15 minutes.
+Refresh when the access token is about to expire, not on every call.
+
 When you publish a manifest that asks for more scopes, the app keeps its current access until an admin approves; your
 token's `scope` tells you what it has.
 

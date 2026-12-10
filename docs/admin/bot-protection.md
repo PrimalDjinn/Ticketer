@@ -1,7 +1,8 @@
 # Protect forms from bots
 
 This page explains how to add a "not a robot" check to the forms anyone can use without an account, using Cloudflare
-Turnstile or Google reCAPTCHA.
+Turnstile or Google reCAPTCHA. It also lists the [limits](#limits-on-sign-in-and-account-forms) Ticketer always
+applies to sign-in and the account forms.
 
 With bot protection on, the check appears on these forms:
 
@@ -75,8 +76,46 @@ address don't get around it:
 | Chat messages | 40 in 10 minutes |
 
 Over a limit, the person sees **You've sent a lot of … in a short time** with how long to wait. The team is never
-limited. On Cloudflare the address is the one Cloudflare saw; on Node, Ticketer uses the `X-Forwarded-For` header
-from your proxy, so put Ticketer behind one.
+limited.
+
+## Limits on sign-in and account forms
+
+Ticketer also limits how often anyone, team included, can guess at a password or a link, and how often the account
+forms can be used. These limits are always on, with or without bot protection:
+
+| What | Limit | Counted per |
+| --- | --- | --- |
+| Wrong passwords on **Sign in** | 10 in 15 minutes | Account (email address) |
+| Wrong passwords on **Sign in**, across accounts | 30 in 15 minutes | Network address |
+| Wrong **Current password** when changing it | 5 in 15 minutes | Account |
+| **Forgot your password?** requests | 5 an hour per email address, 20 an hour per network address | Email address and network address |
+| Invalid password reset links | 10 in 15 minutes | Network address |
+| **Create account** attempts | 20 an hour | Network address |
+| New guest accounts (a visitor's first ticket or chat) | 20 an hour | Network address |
+| Username checks while signing up | 120 in 10 minutes | Network address |
+| Unknown access tokens, API keys, login links and launch link signatures | 30 in 15 minutes | Network address |
+| OAuth token requests from AI assistants and apps | 30 in 10 minutes | App and network address |
+
+Over a limit, the form shows **Too many attempts. Try again in N minutes.** and the API answers `429` with a
+`Retry-After` header in seconds. Each limit ends by itself when its time is up.
+
+For sign-in, only wrong passwords count. A successful sign-in clears that account's count, and so does resetting the
+password. An email address nobody uses is counted and answered exactly like a real one, so the limit doesn't tell
+anyone which accounts exist.
+
+## Which network address is counted
+
+On Cloudflare, the address is the one Cloudflare saw. On Node and Docker, Ticketer uses the address that connects to
+it, and ignores `X-Forwarded-For` unless you set `NUXT_TRUST_PROXY`: anyone can send that header, so believing it by
+default would let one person look like many.
+
+Behind a reverse proxy or Cloudflare Tunnel, every request connects from the proxy, so everyone shares one address and
+one person's wrong passwords could pause sign-in for everyone. Set `NUXT_TRUST_PROXY` to fix it; see
+[Run with Docker](/guide/docker#run-behind-a-reverse-proxy). Until you do, the server log warns:
+
+```text
+[rate-limit] requests come through a proxy but NUXT_TRUST_PROXY is not set, so everyone shares the proxy address in rate limits.
+```
 
 ## Troubleshooting
 
@@ -99,4 +138,5 @@ the check again fixes it.
 ## What's next
 
 - [Control who can sign up](/admin/sign-up)
+- [Run with Docker behind a reverse proxy](/guide/docker#run-behind-a-reverse-proxy)
 - [Environment variables](/reference/environment-variables#bot-protection)

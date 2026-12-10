@@ -9,6 +9,7 @@ export async function oauthEndpoint<T>(event: H3Event, run: () => Promise<T>) {
   } catch (error) {
     const err = error as { statusCode?: number; data?: { error?: string; error_description?: string }; message?: string }
     setResponseStatus(event, err.statusCode ?? 400)
-    return { error: err.data?.error ?? 'invalid_request', error_description: err.data?.error_description ?? err.message ?? 'Bad request' }
+    // 429 (rate limits) has no RFC 6749 code; `temporarily_unavailable` is the closest, with Retry-After set.
+    return { error: err.data?.error ?? (err.statusCode === 429 ? 'temporarily_unavailable' : 'invalid_request'), error_description: err.data?.error_description ?? err.message ?? 'Bad request' }
   }
 }

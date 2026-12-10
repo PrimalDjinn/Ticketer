@@ -14,6 +14,8 @@ type Schema = z.output<typeof schema>
 const state = reactive<Partial<Schema>>({ email: '', password: '' })
 const loading = ref(false)
 const error = ref('')
+/** Set when sign-in is paused after too many wrong passwords (429). */
+const locked = ref(false)
 const route = useRoute()
 const { fetch: refreshSession } = useUserSession()
 const [{ data: signup }, { data: providers }] = await Promise.all([
@@ -52,6 +54,7 @@ const problems: Record<string, { title: string; description?: string }> = {
   launch_disabled: { title: 'This integration is turned off', description: 'Sign in here directly, or contact support.' },
   launch_team: { title: 'You are on the team', description: 'Team accounts cannot be signed in by other apps. Sign in here directly.' },
   launch_no_account: { title: 'You need an account first', description: 'The app you came from cannot create accounts. Sign in, or ask for an invitation.' },
+  launch_limited: { title: 'Too many attempts', description: 'Sign-in links from this network are paused for a few minutes. Wait, then go back to the app you came from and try again.' },
 }
 const problem = computed(() => {
   const code = route.query.error
@@ -62,12 +65,14 @@ const problem = computed(() => {
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   loading.value = true
   error.value = ''
+  locked.value = false
   try {
     await $fetch('/api/auth/login', { method: 'POST', body: event.data })
     await refreshSession()
     await navigateTo(redirect.value)
   } catch (e) {
     error.value = errorMessage(e, 'Could not sign in')
+    locked.value = (e as { statusCode?: number }).statusCode === 429
   } finally {
     loading.value = false
   }
@@ -110,7 +115,15 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         </template>
         <UInput v-model="state.password" type="password" autocomplete="current-password" class="w-full" />
       </UFormField>
-      <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
+      <UAlert
+        v-if="error && locked"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-lock"
+        title="Too many attempts"
+        :description="`${error.replace(/^Too many attempts\.\s*/, '')} Sign-in is paused to protect the account.${providers.password ? ' If you forgot your password, reset it instead.' : ''}`"
+      />
+      <UAlert v-else-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
       <UButton type="submit" block :loading="loading" label="Sign in" :color="sso ? 'neutral' : 'primary'" :variant="sso ? 'subtle' : 'solid'" />
     </UForm>
 
