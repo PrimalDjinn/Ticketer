@@ -99,8 +99,9 @@ export default defineEventHandler(async (event) => {
   const yours = audience.filter((uid) => uid === ticket.creatorId)
   await notify(event, yours, { type: 'comment', message: `${user.name} ${verb} your ticket ${title}`, link })
   await notify(event, audience.filter((uid) => uid !== ticket.creatorId), { type: 'comment', message: `${user.name} ${verb} ${title}`, link })
-  // Nobody on the team may follow an unassigned ticket, so a reply from outside goes to the whole team.
-  if (outside && !ticket.assigneeId) {
+  // Nobody on the team may follow an unassigned ticket, so the reporter's reply goes to the whole team. Other people's
+  // replies on a public issue ("me too") reach its followers only.
+  if (outside && !ticket.assigneeId && ticket.creatorId === user.id) {
     const told = new Set([user.id, ...mentioned, ...audience])
     await notify(event, (await staffIds()).filter((uid) => !told.has(uid)), { type: 'comment', message: `${user.name} replied on unassigned ticket ${title}`, link })
   }

@@ -114,7 +114,8 @@ Ticketer also changes the status for you when someone replies (internal notes do
 | The person who opened the ticket replies to a **Resolved** or **Closed** ticket | **Open** |
 
 **Open** means the ticket needs the team; **Pending** means the team is waiting for an answer. If nobody is assigned to
-the ticket, a reply from outside the team also notifies every admin and member, so it isn't missed.
+the ticket, a reply from the person who opened it also notifies every admin and member, so it isn't missed. On a public
+issue, replies from other people outside the team notify only its followers.
 
 ## Hand a ticket to a project
 

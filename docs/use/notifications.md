@@ -11,7 +11,7 @@ as push notifications on your devices, and by email. It also shows how to turn e
 | New **Urgent** or **Emergency** ticket, or a ticket raised to either | Admins and members |
 | New support conversation | Admins |
 | Reply or status change on a ticket | Its followers who can see it |
-| Reply from outside the team on a ticket nobody is assigned to | Its followers, and every admin and member |
+| Reply from the reporter, outside the team, on a ticket nobody is assigned to | Its followers, and every admin and member |
 | Ticket assigned | The assignee |
 | Mention | The person mentioned, if they can read the comment |
 | Reply in a conversation | The customer (team replies); the assignee, or every admin and member when nobody is assigned (customer messages) |
