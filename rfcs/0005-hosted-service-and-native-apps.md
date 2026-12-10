@@ -39,7 +39,7 @@ is described in its own repository. This RFC covers only what the public app nee
 ## Non-goals
 
 - Billing, pricing, plans, the marketing site and the operator console: private repository.
-- Postgres. It's planned (see [Database](#database)) but needs its own RFC.
+- A different database. Ticketer stays on SQLite (see [Database](#database)).
 - Calls. Cloudflare Realtime fits well, but it gets its own RFC once the apps exist.
 - Paging and two-way chat channels: RFC 0004 (urgent paging, in review).
 
@@ -278,16 +278,9 @@ following a single store-policy module like hello-finueva's.
 
 ## Database
 
-D1 limits each database to 10 GB, which is per workspace in the hosted design, so it isn't a near-term limit. The
-cost of a later move to Postgres is kept low by:
-
-- keeping SQL portable: Drizzle query builders, no SQLite-only functions in new code, and `sql` fragments isolated in
-  a few helpers;
-- keeping IDs, timestamps and JSON columns in forms both databases support;
-- batching `IN (…)` lists (needed for D1's 100-parameter limit anyway).
-
-A Postgres RFC will decide between dual schemas, a schema generator or a clean switch, once a workspace actually
-needs more than D1 gives.
+Ticketer stays on SQLite: D1 on Cloudflare, libsql on Node. Each hosted workspace has its own D1 database, and D1's
+10 GB limit applies per workspace, which is far more than a support desk of any normal size uses. Large attachments
+live in R2, not the database. Queries keep within D1's 100-bound-parameter limit (`inList`, chunked inserts).
 
 ## User management
 
@@ -312,7 +305,7 @@ The hosted service needs more than today's roles and invitations. In this reposi
 | 3 | User management: profiles, avatars, devices, two-factor, suspend, audit log | L |
 | 4 | Managed mode and entitlements; storage prefix; base path support (routing, cookies, links); migration rules in CI | M |
 | 5 | Mobile apps; push relay; store submissions | L |
-| 6 | Groups, SCIM, Postgres RFC, calls RFC | — |
+| 6 | Groups, SCIM, calls RFC | — |
 
 Phases 2 and 3 can run in parallel once the monorepo exists. The private control plane is built alongside phase 4.
 
