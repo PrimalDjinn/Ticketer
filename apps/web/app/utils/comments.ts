@@ -18,7 +18,12 @@ export function commentThreadIds(list: { id: number; parentId: number | null }[]
   const ids = new Set([rootId])
   for (let grew = true; grew; ) {
     grew = false
-    for (const c of list) if (c.parentId && ids.has(c.parentId) && !ids.has(c.id)) (ids.add(c.id), (grew = true))
+    for (const c of list) {
+      if (c.parentId && ids.has(c.parentId) && !ids.has(c.id)) {
+        ids.add(c.id)
+        grew = true
+      }
+    }
   }
   return ids
 }

@@ -48,7 +48,7 @@ export function translateSyncedLinks(text: string, origin: string, mappings: Syn
     if (fence || /^(?: {4}|\t)/.test(line)) return line
     return line.split(/(`+[^`]*(?:`(?!`)[^`]*)*?`+)/g).map((part, index) => {
       if (index % 2) return part
-      return part.replace(/https?:\/\/[^\s<>"'`\[\]()]+/g, raw => {
+      return part.replace(/https?:\/\/[^\s<>"'`[\]()]+/g, raw => {
         const suffix = /[.,;!?]+$/.exec(raw)?.[0] ?? ''
         return destination(suffix ? raw.slice(0, -suffix.length) : raw) + suffix
       })
