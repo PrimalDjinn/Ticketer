@@ -16,6 +16,8 @@ export async function readMultipart(event: H3Event, field = 'files') {
   for (const file of files) {
     ensureBlob(file, { maxSize: UPLOAD_LIMITS.maxSize })
   }
+  // Refused before anything is saved when the plan's storage is used up (managed mode; checked again when stored).
+  if (files.length) await assertStorageFor(event, files.reduce((n, file) => n + file.size, 0))
   const text = (name: string) => {
     const value = form.get(name)
     return typeof value === 'string' ? value : undefined
@@ -51,15 +53,19 @@ function safeName(name: string) {
  */
 export async function storeAttachments(folder: string, files: File[], owner: Owner, uploaderId: string) {
   if (!files.length) return []
+  const total = files.reduce((n, file) => n + file.size, 0)
+  // Managed mode: the plan's storage (no limit when self-hosted).
+  await assertStorageFor(undefined, total)
   const stored: (typeof schema.attachments.$inferInsert)[] = []
   try {
     for (const file of files) {
       const contentType = file.type || 'application/octet-stream'
-      const pathname = `${folder}/${ulid()}-${safeName(file.name)}`
-      await blob.put(pathname, file, { contentType })
+      const pathname = await putBlob(`${folder}/${ulid()}-${safeName(file.name)}`, file, { contentType })
       stored.push({ pathname, name: file.name || 'file', contentType, size: file.size, uploaderId, ...owner })
     }
-    return await inChunks(stored, rowsPerInsert(schema.attachments), (part) => db.insert(schema.attachments).values(part).returning())
+    const rows = await inChunks(stored, rowsPerInsert(schema.attachments), (part) => db.insert(schema.attachments).values(part).returning())
+    await addStorageUsage(total)
+    return rows
   } catch (error) {
     await blob.del(stored.map((s) => s.pathname)).catch(() => {})
     throw error
@@ -73,7 +79,8 @@ export async function storeAttachments(folder: string, files: File[], owner: Own
  */
 export async function takeAttachments(where: SQL | undefined) {
   if (!where) return []
-  const rows = await db.delete(schema.attachments).where(where).returning({ pathname: schema.attachments.pathname })
+  const rows = await db.delete(schema.attachments).where(where).returning({ pathname: schema.attachments.pathname, size: schema.attachments.size })
+  await addStorageUsage(-rows.reduce((n, r) => n + (r.size ?? 0), 0))
   return rows.map((r) => r.pathname)
 }
 

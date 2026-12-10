@@ -249,7 +249,8 @@ async function applyCheck(event: H3Event, m: MonitorRow, r: CheckResult) {
       stateSince,
       failStreak,
       lastCheckAt: now,
-      nextCheckAt: new Date(now.getTime() + m.intervalSec * 1000 - 5000),
+      // A managed plan's shortest interval applies to monitors set up before the plan changed, too.
+      nextCheckAt: new Date(now.getTime() + (await effectiveMonitorInterval(event, m.intervalSec)) * 1000 - 5000),
       lastMs: r.ms,
       lastError: r.error,
       ...(change || remind ? { lastAlertAt: now } : {}),

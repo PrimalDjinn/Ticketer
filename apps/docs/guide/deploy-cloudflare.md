@@ -201,3 +201,4 @@ needs `DEPLOY_ENVIRONMENT`.
 - [Create the first admin](/admin/first-admin)
 - [Set up email](/admin/email)
 - [Set up single sign-on](/admin/single-sign-on)
+- [Run Ticketer as a hosted service](/guide/managed-mode), if you host workspaces for other teams

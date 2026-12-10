@@ -31,6 +31,11 @@ export default defineEventHandler(async (event) => {
   if (input.role !== undefined && input.role !== 'admin' && current.role === 'admin' && !(await keepsAnActiveAdmin(id))) {
     throw createError({ status: 400, message: 'Keep at least one admin who can sign in' })
   }
+  // Moving someone into a seat (admin or member) or a viewer place is limited on managed plans. Suspended people use
+  // neither until reactivated.
+  if (input.role !== undefined && !current.suspendedAt && limitForRole(input.role) && limitForRole(input.role) !== limitForRole(current.role)) {
+    await assertRoleWithinPlan(event, input.role, { userId: id })
+  }
   const [user] = await db
     .update(schema.users)
     .set({ ...(input.role !== undefined && { role: input.role }), ...(input.displayName !== undefined && { displayName: input.displayName }) })

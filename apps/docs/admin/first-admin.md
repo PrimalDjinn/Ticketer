@@ -66,6 +66,11 @@ pnpm admin --email you@example.com
 When the account is new, the tool asks for a password. For an existing account, it only changes the password when you
 pass `--password` or `--reset-password`. For all options, see [Command-line tool](/reference/cli).
 
+## On a hosted service
+
+If a hosting service runs your workspace, it creates the owner account for you, and the first person to register
+isn't made an admin. See [Run Ticketer as a hosted service](/guide/managed-mode).
+
 ## What's next
 
 - [Invite people and manage roles](/admin/invite-people)

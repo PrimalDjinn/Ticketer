@@ -60,6 +60,13 @@ For what each role can do, see [Roles and permissions](/reference/roles). To sto
 account, [suspend it](/admin/members#suspend-an-account). To remove someone, see
 [Delete accounts and personal data](/admin/delete-accounts).
 
+## Plan limits on a hosted service
+
+If a hosting service runs your workspace, your plan may limit seats (admins and members together) and viewers.
+Unanswered invitations count. When the plan is full, inviting someone, changing a role or reactivating an account
+says so; free a place or change the plan in **Settings** > **Plan**. People outside the team are never limited. See
+[Run Ticketer as a hosted service](/guide/managed-mode).
+
 ## What's next
 
 - [Manage members' accounts](/admin/members): last active, display names, reset links, suspension

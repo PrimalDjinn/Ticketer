@@ -13,8 +13,7 @@ export default defineEventHandler(async (event) => {
   if (!ext) throw createError({ status: 400, message: 'Use a PNG, JPEG, WebP or SVG image' })
   if (file.size > MAX_BYTES) throw createError({ status: 400, message: 'Use an image under 512 KB' })
 
-  const pathname = `branding/logo-${randomToken(8)}.${ext}`
-  await blob.put(pathname, file, { contentType: file.type })
+  const pathname = await putBlob(`branding/logo-${randomToken(8)}.${ext}`, file, { contentType: file.type })
   const current = await readBranding()
   await setSetting('branding', { ...current, logo: pathname })
   if (current.logo) await blob.del(current.logo).catch(() => {})

@@ -23,11 +23,14 @@ async function copyAttachments(files: AttachmentRow[], folder: string, owner: Ow
   for (const file of files) {
     const data = await blob.get(file.pathname).catch(() => null)
     if (!data) continue
-    const pathname = `${folder}/${ulid()}-${file.pathname.slice(file.pathname.lastIndexOf('/') + 1).replace(/^[0-9A-Z]{26}-/, '')}`
-    await blob.put(pathname, data, { contentType: file.contentType })
+    const pathname = await putBlob(`${folder}/${ulid()}-${file.pathname.slice(file.pathname.lastIndexOf('/') + 1).replace(/^[0-9A-Z]{26}-/, '')}`, data, { contentType: file.contentType })
     stored.push({ pathname, name: file.name, contentType: file.contentType, size: file.size, uploaderId: file.uploaderId, ...owner })
   }
-  if (stored.length) await db.insert(schema.attachments).values(stored)
+  if (stored.length) {
+    await db.insert(schema.attachments).values(stored)
+    // Copies count towards a managed plan's storage, but are never refused: they carry history people already have.
+    await addStorageUsage(stored.reduce((n, s) => n + (s.size ?? 0), 0))
+  }
 }
 
 async function filesBy(column: 'commentId' | 'conversationMessageId', ids: number[]) {

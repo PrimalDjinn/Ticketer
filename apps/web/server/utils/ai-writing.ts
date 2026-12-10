@@ -27,7 +27,7 @@ export async function summarise(event: H3Event, user: { id: string }, ticket: ty
   const sourceKey = `${count}:${last}:${new Date(ticket.updatedAt ?? ticket.createdAt).getTime()}`
   const cached = await db.query.aiSummaries.findFirst({ where: eq(schema.aiSummaries.ticketId, ticket.id) })
   if (cached && cached.sourceKey === sourceKey && !refresh) return { body: cached.body, createdAt: cached.createdAt, cached: true }
-  await checkAiBudget(config, user.id)
+  await checkAiBudget(config, user.id, event)
   const answer = await askModel(event, config, {
     system: [
       'You summarise support tickets for the support team.',
@@ -74,7 +74,7 @@ export async function write(event: H3Event, user: PublicUser, input: z.output<ty
     const { thread } = await threadText(ticket, input.internal)
     context = untrusted('ticket', `Title: ${ticketTitle(ticket)}\n\n${ticket.info}\n\n--- Replies${input.internal ? ' and notes' : ''} ---\n${thread || '(none yet)'}`)
   }
-  await checkAiBudget(config, user.id)
+  await checkAiBudget(config, user.id, event)
   const answer = await askModel(event, config, {
     system: [
       `You help ${user.name}, on a support team, write ${input.internal ? 'an internal note for colleagues' : 'a reply to the person who asked for help'}.`,

@@ -7,6 +7,8 @@ definePageMeta({ middleware: ['auth', 'admin'] })
 
 type Source = 'env' | 'settings' | 'unset'
 interface MailSettingsView {
+  /** Managed mode: email is the hosting service's, read-only here. */
+  managedBy: string | null
   platform: 'cloudflare' | 'node'
   transport: 'cloudflare' | 'smtp' | 'none'
   from: { value: string; source: Source }
@@ -67,6 +69,11 @@ watch(
 const status = computed(() => {
   const d = data.value
   if (!d) return null
+  if (d.managedBy) {
+    return d.transport === 'none' || !d.from.value
+      ? { color: 'warning' as const, icon: 'i-lucide-mail-x', title: 'Email is not sending', description: `Contact ${d.managedBy}. Until it's fixed, invitation and reset links are written to the logs.` }
+      : null
+  }
   if (d.transport === 'none' || !d.from.value) {
     return {
       color: 'warning' as const,
@@ -129,7 +136,16 @@ async function sendTest() {
 
     <UAlert v-if="status" :color="status.color" variant="subtle" :icon="status.icon" :title="status.title" :description="status.description" />
 
-    <UForm :schema="schema" :state="state" class="space-y-8" @submit="onSubmit">
+    <UAlert
+      v-if="data.managedBy"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-building-2"
+      :title="`Managed by ${data.managedBy}`"
+      :description="`Invitations, password resets and notifications are sent by ${data.managedBy}${data.from.value ? ` from ${data.from.value}` : ''}. There is nothing to set up here.`"
+    />
+
+    <UForm v-if="!data.managedBy" :schema="schema" :state="state" class="space-y-8" @submit="onSubmit">
       <section class="space-y-4">
         <h2 class="text-sm font-semibold text-highlighted">Sender</h2>
         <UFormField

@@ -38,6 +38,8 @@ export interface OidcSettingsDTO {
   problem: string | null
   /** NUXT_OIDC_ALLOW_PASSWORD is set: passwords keep working even with "Single sign-on only". */
   passwordOverride: boolean
+  /** Managed mode: the hosting service's sign-in fills enabled, issuer, client ID and secret, and name. */
+  managedBy: string | null
 }
 
 export interface OidcTestResult {

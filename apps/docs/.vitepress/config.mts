@@ -26,6 +26,7 @@ export default defineConfig({
           { text: 'Deploy to Cloudflare', link: '/guide/deploy-cloudflare' },
           { text: 'Run with Docker', link: '/guide/docker' },
           { text: 'Local development', link: '/guide/local-development' },
+          { text: 'Run as a hosted service', link: '/guide/managed-mode' },
         ],
       },
       {

@@ -17,6 +17,7 @@ const body = z.object({
 /** Saves Settings → Email. Values pinned by environment variables cannot be changed here. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
+  if (isManaged(event)) throw managedSettingError(event, 'Email')
   const input = await readValidatedBody(event, body.parse)
   const env = useRuntimeConfig(event).mail
   const current = (await getSetting('mail', mailSettingsShape)) ?? mailSettingsShape.parse({})

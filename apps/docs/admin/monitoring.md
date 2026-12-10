@@ -108,6 +108,12 @@ every-minute monitors modest, since each check is a database write.
 When a monitor goes down or comes back, Ticketer records `monitor.down` or `monitor.up`. [Webhooks](/admin/webhooks)
 can subscribe to them, so other tools can react too.
 
+## Plan limits on a hosted service
+
+If a hosting service runs your workspace, your plan may limit how many monitors and alert channels you add, and how
+often monitors check. Existing monitors keep running; ones set to check more often than the plan allows run at the
+plan's interval. See [Run Ticketer as a hosted service](/guide/managed-mode).
+
 ## What's next
 
 - [Send events to other tools](/admin/webhooks)

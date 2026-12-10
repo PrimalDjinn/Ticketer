@@ -478,6 +478,37 @@ export interface SiteInfo {
   captcha: { provider: CaptchaProvider; siteKey: string } | null
 }
 
+/** One limit of the plan and how much of it is used (Settings → Plan, managed mode). */
+export interface PlanUsage {
+  name: import('../utils/entitlements').PlanLimitName
+  used: number
+  /** Unanswered invitations that will use it when accepted (seats and viewers). */
+  pending: number
+  /** null = unlimited. */
+  max: number | null
+  /** used / max; null when unlimited. */
+  ratio: number | null
+}
+
+/** GET /api/settings/plan. Self-hosted instances only get `{ managed: false }`. */
+export type PlanView =
+  | { managed: false }
+  | {
+      managed: true
+      /** The hosting service's name. */
+      managedBy: string
+      /** Where the plan, export and deletion are handled; null when not configured. */
+      consoleUrl: string | null
+      workspaceId: string | null
+      status: import('../utils/entitlements').EntitlementsStatus
+      problem: string | null
+      plan: { id: string; name: string }
+      monitorMinIntervalSec: number | null
+      features: Record<string, boolean>
+      expiresAt: string | null
+      usage: PlanUsage[]
+    }
+
 export type AutomationTrigger = (typeof AUTOMATION_TRIGGERS)[number]
 export type AutomationOperator = (typeof AUTOMATION_OPERATORS)[number]
 export interface AutomationCondition {

@@ -7,7 +7,7 @@ const params = z.object({ file: z.string().regex(/^logo-[a-z0-9]+\.(png|jpe?g|we
 export default defineEventHandler(async (event) => {
   const { file } = await getValidatedRouterParams(event, params.parse)
   const branding = await readBranding()
-  if (branding.logo !== `branding/${file}`) throw createError({ status: 404, message: 'Not found' })
+  if (!branding.logo || unprefixedBlobPath(branding.logo) !== `branding/${file}`) throw createError({ status: 404, message: 'Not found' })
   setHeader(event, 'cache-control', 'public, max-age=31536000, immutable')
   setHeader(event, 'x-content-type-options', 'nosniff')
   // SVGs can carry scripts: never let one run when opened directly.

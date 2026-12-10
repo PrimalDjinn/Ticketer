@@ -17,6 +17,8 @@ export default defineEventHandler(async (event) => {
     columns: { id: true },
   })
   if (existing) throw createError({ status: 409, message: 'That person already has an account' })
+  // Managed plans: seats (admins and members) and viewers, counting unanswered invitations. No limit when self-hosted.
+  await assertRoleWithinPlan(event, role, { pendingInvites: true })
 
   await db.delete(schema.invites).where(and(eq(schema.invites.email, email), isNull(schema.invites.acceptedAt)))
   const issued = await issueInvite(event, { email, role }, admin)

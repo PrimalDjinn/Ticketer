@@ -170,8 +170,7 @@ export async function setAvatar(user: Pick<UserRow, 'id' | 'avatarKey'>, file: F
   const bytes = new Uint8Array(await file.arrayBuffer())
   const type = sniffImageType(bytes.subarray(0, 16))
   if (!type) throw createError({ status: 415, message: 'Use a PNG, JPEG or WebP picture' })
-  const key = `avatars/${randomToken(16)}.${AVATAR_EXTENSIONS[type]}`
-  await blob.put(key, bytes, { contentType: type })
+  const key = await putBlob(`avatars/${randomToken(16)}.${AVATAR_EXTENSIONS[type]}`, bytes, { contentType: type })
   try {
     await db.update(schema.users).set({ avatarKey: key }).where(eq(schema.users.id, user.id))
   } catch (error) {
