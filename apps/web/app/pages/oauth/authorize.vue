@@ -1,10 +1,13 @@
 <script setup lang="ts">
-/** OAuth consent: an assistant asks to act as you, or an app asks to be installed. See server/utils/oauth.ts. */
+/**
+ * OAuth consent: an assistant asks to act as you, an app asks to be installed, or the desktop and mobile app asks to
+ * sign you in. See server/utils/oauth.ts.
+ */
 definePageMeta({ layout: 'auth', middleware: 'auth' })
 useSeoMeta({ title: 'Allow access' })
 
 interface AuthorizeInfo {
-  client: { type: 'client' | 'app'; name: string; homepage: string | null; icon: string | null; redirectHost: string }
+  client: { type: 'client' | 'app' | 'native'; name: string; homepage: string | null; icon: string | null; redirectHost: string }
   app: {
     description: string
     scopes: string[]
@@ -21,6 +24,7 @@ interface AuthorizeInfo {
 const route = useRoute()
 const { data, error } = await useFetch<AuthorizeInfo>('/api/oauth/authorize', { query: route.query })
 const isApp = computed(() => data.value?.client.type === 'app')
+const isNative = computed(() => data.value?.client.type === 'native')
 
 // Assistants: what was asked for, or reading the basics if nothing was. Internal notes and email addresses are opt-in.
 const DEFAULT_SCOPES = ['tickets:read', 'conversations:read', 'projects:read', 'tasks:read']
@@ -61,9 +65,10 @@ async function answer(approve: boolean) {
         <img v-if="data.client.icon" :src="data.client.icon" alt="" class="size-10 rounded-lg" referrerpolicy="no-referrer" />
         <span v-else class="grid size-10 place-items-center rounded-lg bg-elevated"><UIcon :name="isApp ? 'i-lucide-blocks' : 'i-lucide-bot'" class="size-5 text-muted" /></span>
         <div class="min-w-0">
-          <h1 class="truncate text-lg font-semibold text-highlighted">{{ isApp ? `Install ${data.client.name}?` : `Connect ${data.client.name}?` }}</h1>
+          <h1 class="truncate text-lg font-semibold text-highlighted">{{ isNative ? `Sign in to the ${data.client.name}?` : isApp ? `Install ${data.client.name}?` : `Connect ${data.client.name}?` }}</h1>
           <p class="text-sm text-muted">
-            <template v-if="isApp">It becomes an app on this Ticketer, with its own account.</template>
+            <template v-if="isNative">The app on your computer or phone gets the same access you have here.</template>
+            <template v-else-if="isApp">It becomes an app on this Ticketer, with its own account.</template>
             <template v-else>It will act as you, with only what you allow here.</template>
           </p>
         </div>
@@ -74,8 +79,14 @@ async function answer(approve: boolean) {
         color="warning"
         variant="subtle"
         icon="i-lucide-lock"
-        :title="isApp ? 'Only admins can install apps' : 'Only people on the team can connect apps'"
+        :title="isNative ? 'This account can’t sign in to the app' : isApp ? 'Only admins can install apps' : 'Only people on the team can connect apps'"
       />
+
+      <!-- The desktop and mobile app: everything you can do, like this browser -->
+      <div v-else-if="isNative" class="space-y-2 text-sm text-muted">
+        <p>Only allow this if you just chose <strong class="text-highlighted">Sign in</strong> in the app yourself.</p>
+        <p>You can sign the app out any time under Account → Access tokens.</p>
+      </div>
 
       <!-- An app: what it gets is set by its manifest -->
       <div v-else-if="isApp && data.app" class="space-y-4 text-sm">
@@ -119,13 +130,13 @@ async function answer(approve: boolean) {
       <UAlert v-if="problem" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="problem" />
 
       <div class="flex items-center justify-between gap-3">
-        <p class="min-w-0 truncate text-xs text-dimmed">Returns to {{ data.client.redirectHost }}</p>
+        <p class="min-w-0 truncate text-xs text-dimmed">{{ isNative ? 'Returns to the app' : `Returns to ${data.client.redirectHost}` }}</p>
         <div class="flex gap-2">
           <UButton color="neutral" variant="ghost" label="Cancel" :loading="busy === 'deny'" @click="answer(false)" />
           <UButton
-            :label="isApp ? 'Install' : 'Allow'"
+            :label="isNative ? 'Sign in' : isApp ? 'Install' : 'Allow'"
             :loading="busy === 'approve'"
-            :disabled="!data.allowed || (!isApp && !chosen.length)"
+            :disabled="!data.allowed || (!isApp && !isNative && !chosen.length)"
             @click="answer(true)"
           />
         </div>

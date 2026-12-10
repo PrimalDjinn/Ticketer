@@ -10,6 +10,7 @@ export const SCOPE_GROUPS = [
 
 /** "Read tickets", "Change tasks"… */
 export function scopeLabel(scope: string) {
+  if (scope === NATIVE_APP.scope) return 'Everything you can do (the desktop and mobile app)'
   const group = SCOPE_GROUPS.find((g) => g.read === scope || g.write === scope)
   if (!group) return scope
   const area = group.label.replace(/ \(.*\)$/, '').toLowerCase()
