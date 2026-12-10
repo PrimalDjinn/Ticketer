@@ -81,6 +81,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | **Settings**: email, sign-in, push notifications, integrations, webhooks, API | Yes | No | No | No | No |
 | Revoke anyone's access token | Yes | No | No | No | No |
 | See and export the **Audit log** | Yes | No | No | No | No |
+| Export and download all the workspace's data (**Settings** > **Export data**) | Yes | No | No | No | No |
 | Add, install, turn off and uninstall apps | Yes | No | No | No | No |
 | Add, change and turn off automations | Yes | No | No | No | No |
 | Set up and turn on AI | Yes | No | No | No | No |

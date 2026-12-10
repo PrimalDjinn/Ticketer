@@ -46,7 +46,13 @@ const groups = computed<{ label: string; items: NavigationMenuItem[] }[]>(() => 
       { label: 'API', icon: 'i-lucide-braces', to: '/settings/api' },
     ],
   },
-  { label: 'Activity', items: [{ label: 'Audit log', icon: 'i-lucide-scroll-text', to: '/settings/audit-log' }] },
+  {
+    label: 'Activity',
+    items: [
+      { label: 'Audit log', icon: 'i-lucide-scroll-text', to: '/settings/audit-log' },
+      { label: 'Export data', icon: 'i-lucide-archive', to: '/settings/export' },
+    ],
+  },
 ])
 const flat = computed(() => groups.value.flatMap((g) => g.items))
 

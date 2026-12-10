@@ -174,6 +174,13 @@ const rows = computed(() => [
     ok: true,
     status: 'Who changed settings, people and apps, and every sign-in',
   },
+  {
+    icon: 'i-lucide-archive',
+    title: 'Export data',
+    to: '/settings/export',
+    ok: true,
+    status: 'Download everything in the workspace as a ZIP file',
+  },
 ])
 </script>
 

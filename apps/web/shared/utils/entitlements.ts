@@ -99,10 +99,10 @@ export type OwnerBootstrapPayload = z.output<typeof ownerBootstrapPayloadShape>
 export const OWNER_BOOTSTRAP_MAX_TTL_SECONDS = 15 * 60
 
 /** What a control token may be used for: one endpoint each. */
-export const CONTROL_AUDIENCES = ['usage', 'cron'] as const
+export const CONTROL_AUDIENCES = ['usage', 'cron', 'export'] as const
 export type ControlAudience = (typeof CONTROL_AUDIENCES)[number]
 
-/** Signed by the control plane for one call to `/api/managed/<aud>`. Valid for at most 5 minutes, once. */
+/** Signed by the control plane for one call to `/api/managed/<aud>` (`export`: `/api/managed/export` and `/api/managed/export/<id>`). Valid for at most 5 minutes, once. */
 export const controlTokenPayloadShape = z.object({
   workspaceId: z.string().min(1).max(128),
   aud: z.string().min(1).max(32),

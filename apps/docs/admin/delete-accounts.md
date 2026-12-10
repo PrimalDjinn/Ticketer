@@ -13,6 +13,9 @@ Deletion can't be undone. The last admin who can sign in can't be deleted by any
 admin first. To stop someone's access but keep their account and history, [suspend it](/admin/members#suspend-an-account)
 instead.
 
+To keep a copy of everything in the workspace before you delete anything, [export the workspace's
+data](/admin/export-data) first.
+
 ## Delete your own account
 
 Anyone with a registered account can delete it. Guests have no **Account** page.
@@ -103,6 +106,7 @@ name and email address from the audit log; its earlier entries stay and show **D
 
 ## What's next
 
+- [Export your workspace's data](/admin/export-data)
 - [Invite people and manage roles](/admin/invite-people)
 - [Delete a person from your app](/integrate/delete-people)
 - [Roles and permissions](/reference/roles)

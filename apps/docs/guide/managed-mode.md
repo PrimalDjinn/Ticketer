@@ -2,7 +2,7 @@
 
 This page is for operators of a hosted service that runs one Ticketer workspace per team, created and billed from a
 control plane of their own. It covers the environment variables, the signed plan document, the owner bootstrap call,
-the usage and scheduled-run calls, and how files are stored.
+the usage, scheduled-run and export calls, and how files are stored.
 
 ::: tip Self-hosting? Skip this page
 You never need any of this to run Ticketer yourself. Without `NUXT_MANAGED`, Ticketer has no plans and no limits,
@@ -21,16 +21,17 @@ every feature is on, and every setting is yours to change.
 
 ## What managed mode changes
 
-| Area                           | Self-hosted        | Managed                                                                                          |
-| ------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------ |
-| Limits                         | None               | From the signed plan: seats, viewers, monitors, AI credits, storage, alert channels, automations |
-| **Settings** > **Plan**        | Not shown          | Plan name, usage against each limit, and **Manage plan** (opens your console)                    |
-| First account                  | Becomes the admin  | Gets no special role; the control plane creates the owner                                        |
-| **Settings** > **Email**       | Editable           | Read-only: mail goes through `NUXT_MAIL_*` or the `EMAIL` binding you provide                    |
-| **Settings** > **AI**          | Editable           | The provider and keys are yours (read-only) unless the plan has the `byoAiKey` feature           |
-| **Settings** > **Sign-in**     | Editable           | "Sign in with _your service_" is preset and locked; access rules stay editable                   |
-| Export or delete the workspace | Not applicable     | **Settings** > **Plan** links to your console                                                    |
-| File storage                   | Pathnames as given | New files are stored under `<workspace ID>/`                                                     |
+| Area                       | Self-hosted        | Managed                                                                                          |
+| -------------------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
+| Limits                     | None               | From the signed plan: seats, viewers, monitors, AI credits, storage, alert channels, automations |
+| **Settings** > **Plan**    | Not shown          | Plan name, usage against each limit, and **Manage plan** (opens your console)                    |
+| First account              | Becomes the admin  | Gets no special role; the control plane creates the owner                                        |
+| **Settings** > **Email**   | Editable           | Read-only: mail goes through `NUXT_MAIL_*` or the `EMAIL` binding you provide                    |
+| **Settings** > **AI**      | Editable           | The provider and keys are yours (read-only) unless the plan has the `byoAiKey` feature           |
+| **Settings** > **Sign-in** | Editable           | "Sign in with _your service_" is preset and locked; access rules stay editable                   |
+| Export the workspace       | **Export data**    | **Export data**, and your control plane can start an export (see below)                          |
+| Delete the workspace       | Not applicable     | **Settings** > **Plan** links to your console                                                    |
+| File storage               | Pathnames as given | New files are stored under `<workspace ID>/`                                                     |
 
 Limits only stop adding things. People can always read, change and delete what they have, even over a limit.
 
@@ -200,8 +201,8 @@ The owner can set a password with **Forgot password**, or use "Sign in with _you
 
 ## Calls from the control plane
 
-Two more endpoints let your control plane read a workspace's usage and run its scheduled jobs. Both are only there in
-managed mode (`404` otherwise) and both take a control token in the `Authorization` header.
+More endpoints let your control plane read a workspace's usage, run its scheduled jobs and export its data. They're
+only there in managed mode (`404` otherwise) and all take a control token in the `Authorization` header.
 
 ### Control tokens
 
@@ -224,13 +225,13 @@ and this payload:
 }
 ```
 
-| Field         | Description                                                                                                                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `workspaceId` | Must equal `NUXT_WORKSPACE_ID`.                                                                                                            |
-| `aud`         | What the token is for: `usage` for `GET /api/managed/usage`, `cron` for `POST /api/managed/cron`. A token works only for its own endpoint. |
-| `schedule`    | `cron` only: `* * * * *` (the jobs that run every minute) or `0 * * * *` (the hourly ones).                                                |
-| `jti`         | 16 to 128 characters, unique per token. Each token works once.                                                                             |
-| `iat`, `exp`  | Seconds since the epoch. `exp` must be in the future and at most 5 minutes after `iat`.                                                    |
+| Field         | Description                                                                                                                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspaceId` | Must equal `NUXT_WORKSPACE_ID`.                                                                                                                                                                                         |
+| `aud`         | What the token is for: `usage` for `GET /api/managed/usage`, `cron` for `POST /api/managed/cron`, `export` for `POST /api/managed/export` and `GET /api/managed/export/<id>`. A token works only for its own endpoints. |
+| `schedule`    | `cron` only: `* * * * *` (the jobs that run every minute) or `0 * * * *` (the hourly ones).                                                                                                                             |
+| `jti`         | 16 to 128 characters, unique per token. Each token works once.                                                                                                                                                          |
+| `iat`, `exp`  | Seconds since the epoch. `exp` must be in the future and at most 5 minutes after `iat`.                                                                                                                                 |
 
 Sign a new token for every call and send it as:
 
@@ -238,7 +239,7 @@ Sign a new token for every call and send it as:
 Authorization: Bearer <the control token>
 ```
 
-Errors common to both endpoints:
+Errors common to these endpoints:
 
 | Status | `data.code`     | Meaning                                                                                                                                                                                                                                                                                                       |
 | ------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -283,7 +284,7 @@ The answer holds counts only: no names, emails or content.
 
 ### Run the scheduled jobs
 
-Ticketer has jobs that run every minute (webhook retries, uptime checks) and every hour (due-date reminders and
+Ticketer has jobs that run every minute (webhook retries, uptime checks, workspace exports in progress) and every hour (due-date reminders and
 tidying up). On Node, and on a Worker with cron triggers, they run by themselves. On **Workers for Platforms**, user
 Workers in a dispatch namespace have no cron triggers, so **the dispatch Worker or the control plane must call
 `POST /api/managed/cron` for every workspace every minute (`* * * * *`) and every hour (`0 * * * *`)**. Without these
@@ -314,6 +315,13 @@ answers:
       "durationMs": 1350,
       "result": { "checked": 4, "changes": 0 },
       "error": null
+    },
+    {
+      "name": "exports:run",
+      "ok": true,
+      "durationMs": 3,
+      "result": { "steps": 0, "finished": 0, "failed": 0 },
+      "error": null
     }
   ]
 }
@@ -334,6 +342,80 @@ Runs of one schedule never overlap, and a schedule doesn't run twice in quick su
 | The same schedule started less than 45 seconds ago (every minute) or 45 minutes ago (hourly) | `200` with `{ "schedule": "* * * * *", "ran": false, "reason": "too_soon", "lastStartedAt": "…" }`. Nothing ran.                                                                           |
 
 Other schedules aren't affected: an hourly run can start while a minute run is in progress.
+
+## Export the workspace
+
+Your control plane can export everything in a workspace: the same ZIP file admins get from **Settings** > **Export
+data** (see [Export your workspace's data](/admin/export-data) for what it contains and leaves out). Sign a token with
+`aud` `export` for each call.
+
+1. Start the export:
+
+   ```http
+   POST https://tickets.example.com/api/managed/export
+   Authorization: Bearer <the control token>
+   ```
+
+   ```json
+   { "exportId": "exp_01jf3k9q8w7r6t5y4u3i2o1p0a", "created": true, "status": "queued" }
+   ```
+
+   The answer is `201` for a new export. If one is already running, whoever started it, the answer is `200` with that
+   export's ID and `created: false`.
+
+2. Check on it, with a new token each time, every few seconds:
+
+   ```http
+   GET https://tickets.example.com/api/managed/export/exp_01jf3k9q8w7r6t5y4u3i2o1p0a
+   Authorization: Bearer <the control token>
+   ```
+
+   ```json
+   {
+     "exportId": "exp_01jf3k9q8w7r6t5y4u3i2o1p0a",
+     "status": "done",
+     "progress": {
+       "phase": "done",
+       "tablesDone": 58,
+       "tablesTotal": 58,
+       "rows": 48210,
+       "files": 312,
+       "bytes": 734003200
+     },
+     "size": 734003200,
+     "error": null,
+     "createdAt": "2026-12-10T12:00:00.000Z",
+     "finishedAt": "2026-12-10T12:04:31.000Z",
+     "expiresAt": "2026-12-17T12:04:31.000Z",
+     "fileName": "20261210T120000Z-exp_01jf3k9q8w7r6t5y4u3i2o1p0a.zip",
+     "download": {
+       "url": "https://tickets.example.com/exports/exp_01jf3k9q8w7r6t5y4u3i2o1p0a/20261210T120000Z-exp_01jf3k9q8w7r6t5y4u3i2o1p0a.zip?t=…",
+       "expiresAt": "2026-12-10T12:19:31.000Z"
+     },
+     "key": "ws_01jf3k9q/exports/20261210T120000Z-exp_01jf3k9q8w7r6t5y4u3i2o1p0a.zip"
+   }
+   ```
+
+3. When `status` is `done`, send the person's browser to `download.url`, or fetch it yourself. The link works for 15
+   minutes without signing in; ask again for a new one. The file is also in the bucket under `key`, inside the
+   workspace's prefix, if your control plane reads the bucket directly.
+
+| Field      | Description                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| `status`   | `queued`, `running`, `done`, `failed` (see `error`) or `expired` (deleted after 7 days).                  |
+| `progress` | `phase` is `queued`, `tables`, `files`, `finishing` or `done`; `bytes` is the size of the archive so far. |
+| `download` | `null` until `status` is `done`, and after the export expires.                                            |
+| `key`      | The archive's key in the bucket, or `null` when there's no download.                                      |
+
+To find the export in progress or the latest ones, for example after your console restarts,
+`GET /api/managed/export` (also `aud` `export`) answers `{ "exports": [ … ] }`: the last 10, newest first, each with
+the fields above.
+
+An unknown export ID answers `404` with `data.code` `not_found`. Starting and downloading are recorded in the audit
+log, by **Hosting service**.
+
+The export runs in steps of about 20 seconds on Workers: the first starts at once, and the every-minute scheduled jobs
+carry it on. **On Workers for Platforms, keep calling `POST /api/managed/cron` every minute, or exports don't finish.**
 
 ## Limits people meet
 
@@ -371,6 +453,7 @@ Storage used is a running total of attachment sizes, recounted from the database
 
 ## What's next
 
+- [Export your workspace's data](/admin/export-data)
 - [Environment variables](/reference/environment-variables)
 - [Deploy to Cloudflare](/guide/deploy-cloudflare)
 - [Set up single sign-on](/admin/single-sign-on)

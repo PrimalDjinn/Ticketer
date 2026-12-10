@@ -37,7 +37,7 @@ Narrow the date range to export more in several files. Times in the file are in 
 | Area | Entries |
 | --- | --- |
 | People | Accounts created (first admin, invitation or open sign-up), role changes, invitations sent, resent and revoked, accounts deleted by an admin, by an app or by their owner |
-| Security | Sign-ins (password, with the second factor used; passkey; single sign-on; login links from apps), failed sign-ins and failed two-factor steps, password changes and resets, two-factor sign-in turned on and off, authenticator apps set up and removed, passkeys added and removed, new recovery codes, two-factor reset by an admin, access tokens created and revoked, apps and AI assistants connected with OAuth, changes to **Who can sign up**, **Sign-in** (including **Require two-factor sign-in for the team**), **Bot protection** and the **Allow access tokens** switch |
+| Security | Sign-ins (password, with the second factor used; passkey; single sign-on; login links from apps), failed sign-ins and failed two-factor steps, password changes and resets, two-factor sign-in turned on and off, authenticator apps set up and removed, passkeys added and removed, new recovery codes, two-factor reset by an admin, access tokens created and revoked, apps and AI assistants connected with OAuth, changes to **Who can sign up**, **Sign-in** (including **Require two-factor sign-in for the team**), **Bot protection** and the **Allow access tokens** switch, workspace exports started and downloaded (by an admin or the hosting service) |
 | Settings | Changes to **Email**, **AI**, **Branding** (including the logo), **Reminders**, **Push notifications** and **GitHub**; **Send due reminders now**; automations created, changed, turned on or off and deleted |
 | Apps and connections | Apps installed, turned on or off, given more access, refreshed and uninstalled; app secrets and tokens replaced; integrations added, changed, deleted and given new keys; webhooks added, changed, deleted and given new secrets |
 | Monitoring | Monitors and alert channels added, changed and deleted, which urgent tickets a channel gets and how much of them, and paging settings (limits, guest paging, the heartbeat; its address is recorded as changed, never its value) |
@@ -99,3 +99,4 @@ account's ID, and show **Deleted user**. The entry for the deletion itself shows
 - [Invite people and manage roles](/admin/invite-people)
 - [Control API access](/admin/api)
 - [Delete accounts and personal data](/admin/delete-accounts)
+- [Export your workspace's data](/admin/export-data)
