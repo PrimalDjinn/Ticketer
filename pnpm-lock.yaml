@@ -274,6 +274,9 @@ importers:
       consola:
         specifier: ^3.4.2
         version: 3.4.2
+      crossws:
+        specifier: ^0.3.5
+        version: 0.3.5
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261207.1)(@libsql/client@0.18.0)

@@ -47,6 +47,7 @@
     "@vueuse/integrations": "^15.1.0",
     "ai": "7.1.1",
     "consola": "^3.4.2",
+    "crossws": "^0.3.5",
     "drizzle-orm": "^0.45.4",
     "mermaid": "^12.4.1",
     "nuxt": "^4.7.1",
