@@ -28,6 +28,12 @@ const publicLink = computed(() => (ticket.value ? `${requestUrl.origin}/issues/$
 const thread = computed<CommentNode[]>(() => commentTree(ticket.value?.comments ?? []))
 const publicCount = computed(() => ticket.value?.comments.filter((c) => !c.internal).length ?? 0)
 const noteCount = computed(() => (ticket.value?.comments.length ?? 0) - publicCount.value)
+/** Staff comments can also go to the conversation the ticket came from and to its tasks. */
+const mirror = computed(() =>
+  staff.value && ticket.value && (ticket.value.conversationId || ticket.value.tasks.length)
+    ? { conversation: ticket.value.conversationId ? (ticket.value.creatorName ?? 'the customer') : null, tasks: ticket.value.tasks.map((t) => t.ref) }
+    : undefined,
+)
 
 function addComment(comment: CommentDTO) {
   if (!ticket.value || comment.ticketId !== ticket.value.id) return
@@ -197,21 +203,22 @@ const { active: projects, refresh: refreshProjects } = useProjects()
 if (staff.value) await refreshProjects()
 const handingOff = ref(false)
 const handOffItems = computed(() => projects.value.map((p) => ({ label: p.name, suffix: p.key, onSelect: () => handOff(p) })))
-// A ticket that already has a task asks first, so the same work doesn't land on a board twice by accident.
+// Asks first when there is a thread to copy, or when the ticket already has a task (so the same work doesn't land on a
+// board twice by accident).
 const confirmHandOff = ref<{ key: string; name: string } | null>(null)
 function handOff(project: { key: string; name: string }) {
-  if (ticket.value?.tasks.length) confirmHandOff.value = project
+  if (ticket.value?.tasks.length || ticket.value?.comments.length) confirmHandOff.value = project
   else createTask(project.key)
 }
-async function confirmedHandOff() {
+async function confirmedHandOff(options: { copyComments: boolean; includeNotes: boolean }) {
   if (!confirmHandOff.value) return
-  await createTask(confirmHandOff.value.key)
+  await createTask(confirmHandOff.value.key, options)
   confirmHandOff.value = null
 }
-async function createTask(projectKey: string) {
+async function createTask(projectKey: string, options: { copyComments: boolean; includeNotes: boolean } = { copyComments: false, includeNotes: false }) {
   handingOff.value = true
   try {
-    const task = await $fetch<TaskDTO & { projectKey: string }>(`/api/tickets/${id.value}/task`, { method: 'POST', body: { projectKey } })
+    const task = await $fetch<TaskDTO & { projectKey: string }>(`/api/tickets/${id.value}/task`, { method: 'POST', body: { projectKey, ...options } })
     await refresh()
     toast.add({
       title: `Created ${task.ref}`,
@@ -326,6 +333,7 @@ async function copyReference() {
               :endpoint="`/api/tickets/${ticket.id}/comments`"
               :people="people"
               :ai-ticket-id="ticket.id"
+              :mirror="mirror"
               :allow-internal="staff"
               :audience="isPublic ? 'everyone — this issue is public' : 'the person who reported it and anyone following'"
               :submit-label="staff ? 'Reply' : 'Comment'"
@@ -566,6 +574,8 @@ async function copyReference() {
         :open="!!confirmHandOff"
         :existing="ticket?.tasks.map((t) => t.ref) ?? []"
         :project-name="confirmHandOff.name"
+        :reply-count="publicCount"
+        :note-count="noteCount"
         :loading="handingOff"
         @update:open="(v) => !v && (confirmHandOff = null)"
         @confirm="confirmedHandOff"

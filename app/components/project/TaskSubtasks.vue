@@ -27,6 +27,8 @@ function open(event: MouseEvent, t: TaskDTO) {
   emit('open', t.id)
 }
 
+const { afterTaskChange } = useTaskDonePrompt()
+
 async function toggle(t: TaskDTO) {
   const target = isDone(t) ? firstOpen.value : firstDone.value
   if (!target) {
@@ -36,7 +38,9 @@ async function toggle(t: TaskDTO) {
   const before = { ...t }
   emit('upsert', { ...t, statusId: target.id })
   try {
-    emit('upsert', await $fetch<TaskDTO>(`/api/tasks/${t.id}`, { method: 'PATCH', body: { statusId: target.id } }))
+    const updated = await $fetch<TaskDTO>(`/api/tasks/${t.id}`, { method: 'PATCH', body: { statusId: target.id } })
+    emit('upsert', updated)
+    afterTaskChange(before.completedAt, updated)
   } catch (e) {
     emit('upsert', before)
     toast.add({ color: 'error', title: errorMessage(e, 'Could not update the subtask') })

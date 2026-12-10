@@ -32,6 +32,7 @@ A role change applies immediately, without the person signing out.
 | Make public or private, or open as public | Yes | Yes | No | No | No |
 | Be assigned | Yes | Yes | No | No | No |
 | Create a task from a ticket | Yes | Yes | No | No | No |
+| Post a ticket comment to its conversation and tasks too | Yes | Yes | No | No | No |
 | Delete own comment | Yes | Yes | Yes | Yes | Yes |
 | Delete any comment | Yes | No | No | No | No |
 | Delete a ticket | Yes | No | No | No | No |
@@ -111,6 +112,7 @@ copies are on by default for external accounts and off for the team. See [Get no
 | Reply in a conversation | The customer (team replies) or the assignee (customer messages) |
 | Task assigned | The new assignee |
 | Comment on a task, task moved, completed or reassigned | The task's followers |
+| Ticket comment also posted to a task | The task's followers who weren't already notified about the ticket comment |
 | Task due tomorrow or today | The assignee, or the followers when nobody is assigned, unless they turned reminders off |
 | Issue made public | Everyone with Ticketer open sees a message in the corner; the dashboards update by themselves |
 

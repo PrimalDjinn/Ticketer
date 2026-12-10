@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Message box for support conversations and direct messages: Enter sends, Shift+Enter adds a line, files attach by
- * button, paste or drop. With `allowInternal` the team can switch between a reply and an internal note.
+ * button, paste or drop. With `allowInternal` the team can switch between a reply and an internal note: it starts on
+ * Reply and remembers the last choice (shared with ticket comments). Notes are amber, as in the thread.
  */
 const props = withDefaults(
   defineProps<{
@@ -19,7 +20,8 @@ const props = withDefaults(
 const toast = useToast()
 const body = ref('')
 const files = ref<File[]>([])
-const internal = ref(false)
+const { mode } = useCommentPrefs()
+const internal = computed({ get: () => mode.value === 'internal', set: (value: boolean) => (mode.value = value ? 'internal' : 'reply') })
 const pending = ref(0)
 const sending = computed(() => pending.value > 0)
 const dragging = ref(false)
@@ -69,12 +71,12 @@ defineExpose({ focus: () => textarea.value?.textareaRef?.focus() })
 <template>
   <div
     class="relative rounded-lg ring transition"
-    :class="[internal && allowInternal ? 'bg-warning/5 ring-warning/50' : 'bg-default ring-default', dragging ? 'ring-primary' : '']"
+    :class="[internal && allowInternal ? 'bg-amber-50/80 ring-amber-400 dark:bg-amber-950/25 dark:ring-amber-500/70' : 'bg-default ring-default', dragging ? 'ring-primary' : '']"
     @dragover.prevent="dragging = true"
     @dragleave="dragging = false"
     @drop.prevent="onDrop"
   >
-    <div v-if="allowInternal" class="flex items-center gap-1 border-b px-1.5 pt-1.5 pb-1" :class="internal ? 'border-warning/30' : 'border-default'" role="radiogroup" aria-label="Message type">
+    <div v-if="allowInternal" class="flex items-center gap-1 border-b px-1.5 pt-1.5 pb-1" :class="internal ? 'border-amber-200 dark:border-amber-900' : 'border-default'" role="radiogroup" aria-label="Message type">
       <UButton
         size="xs"
         :color="internal ? 'neutral' : 'primary'"
@@ -95,7 +97,7 @@ defineExpose({ focus: () => textarea.value?.textareaRef?.focus() })
         :aria-checked="internal"
         @click="internal = true"
       />
-      <span v-if="internal" class="ml-auto hidden pr-1 text-[11px] text-warning sm:inline">Only the team sees notes</span>
+      <span v-if="internal" class="ml-auto hidden pr-1 text-[11px] font-medium text-amber-800 sm:inline dark:text-amber-300">Only the team sees notes</span>
     </div>
     <UTextarea
       ref="textarea"

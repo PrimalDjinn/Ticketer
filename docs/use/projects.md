@@ -126,8 +126,34 @@ descriptions, open or done, labels, mapped assignees and comments stay in step. 
 ## Link tickets to tasks
 
 From a support ticket, admins and members select **Create task in…** and choose a project. The task carries the
-ticket's text, and the ticket lists the task and its status under **Tasks**. See
-[Hand a ticket to a project](/use/tickets#hand-a-ticket-to-a-project).
+ticket's text, and, if you choose, its replies and internal notes as comments. The ticket lists the task and its
+status under **Tasks**. See [Hand a ticket to a project](/use/tickets#hand-a-ticket-to-a-project).
+
+A task made from a ticket shows **Support** with links back:
+
+- the ticket, with its reference, title and status;
+- the support conversation the ticket was opened from, if any, and whether it's open or closed.
+
+Comments on the ticket can also be posted to its tasks. See
+[Post a comment to the conversation and tasks too](/use/tickets#post-a-comment-to-the-conversation-and-tasks-too).
+
+### Internal comments on a task
+
+Internal notes copied or posted from a ticket are marked **Internal** on the task, in amber. Everyone on the team can
+read them, as with any task comment. Replies under an internal comment are internal too. Internal comments are never
+sent to GitHub, and apps only receive them with the `notes:read` scope.
+
+### Close the support side when a task is done
+
+When a task made from a ticket moves to a done column, on the board, in the list or on the task, Ticketer asks whether
+to close the support side too, if the ticket or its conversation is still open:
+
+| Option | What it does |
+| --- | --- |
+| **Ticket #** … | Marks the ticket **Resolved** (or **Closed**, chosen next to it). The reporter and followers are notified. |
+| **Conversation with** … | Closes the support conversation. If the customer writes again, it reopens. |
+
+Both start ticked. Select **Close selected**, or **Leave them open** to change nothing.
 
 ## What's next
 

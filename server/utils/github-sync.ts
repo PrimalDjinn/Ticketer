@@ -177,7 +177,8 @@ export async function pushTaskNow(event: H3Event, taskId: number, options: PushT
 export function pushComment(event: H3Event, commentId: number, author: string) {
   const work = (async () => {
     const comment = await db.query.taskComments.findFirst({ where: eq(schema.taskComments.id, commentId) })
-    if (!comment || comment.githubCommentId) return
+    // Internal comments (notes from a ticket, and replies under them) never leave Ticketer.
+    if (!comment || comment.githubCommentId || comment.internal) return
     const task = await db.query.tasks.findFirst({ where: eq(schema.tasks.id, comment.taskId) })
     const link = task && (await projectGithubLink(task.projectId))
     const mapping = link?.commentsToGithub && (await db.query.taskGithub.findFirst({ where: eq(schema.taskGithub.taskId, comment.taskId) }))

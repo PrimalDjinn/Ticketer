@@ -1,6 +1,6 @@
 // Types shared by the Vue app and the Nitro server (auto-imported from `shared/types`).
 import type { FIELD_TYPES, RELATION_KINDS, SIGNUP_MODES, TASK_PRIORITIES, TASK_REPEATS, TICKET_STATUSES, TICKET_URGENCIES, TICKET_VISIBILITIES, USER_ROLES } from '../utils/constants'
-import type { ConversationDTO, ConversationMessageDTO } from './conversations'
+import type { ConversationDTO, ConversationMessageDTO, ConversationStatus } from './conversations'
 
 export type TicketStatus = (typeof TICKET_STATUSES)[number]
 
@@ -367,6 +367,13 @@ export interface TaskDetailDTO extends TaskDTO {
   activity: TaskActivityDTO[]
   /** People notified about comments, status changes and reassignment. */
   followers: TaskFollowerDTO[]
+  /** The support ticket the task was made from, and the conversation that ticket came from. */
+  support: TaskSupportDTO | null
+}
+
+export interface TaskSupportDTO {
+  ticket: { id: number; reference: string; title: string; status: TicketStatus }
+  conversation: { id: number; status: ConversationStatus; customerName: string } | null
 }
 
 export interface TaskFollowerDTO {
