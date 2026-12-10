@@ -8,6 +8,10 @@
 
 ## Summary
 
+The hosted product is named **Tenzi**. Until `tenzi.app` is bought it lives under `tenzi.chiba.llc`, and the apps use
+the identifier `llc.chiba.tenzi`. The open-source project keeps the `ticketer` codename in code until one rename pass
+before the first store release.
+
 Ticketer stays open source (Apache-2.0) and self-hostable. It will also be sold as a hosted service, with apps for
 Windows, macOS, Linux, Android and iOS in the stores.
 
@@ -106,7 +110,7 @@ The control plane creates a workspace with the Cloudflare API:
 1. A **D1 database**, with the app's migrations applied.
 2. A **user Worker** in a Workers for Platforms dispatch namespace: the same bundle self-hosters deploy, with the
    workspace's D1, the shared R2 bucket, its Durable Object namespace and its settings bound to it.
-3. A **hostname**: `acme.<product-domain>` on the dispatch Worker, or the team's own domain through Cloudflare for
+3. A **hostname**: `acme.tenzi.chiba.llc` on the dispatch Worker, or the team's own domain through Cloudflare for
    SaaS custom hostnames.
 
 Every request reaches the workspace's own Worker, which only has its own database bound. A bug in a query can't read
@@ -131,7 +135,7 @@ workspace. In managed mode:
 | Email | Admin sets SMTP or Cloudflare Email | Platform email, with the workspace's own sending domain as an option |
 | AI | Admin brings provider keys | Included credits, plus bring-your-own key on higher plans |
 | Sign-up and first admin | First account becomes admin | The person who created the workspace is the admin; there is no "first account" step |
-| Sign-in | Passwords, OIDC | Also "Sign in with <product>" (central accounts, below) |
+| Sign-in | Passwords, OIDC | Also "Sign in with Tenzi" (central accounts, below) |
 | Limits | None | Seats, monitors, AI credits, storage and channels from the entitlements, enforced by the server with clear messages |
 | Danger zone | Delete everything | Export, transfer ownership and delete the workspace, handled by the control plane |
 
@@ -154,8 +158,8 @@ People outside the team (customers and guests) aren't central accounts. They bel
 
 `apps/native` holds a Tauri 2 project:
 
-- **Identifier:** `llc.chiba.ticketer` for now. Store identifiers can't change after release, so the final name is
-  chosen before the first store submission.
+- **Identifier:** `llc.chiba.tenzi`, from the `chiba.llc` domain. Store identifiers can't change after release; this one
+  stays even if the product later moves to `tenzi.app`.
 - **Frontend:** `apps/web` built with `ssr: false` (`nuxt generate`) into the shell, with a splash screen.
 - **Desktop:** one window, tray icon, close-to-tray, single instance (a second launch focuses the first and passes on
   deep links), autostart off by default, and an in-app updater with signed updates.
@@ -169,7 +173,7 @@ go in a generated, untracked overlay passed with `tauri --config`, instead of re
 
 Unlike an app with one fixed backend, the native app works with any Ticketer:
 
-1. On first launch: **Sign in to <product>** (hosted), or **Connect to a server** and type an address.
+1. On first launch: **Sign in to Tenzi** (hosted), or **Connect to a server** and type an address.
 2. For a hosted account, the app lists the person's workspaces from the control plane; a self-hosted address is used
    directly after checking that it answers `/api/public/site`.
 3. The app keeps a list of servers and accounts and can switch between them, like a mail app with several accounts.
@@ -182,7 +186,7 @@ The chosen origin is the API base for every request. The server allows the nativ
 Cookies in a WebView talking to another origin are unreliable, especially on iOS. The native app uses **bearer
 tokens**, from the OAuth 2.1 server Ticketer already has (authorization code + PKCE, refresh tokens):
 
-1. The app registers as a public client (no secret) with redirect `llc.chiba.ticketer://oauth` and, where the
+1. The app registers as a public client (no secret) with redirect `llc.chiba.tenzi://oauth` and, where the
    platform allows it, an `https` app link on the server.
 2. Sign-in opens the system browser (not the WebView) at the server's `/oauth/authorize`, so passwords, SSO and
    passkeys work exactly as on the web.
@@ -268,14 +272,14 @@ The hosted service needs more than today's roles and invitations. In this reposi
 | 2 | Native shell for desktop: server picker, OAuth sign-in with PKCE, keychain, realtime with tokens, tray, updater | L |
 | 3 | User management: profiles, avatars, devices, two-factor, suspend, audit log | L |
 | 4 | Managed mode and entitlements; storage prefix; migration rules in CI | M |
-| 5 | Mobile apps; push relay; store submissions (after the name is final) | L |
+| 5 | Mobile apps; push relay; store submissions | L |
 | 6 | Groups, SCIM, Postgres RFC, calls RFC | — |
 
 Phases 2 and 3 can run in parallel once the monorepo exists. The private control plane is built alongside phase 4.
 
 ## Open questions
 
-1. **Product name.** Needed before store submissions, the identifier and the hosted domain.
+1. **Domain.** `tenzi.app` once bought; workspaces then move from `*.tenzi.chiba.llc` with redirects.
 2. **Push relay for self-hosters.** Free with a rate limit (proposed), paid, or not offered (self-hosters build their
    own app)?
 3. **Minimum supported versions.** Proposed: Windows 10, macOS 12, Ubuntu 22.04, Android 8 (API 26), iOS 16.
