@@ -80,6 +80,7 @@ The image runs the Node build. The SQLite database and uploads live on one volum
 
 ```bash
 export NUXT_APP_SECRET=$(openssl rand -base64 32)
+export NUXT_TRUST_PROXY=none   # required: none, 1 (one reverse proxy) or cloudflare (tunnel)
 docker compose up --build                                   # build from this checkout
 
 # or run the published image (ghcr.io/chiballc/ticketer:latest by default)
@@ -87,8 +88,8 @@ docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml --profile tunnel up -d   # + Cloudflare Tunnel (CLOUDFLARE_TUNNEL_TOKEN)
 ```
 
-Behind a reverse proxy or the tunnel, set `NUXT_TRUST_PROXY` (`1` for one proxy, `cloudflare` for the tunnel) so
-sign-in limits count each visitor's address instead of the proxy's.
+`NUXT_TRUST_PROXY` says what's in front of the server (`none`, `1` for one reverse proxy, `cloudflare` for the
+tunnel), so sign-in limits count each visitor's address instead of the proxy's. The container won't start without it.
 
 Without Docker: `pnpm build:node`, then in `apps/web`
 `LIBSQL_URL=file:.data/db/sqlite.db NUXT_APP_SECRET=… node .output/server/index.mjs` (or `bun`).
