@@ -45,8 +45,19 @@ export const AUDIT_ACTIONS = {
   'workspace.owner_set': { area: 'people', label: 'Hosting service set the workspace owner', fields: ['created', 'promoted'] },
 
   // Security ----------------------------------------------------------------------------------------------------------
-  'auth.signed_in': { area: 'security', label: 'Signed in', fields: ['method', 'app'] },
+  'auth.signed_in': { area: 'security', label: 'Signed in', fields: ['method', 'app', 'secondFactor'] },
   'auth.sign_in_failed': { area: 'security', label: 'Failed to sign in', fields: ['method', 'reason', 'app', 'failuresLastHour'] },
+  // Codes people typed are never stored, right or wrong.
+  'auth.two_factor_failed': { area: 'security', label: 'Failed the second sign-in step', fields: ['method', 'reason', 'failuresLastHour'] },
+  'account.two_factor_enabled': { area: 'security', label: 'Turned on two-factor sign-in', fields: ['method'] },
+  'account.two_factor_disabled': { area: 'security', label: 'Turned off two-factor sign-in', fields: NO_FIELDS },
+  'account.authenticator_added': { area: 'security', label: 'Set up an authenticator app', fields: NO_FIELDS },
+  'account.authenticator_removed': { area: 'security', label: 'Removed their authenticator app', fields: NO_FIELDS },
+  'account.recovery_codes_regenerated': { area: 'security', label: 'Made new recovery codes', fields: NO_FIELDS },
+  'account.passkey_added': { area: 'security', label: 'Added a passkey', fields: ['name', 'synced'] },
+  'account.passkey_removed': { area: 'security', label: 'Removed a passkey', fields: ['name'] },
+  'user.two_factor_reset': { area: 'security', label: 'Reset someone’s two-factor sign-in', fields: ['authenticator', 'passkeys'] },
+  'settings.two_factor.updated': { area: 'security', label: 'Changed the two-factor requirement', fields: ['required'] },
   'account.password_changed': { area: 'security', label: 'Changed their password', fields: NO_FIELDS },
   'account.password_reset': { area: 'security', label: 'Reset their password with an email link', fields: NO_FIELDS },
   // Email addresses and usernames are personal data the log keeps after an account is deleted, so only the fact.

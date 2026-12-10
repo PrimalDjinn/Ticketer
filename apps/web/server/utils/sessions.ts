@@ -20,10 +20,10 @@ function deviceFields(event: H3Event) {
 }
 
 /** Records a new signed-in device and returns its id, for the sealed cookie. */
-export async function createSessionRecord(event: H3Event, userId: string, id = randomToken(16)) {
+export async function createSessionRecord(event: H3Event, userId: string, id = randomToken(16), options: { verified?: boolean } = {}) {
   await db
     .insert(schema.sessions)
-    .values({ id, userId, lastSeenAt: new Date(), ...deviceFields(event) })
+    .values({ id, userId, lastSeenAt: new Date(), verifiedAt: options.verified ? new Date() : null, ...deviceFields(event) })
     .onConflictDoNothing()
   return id
 }

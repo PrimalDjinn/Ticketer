@@ -74,6 +74,8 @@ People outside the team never receive internal notes, other people's user IDs, o
 | **Members**: change someone's display name, send them a password reset link | Yes | No | No | No | No |
 | **Members**: suspend and reactivate accounts (not your own, not the last admin) | Yes | No | No | No | No |
 | **Members**: map GitHub accounts for assignee sync | Yes | No | No | No | No |
+| **Members**: see who uses two-factor sign-in, reset someone's (not your own) | Yes | No | No | No | No |
+| Require two-factor sign-in for the team (**Settings** > **Sign-in**) | Yes | No | No | No | No |
 | Invite people, manage invitations | Yes | No | No | No | No |
 | Change **Who can sign up** | Yes | No | No | No | No |
 | **Settings**: email, sign-in, integrations, webhooks, API | Yes | No | No | No | No |
@@ -97,6 +99,8 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Change own email (**Account** page, confirmed by link) | Yes | Yes | Yes | Yes, if the account has a password | No |
 | Change own password (**Account** page) | Yes | Yes | Yes | Yes, if the account has a password | No |
 | See signed-in devices and sign them out (**Account** page) | Yes | Yes | Yes | Yes | No |
+| Turn on two-factor sign-in: authenticator app, passkeys, recovery codes (**Account** page) | Yes, if the account has a password | Yes, if the account has a password | Yes, if the account has a password | Yes, if the account has a password | No |
+| Sign in with a passkey alone | Yes | Yes, unless single sign-on is required | Yes, unless single sign-on is required | Yes, unless single sign-on is required | No |
 | Delete own account (**Account** page) | Yes, unless the last admin | Yes | Yes | Yes | No |
 | Push notifications and email copies (**Account** page) | Yes | Yes | Yes | Yes | No |
 | Create access tokens for the API (**Account** page) | Yes | Yes | Yes | No | No |

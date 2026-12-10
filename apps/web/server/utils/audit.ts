@@ -81,18 +81,22 @@ export function personActor(user: { id: string; name: string | null; isGuest?: b
 }
 
 /**
- * A failed sign-in. The attempted password is never recorded, and the email only when it belongs to an account (a
+ * A failed sign-in (or, with `action: 'auth.two_factor_failed'`, a failed second step). The attempted password or code is never recorded, and the email only when it belongs to an account (a
  * mistyped address can be a password typed in the wrong box). Records how many failures came from the same address in
  * the last hour; past `FAILED_SIGN_IN_CAP` they're no longer stored one by one, so a script can't flood the log.
  */
-export async function auditFailedSignIn(event: H3Event, details: { method: string; reason: string; user?: { id: string; name: string | null; email: string | null } | null; app?: { id: string; name: string } }) {
+export async function auditFailedSignIn(
+  event: H3Event,
+  details: { method: string; reason: string; user?: { id: string; name: string | null; email: string | null } | null; app?: { id: string; name: string }; action?: 'auth.sign_in_failed' | 'auth.two_factor_failed' },
+) {
+  const action = details.action ?? 'auth.sign_in_failed'
   try {
     const ip = clientIp(event)
     const since = new Date(Date.now() - 3_600_000)
     const [recent] = await db
       .select({ value: count() })
       .from(schema.auditLog)
-      .where(and(eq(schema.auditLog.action, 'auth.sign_in_failed'), gte(schema.auditLog.at, since), ip ? eq(schema.auditLog.ip, ip) : sql`${schema.auditLog.ip} IS NULL`))
+      .where(and(eq(schema.auditLog.action, action), gte(schema.auditLog.at, since), ip ? eq(schema.auditLog.ip, ip) : sql`${schema.auditLog.ip} IS NULL`))
     const failures = (recent?.value ?? 0) + 1
     if (failures > FAILED_SIGN_IN_CAP) {
       log.warn('failed sign-in not recorded: too many from this address', { failures })
@@ -101,7 +105,7 @@ export async function auditFailedSignIn(event: H3Event, details: { method: strin
     const user = details.user
     await audit(
       event,
-      'auth.sign_in_failed',
+      action,
       user ? { type: 'user', id: user.id, name: user.email ?? user.name } : null,
       { method: details.method, reason: details.reason, app: details.app, failuresLastHour: failures },
       { actor: { type: 'person', id: null, name: null } },

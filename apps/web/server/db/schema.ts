@@ -45,6 +45,11 @@ export const users = sqliteTable('users', {
   suspendedAt: integer('suspended_at', { mode: 'timestamp_ms' }),
   /** The admin who suspended it (no foreign key: adding one would rebuild this table on existing databases). */
   suspendedById: text('suspended_by_id'),
+  /**
+   * When two-factor sign-in was turned on: an authenticator app (`totp_authenticators`) or a passkey (`passkeys`) was
+   * added. Null: off. Kept here so the session check and the Members page need no extra query.
+   */
+  twoFactorAt: integer('two_factor_at', { mode: 'timestamp_ms' }),
   createdAt: createdAt(),
 })
 
@@ -65,9 +70,79 @@ export const sessions = sqliteTable(
     ip: text('ip'),
     userAgent: text('user_agent'),
     revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
+    /**
+     * When the person last proved who they are on this device: signing in with a password or passkey, or confirming
+     * their password. Security changes (two-factor, passkeys) need it to be recent.
+     */
+    verifiedAt: integer('verified_at', { mode: 'timestamp_ms' }),
   },
   (t) => [index('sessions_user_idx').on(t.userId)],
 )
+
+/**
+ * A person's authenticator app (TOTP, RFC 6238). The shared secret is encrypted with the app secret
+ * (server/utils/secrets.ts). Unconfirmed rows are an enrolment in progress and don't count.
+ */
+export const totpAuthenticators = sqliteTable('totp_authenticators', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  secret: text('secret').notNull(),
+  /** Set once the person typed a code from the app. */
+  confirmedAt: integer('confirmed_at', { mode: 'timestamp_ms' }),
+  /** The 30-second time step of the last accepted code: a code is accepted once. */
+  lastStep: integer('last_step'),
+  createdAt: createdAt(),
+})
+
+/** Single-use recovery codes for when the second factor is lost. Only a keyed hash of each code is stored. */
+export const recoveryCodes = sqliteTable(
+  'recovery_codes',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('recovery_codes_user_code_idx').on(t.userId, t.codeHash)],
+)
+
+/** WebAuthn credentials (passkeys and security keys): a second factor, or a sign-in on their own. */
+export const passkeys = sqliteTable(
+  'passkeys',
+  {
+    /** The credential ID, base64url. */
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** COSE public key, base64url. */
+    publicKey: text('public_key').notNull(),
+    counter: integer('counter').notNull().default(0),
+    transports: text('transports', { mode: 'json' }).$type<string[]>(),
+    /** `singleDevice` or `multiDevice` (synced, e.g. iCloud Keychain or Google Password Manager). */
+    deviceType: text('device_type'),
+    backedUp: integer('backed_up', { mode: 'boolean' }).notNull().default(false),
+    /** The host it was registered on: it only works there. */
+    rpId: text('rp_id').notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [index('passkeys_user_idx').on(t.userId)],
+)
+
+/** Outstanding WebAuthn challenges: each is used once, within a few minutes. */
+export const webauthnChallenges = sqliteTable('webauthn_challenges', {
+  /** The random challenge itself, base64url. */
+  challenge: text('challenge').primaryKey(),
+  purpose: text('purpose', { enum: ['register', 'sign_in', 'second_factor'] }).notNull(),
+  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+})
 
 /** A requested email change, applied when the link sent to the new address is opened. Only the token's hash is stored. */
 export const emailChanges = sqliteTable(

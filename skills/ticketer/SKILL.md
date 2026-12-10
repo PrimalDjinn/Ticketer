@@ -54,6 +54,8 @@ shouldn't be signed in. Read [references/api.md](references/api.md) for every fi
 - Every flow that signs someone in works only for people **outside** the team. If the email belongs to an admin,
   member or viewer of Ticketer, Ticketer answers `409` or `launch_team`. Show a plain "Sign in to Ticketer directly"
   message instead of retrying.
+- Ticketer doesn't ask for a second factor when your links sign someone in, even if they turned on two-factor sign-in
+  in Ticketer: your product vouches for them. Only make a link for someone your product has fully signed in.
 - Make the link when the person clicks, not when the page renders. A login link works **once**, within **5 minutes**.
   A signed link expires 5 minutes after its `ts`.
 - Opening a ticket changes data, so do it from a `POST` (a form submit or a `fetch`), never from a `GET` that a

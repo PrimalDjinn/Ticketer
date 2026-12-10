@@ -10,5 +10,6 @@ export default defineEventHandler(async (event) => {
   await pruneAuditLog()
   await pruneRateLimits()
   await pruneSessions()
+  await pruneTwoFactor()
   return sendDueReminders(event)
 })

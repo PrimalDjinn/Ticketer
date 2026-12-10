@@ -154,6 +154,8 @@ A form shows **Too many attempts. Try again in N minutes.**, or a request gets `
 Ticketer pauses sign-in, password reset, sign-up and similar forms after too many attempts; see
 [the limits](/admin/bot-protection#limits-on-sign-in-and-account-forms). Each pause ends by itself.
 
+- **Someone is locked out at the code step.** Their account had 5 wrong two-factor codes in 15 minutes. See
+  [Two-factor sign-in](#two-factor-sign-in).
 - **One person is locked out of sign-in.** Their account had 10 wrong passwords in 15 minutes. They can wait, or
   select **Forgot password?**: resetting the password lifts the pause. The log has a `[auth] sign-in failed` line,
   with the address, for each wrong password.
@@ -164,6 +166,19 @@ Ticketer pauses sign-in, password reset, sign-up and similar forms after too man
 - **Sign-in links from an app fail with `launch_limited`.** Too many unknown login links or wrong signatures came from
   that network address. Fix the app's signing (see [Integration links fail](#integration-links-fail)) and wait 15
   minutes.
+
+## Two-factor sign-in
+
+| Problem | What to do |
+| --- | --- |
+| **That code isn't right** | Check that the phone's time is set automatically: codes change every 30 seconds and Ticketer accepts one step either side. Make sure you use the entry for this site in the app. |
+| **That code was already used. Wait for the next one.** | Each code works once. Wait for the app to show a new one. |
+| **This sign-in expired. Start again.** | The second step must be done within 10 minutes, and a password change or a reset by an admin cancels it. Sign in again. |
+| Lost your phone | Select **Use a recovery code** and enter one of the codes you saved. Then remove the old app and set up a new one on the **Account** page. |
+| Lost your phone and your recovery codes | Ask an admin to reset your two-factor sign-in ([Require two-factor sign-in](/admin/two-factor#reset-someone-s-two-factor-sign-in)). |
+| **Too many attempts** at the code step | 5 wrong codes in 15 minutes pause the second step for that account. Wait, then try again. Resetting the password doesn't lift this pause. |
+| A passkey isn't offered, or **Passkeys need a secure address** | Passkeys work only over `https` (or `http://localhost`) and only on the address they were added on. If your site moved to a new address, sign in with your password and a code or recovery code, then add the passkey again. |
+| The setup page keeps coming back | Your team requires two-factor sign-in. Add an authenticator app or a passkey on that page; then select **Continue**. |
 
 ## Integration links fail
 

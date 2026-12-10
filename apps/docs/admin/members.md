@@ -1,7 +1,8 @@
 # Manage members' accounts
 
 This page shows admins how to find people on **Members**, see when they were last active, change their display name,
-send them a password reset link, and suspend or reactivate their account.
+send them a password reset link, and suspend or reactivate their account. To see who uses two-factor sign-in (the
+**2FA** column) and reset it for someone, see [Require two-factor sign-in](/admin/two-factor).
 
 ## Before you begin
 
@@ -86,5 +87,6 @@ again and lifts its suspension. See [Command-line tool](/reference/cli).
 ## What's next
 
 - [Invite people and manage roles](/admin/invite-people)
+- [Require two-factor sign-in](/admin/two-factor)
 - [Delete accounts and personal data](/admin/delete-accounts)
 - [Roles and permissions](/reference/roles)

@@ -37,7 +37,7 @@ Narrow the date range to export more in several files. Times in the file are in 
 | Area | Entries |
 | --- | --- |
 | People | Accounts created (first admin, invitation or open sign-up), role changes, invitations sent, resent and revoked, accounts deleted by an admin, by an app or by their owner |
-| Security | Sign-ins (password, single sign-on, login links from apps), failed sign-ins, password changes and resets, access tokens created and revoked, apps and AI assistants connected with OAuth, changes to **Who can sign up**, **Sign-in**, **Bot protection** and the **Allow access tokens** switch |
+| Security | Sign-ins (password, with the second factor used; passkey; single sign-on; login links from apps), failed sign-ins and failed two-factor steps, password changes and resets, two-factor sign-in turned on and off, authenticator apps set up and removed, passkeys added and removed, new recovery codes, two-factor reset by an admin, access tokens created and revoked, apps and AI assistants connected with OAuth, changes to **Who can sign up**, **Sign-in** (including **Require two-factor sign-in for the team**), **Bot protection** and the **Allow access tokens** switch |
 | Settings | Changes to **Email**, **AI**, **Branding** (including the logo), **Reminders** and **GitHub**; **Send due reminders now**; automations created, changed, turned on or off and deleted |
 | Apps and connections | Apps installed, turned on or off, given more access, refreshed and uninstalled; app secrets and tokens replaced; integrations added, changed, deleted and given new keys; webhooks added, changed, deleted and given new secrets |
 | Monitoring | Monitors and alert channels added, changed and deleted |
@@ -73,6 +73,10 @@ After 100 failed sign-ins from one address in an hour, Ticketer stops recording 
 is over, so a script can't fill the log. The server log still notes them.
 
 Failed single sign-on and failed login links are recorded too, with the reason Ticketer refused them.
+
+A failed two-factor step (**Failed the second sign-in step**) records the method (`authenticator`, `recovery_code` or
+`passkey`), the reason (`wrong_code`, `code_reused` or `passkey_refused`) and the account. The code that was typed is
+never stored, right or wrong. The same cap of 100 an hour per address applies.
 
 ## How long entries are kept
 
