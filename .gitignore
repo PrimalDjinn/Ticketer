@@ -16,3 +16,5 @@ dist
 .vscode
 
 apps/web/.data
+playwright-report
+test-results

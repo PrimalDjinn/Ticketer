@@ -36,6 +36,9 @@ async function signOutOthers() {
   }
 }
 
+// After the await on purpose: account.vue renders this inside its page's Suspense, so setup finishes (and this runs)
+// before the parent can read the ref.
+// oxlint-disable-next-line vue/no-expose-after-await
 defineExpose({ refresh: async () => void (await refresh()) })
 </script>
 

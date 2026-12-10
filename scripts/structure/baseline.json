@@ -1,0 +1,36 @@
+{
+  "apps/web/app/components/project: task": [
+    "TaskActivity",
+    "TaskCard",
+    "TaskDetail",
+    "TaskPanel",
+    "TaskProperties",
+    "TaskRelations",
+    "TaskSubtasks",
+    "TaskSupport"
+  ],
+  "apps/web/app/components/prose: redundant prose ProsePre": [
+    "ProsePre"
+  ],
+  "apps/web/app/composables: task": [
+    "taskDonePrompt",
+    "taskDragDrop",
+    "taskFilters"
+  ],
+  "apps/web/server/emails: redundant email EmailChange": [
+    "EmailChange"
+  ],
+  "apps/web/server/emails: redundant email EmailLayout": [
+    "EmailLayout"
+  ],
+  "apps/web/server/utils: ai": [
+    "ai-duplicates",
+    "ai-triage",
+    "ai-writing"
+  ],
+  "apps/web/server/utils: github": [
+    "github-assignees",
+    "github-links",
+    "github-sync"
+  ]
+}

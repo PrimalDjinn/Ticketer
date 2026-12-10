@@ -8,5 +8,7 @@ allowBuilds:
   '@parcel/watcher': true
   '@tailwindcss/oxide': true
   vue-demi: true
+  # Hooks are installed by the root `prepare` script instead (skipped in CI and Docker builds).
+  simple-git-hooks: false
 minimumReleaseAgeExclude:
   - '@nuxt/ui@4.13.1'
