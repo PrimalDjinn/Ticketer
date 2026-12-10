@@ -79,6 +79,20 @@ Who can reply:
 | Other external accounts | On public tickets |
 | Guests | On tickets they opened |
 
+## Edit a comment
+
+You can edit your own comments and internal notes while you can still reply on the ticket. Nobody can edit someone
+else's comment, admins included.
+
+1. Under the comment, select **Edit**.
+2. Change the text. Press `Ctrl+Enter` (or `Cmd+Enter`) or select **Save** to save it; press `Esc` or select
+   **Cancel** to stop without saving.
+
+An edited comment shows **(edited)** next to its time; point at it to see when it was last edited. Everyone who can see
+the comment sees the new text straight away, and an internal note stays internal. Editing changes the text only: files
+stay as they are, and nobody is notified again, even if you add an `@mention`. A comment must keep some text unless it
+has files; to remove it, delete it instead.
+
 ## Write an internal note or a reply
 
 For admins and members, the comment box has two choices: **Reply** and **Internal note**. It starts on **Reply**.
@@ -217,8 +231,16 @@ If an admin has added apps that work with tickets, their panels appear in the si
 
 ## Delete a ticket or comment
 
-Admins can delete a ticket with **Delete ticket**. This removes its comments and files for good. You can delete your own
-comments; admins can delete any comment.
+Admins can delete a ticket with **Delete ticket**. This removes its comments and files for good.
+
+You can delete your own comments; admins can delete any comment.
+
+1. Under the comment, select **Delete**.
+2. In **Delete this comment?**, select **Delete comment**. Select **Keep it** to change your mind.
+
+The comment's text and files are removed for good. If the comment has replies, the replies stay: the comment is shown
+as **This comment was removed.** (or **This reply was removed.**) so the thread still makes sense. When the last reply
+under a removed comment is deleted, the removed comment goes too.
 
 ## What's next
 

@@ -44,10 +44,17 @@ function addComment(comment: CommentDTO) {
     ticket.value.watcherCount++
   }
 }
-function removeComment(commentId: number) {
+/** A comment with replies stays as a "removed" placeholder (`kept`); `gone` are rows the server deleted. */
+function removeComment(commentId: number, kept: boolean, gone: number[] = []) {
   if (!ticket.value) return
-  const gone = commentThreadIds(ticket.value.comments, commentId) // replies go with their parent
-  ticket.value.comments = ticket.value.comments.filter((c) => !gone.has(c.id))
+  let list = withoutComment(ticket.value.comments, commentId, kept)
+  for (const other of gone) if (other !== commentId) list = withoutComment(list, other, false)
+  ticket.value.comments = list
+}
+function updateComment(comment: CommentDTO) {
+  if (!ticket.value || comment.ticketId !== ticket.value.id) return
+  // Outside people get no user ids, so keep the one we know (their own comments).
+  ticket.value.comments = withComment(ticket.value.comments, { ...comment, authorId: comment.authorId ?? ticket.value.comments.find((c) => c.id === comment.id)?.authorId ?? null })
 }
 
 /** Keeps names we already know when an update arrives without them (outside people get no user ids). */
@@ -61,7 +68,8 @@ function applyTicket(t: TicketDTO) {
 }
 
 onRealtime('comment.created', addComment)
-onRealtime('comment.deleted', ({ id: commentId, ticketId }) => ticketId === id.value && removeComment(commentId))
+onRealtime('comment.updated', updateComment)
+onRealtime('comment.deleted', ({ id: commentId, ticketId, kept }) => ticketId === id.value && removeComment(commentId, kept))
 onRealtime('ticket.updated', applyTicket)
 onRealtime('ticket.deleted', async ({ id: deleted }) => {
   if (deleted !== id.value) return
@@ -324,6 +332,7 @@ async function copyReference() {
                 :team-badges="!internal"
                 :allow-internal="staff"
                 @posted="addComment"
+                @updated="updateComment"
                 @deleted="removeComment"
               />
             </div>

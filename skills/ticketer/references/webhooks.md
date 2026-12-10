@@ -25,9 +25,10 @@ across retries), `webhook-timestamp` (Unix seconds) and `webhook-signature` (`v1
 ```
 
 `actor.type` is `user`, `app` (an integration or GitHub sync) or `system`. `changes` is set on `*.updated` events.
-Events: `ticket.created|updated|deleted`, `ticket.comment.created|deleted` (`data.internal` marks notes),
+Events: `ticket.created|updated|deleted`, `ticket.comment.created|updated|deleted` (`data.internal` marks notes;
+on `*.comment.deleted`, `data.kept` is true when the comment had replies and stays as an empty placeholder),
 `conversation.created|updated`, `conversation.message.created`, `project.updated|deleted`,
-`task.created|updated|deleted`, `task.comment.created|deleted`, and `webhook.test`.
+`task.created|updated|deleted`, `task.comment.created|updated|deleted`, and `webhook.test`.
 
 ## Verify, then answer fast
 

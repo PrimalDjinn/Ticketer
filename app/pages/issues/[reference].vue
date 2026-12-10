@@ -25,6 +25,9 @@ const visibility = useDocumentVisibility()
 useIntervalFn(() => visibility.value === 'visible' && refresh(), 30_000)
 onRealtime('issue.updated', (changed) => changed.reference === reference.value && refresh())
 onRealtime('issue.removed', (gone) => gone.reference === reference.value && refresh())
+// Followers and the reporter also hear about each reply edited or deleted (everyone else through `issue.updated`).
+onRealtime('comment.updated', (c) => c.ticketId === issue.value?.id && refresh())
+onRealtime('comment.deleted', (c) => c.ticketId === issue.value?.id && refresh())
 
 const description = computed(() => issue.value?.excerpt.slice(0, 200) ?? '')
 useSeoMeta({
@@ -138,6 +141,9 @@ const [DefinePage, ReusePage] = createReusableTemplate()
                   <span class="text-sm font-medium text-highlighted">{{ comment.authorName }}</span>
                   <UBadge v-if="comment.fromTeam" label="Team" size="sm" variant="soft" color="primary" icon="i-lucide-badge-check" />
                   <NuxtTime :datetime="comment.createdAt" relative class="text-xs text-muted" />
+                  <UTooltip v-if="comment.editedAt && (comment.body || comment.attachments.length)" :text="`Edited ${formatDateTime(comment.editedAt)}`">
+                    <span class="text-xs text-dimmed">(edited)</span>
+                  </UTooltip>
                   <span v-if="parent" class="text-xs text-dimmed">· replying to {{ parent.authorName }}</span>
                 </div>
                 <MDC v-if="comment.body" :value="comment.body" :parser-options="userMarkdown" class="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0 mt-1 text-sm text-default" />

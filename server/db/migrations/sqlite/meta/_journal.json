@@ -162,6 +162,13 @@
       "when": 1796902392481,
       "tag": "0022_task_comment_internal",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1796908172475,
+      "tag": "0023_comment_edits",
+      "breakpoints": true
     }
   ]
 }

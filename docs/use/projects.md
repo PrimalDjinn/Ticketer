@@ -54,7 +54,8 @@ type its reference (such as `WEB-12`) or words from its title in the command pal
 | `/` | Focus the filter bar | A project |
 | `Ctrl+B` or `Cmd+B` | Switch between board and list | A project |
 | `Ctrl+K` or `Cmd+K` | Open the command palette to search tickets, tasks, conversations and pages | Anywhere in the app |
-| `Ctrl+Enter` or `Cmd+Enter` | Send a comment | A comment box |
+| `Ctrl+Enter` or `Cmd+Enter` | Send a comment, or save the comment you're editing | A comment box |
+| `Esc` | Stop editing a comment without saving | A comment you're editing |
 | `Esc` | Close the task panel | An open task |
 
 ## Work with a task
@@ -71,6 +72,16 @@ progress shows on the task, with a **Stop** button; its questions and answers ap
 
 Descriptions and comments are written in Markdown, as on GitHub: `**bold**`, lists, `- [ ]` checklists, `` `code` ``,
 code blocks, tables and links. To change the description, click it; the editor shows the Markdown.
+
+### Edit or delete a comment
+
+To change your own comment, select **Edit** under it, change the text, and select **Save**. The comment then shows
+**(edited)**; point at it to see when. Nobody can edit someone else's comment. Comments that came from GitHub (marked
+**via GitHub**) are edited on GitHub. If the project posts task comments to GitHub, your edit updates the copy there too.
+
+To delete a comment, select **Delete** under it, then **Delete comment**. You can delete your own comments; admins can
+delete any comment. A comment with replies stays in the thread as **This comment was removed.**, so the replies aren't
+lost. A copy already posted to GitHub stays on GitHub.
 
 Use a fenced `mermaid` code block to draw a diagram in a description or comment:
 

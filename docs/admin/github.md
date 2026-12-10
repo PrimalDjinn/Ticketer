@@ -21,14 +21,15 @@ step both ways.
 | Moving the task into or out of a done column | Closing (as completed) or reopening the issue |
 | Labels | The issue's labels. Missing labels are created on the repository. |
 | Assignee changes | The issue's mapped assignees. GitHub-only assignees stay in place. |
-| A comment, if you turn it on | A comment by the app, starting with the author's name |
+| A comment, if you turn it on, and its author's edits | A comment by the app, starting with the author's name |
 
 Mentions of people on the team (`@Name`) go to GitHub as their email address, so they don't notify a GitHub user who
 happens to have that login, and come back as `@Name`. Other `@handles` are left as written. If the repository is
 public, those email addresses are public too.
 
 Priority, due dates and pull requests don't sync. Deleting a task leaves its issue on GitHub; deleting or
-transferring an issue unlinks its task.
+transferring an issue unlinks its task. Deleting a task comment in Ticketer leaves its copy on GitHub. When a comment
+is deleted on GitHub, its replies written in Ticketer stay, under a note that the comment was removed.
 
 Each project syncs with one repository, and each repository with one project.
 

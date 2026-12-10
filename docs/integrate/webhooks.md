@@ -56,13 +56,14 @@ webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
 | `ticket.updated` | Status, assignee, title, urgency or visibility changes. Replies that move the status count too. |
 | `ticket.deleted` | A ticket is deleted. `data` has its `id`. |
 | `ticket.comment.created` | A reply or internal note is added to a ticket. `data.internal` says which. |
-| `ticket.comment.deleted` | A reply is deleted. |
+| `ticket.comment.updated` | Its author edits a reply or internal note. `data` is the comment; `changes.body` has the old and new text. |
+| `ticket.comment.deleted` | A reply or internal note is deleted. `data` has its `id`, `ticketId`, `internal`, and `kept`: `true` when it had replies, so it stays as an empty "removed" placeholder and the replies stay. |
 | `conversation.created` | A support chat starts. |
 | `conversation.updated` | A chat is assigned, closed or reopened. |
 | `conversation.message.created` | A message or internal note is sent in a chat. |
 | `project.updated`, `project.deleted` | A project's name, statuses or fields change, or it's deleted. |
 | `task.created`, `task.updated`, `task.deleted` | Tasks change, including through GitHub sync. |
-| `task.comment.created`, `task.comment.deleted` | Task comments. |
+| `task.comment.created`, `task.comment.updated`, `task.comment.deleted` | Task comments, including comments edited or deleted on GitHub. `task.comment.deleted` has `kept`, as for tickets. |
 | `monitor.down`, `monitor.up` | A [monitor](/admin/monitoring) went down or came back. `data` has its `id`, `name`, `error` and `downMinutes`. |
 | `webhook.test` | **Send a test event** in Settings. Not retried. |
 

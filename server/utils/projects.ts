@@ -179,6 +179,7 @@ export async function toTaskCommentDTOs(rows: (typeof schema.taskComments.$infer
     internal: c.internal,
     body: c.body,
     createdAt: c.createdAt,
+    editedAt: c.editedAt,
     attachments: files.get(c.id) ?? [],
   }))
 }

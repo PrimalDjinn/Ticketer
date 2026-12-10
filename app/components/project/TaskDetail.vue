@@ -239,11 +239,17 @@ function addComment(comment: CommentDTO) {
   if (!current || comment.ticketId !== current.id) return
   if (!current.comments.some((c) => c.id === comment.id)) current.comments.push(comment)
 }
-function removeComment(commentId: number) {
+/** A comment with replies stays as a "removed" placeholder (`kept`); `gone` are rows the server deleted. */
+function removeComment(commentId: number, kept: boolean, gone: number[] = []) {
   const current = task.value
   if (!current) return
-  const gone = commentThreadIds(current.comments, commentId) // replies go with their parent
-  current.comments = current.comments.filter((c) => !gone.has(c.id))
+  let list = withoutComment(current.comments, commentId, kept)
+  for (const other of gone) if (other !== commentId) list = withoutComment(list, other, false)
+  current.comments = list
+}
+function updateComment(comment: CommentDTO) {
+  const current = task.value
+  if (current && comment.ticketId === current.id) current.comments = withComment(current.comments, comment)
 }
 
 // --- realtime -----------------------------------------------------------------------------------------------------
@@ -280,8 +286,11 @@ onRealtime('task.deleted', ({ id }) => {
 onRealtime('task.comment.created', ({ taskId, ...comment }) => {
   if (taskId === task.value?.id) addComment(comment)
 })
-onRealtime('task.comment.deleted', ({ id, taskId }) => {
-  if (taskId === task.value?.id) removeComment(id)
+onRealtime('task.comment.updated', ({ taskId, ...comment }) => {
+  if (taskId === task.value?.id) updateComment(comment)
+})
+onRealtime('task.comment.deleted', ({ id, taskId, kept }) => {
+  if (taskId === task.value?.id) removeComment(id, kept)
 })
 onRealtime('labels.updated', (list) => {
   if (board.value) board.value.labels = list
@@ -657,6 +666,7 @@ function openInPlace(event: MouseEvent, id: number) {
               :readonly="!canEdit"
               allow-internal
               @posted="addComment"
+              @updated="updateComment"
               @deleted="removeComment"
             />
           </div>
