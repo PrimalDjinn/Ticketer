@@ -62,11 +62,13 @@ const { data, status } = await useFetch<AuditPage>('/api/settings/audit', {
   default: () => ({ items: [], total: 0, page: 1, pageSize: 50, actors: [] }),
 })
 
+const sitePaths = useSitePaths()
 const exportUrl = computed(() => {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(apiQuery.value)) if (value !== undefined && key !== 'page') params.set(key, String(value))
   const query = params.toString()
-  return `/api/settings/audit/export${query ? `?${query}` : ''}`
+  // An external link (a file download), so the base path isn't added for us.
+  return sitePaths.path(`/api/settings/audit/export${query ? `?${query}` : ''}`)
 })
 
 const actorItems = computed(() => [

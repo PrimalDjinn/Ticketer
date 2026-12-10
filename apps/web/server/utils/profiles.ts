@@ -79,7 +79,7 @@ export async function requestEmailChange(event: H3Event, user: UserRow, email: s
     tokenHash: await sha256(token),
     expiresAt: new Date(Date.now() + EMAIL_CHANGE_TTL_HOURS * 60 * 60_000),
   })
-  const link = `${siteOrigin(event)}/auth/confirm-email/${token}`
+  const link = publicUrl(event, `/auth/confirm-email/${token}`)
   const brand = brandName(await readBranding(), event)
   const sent = await sendMail(event, { to: email, subject: `Confirm your new ${brand} email address`, ...(await emailChangeMail(link, EMAIL_CHANGE_TTL_HOURS)) }).catch((error) => {
     log.error('email change mail failed', error instanceof Error ? error.message : error)
@@ -145,7 +145,7 @@ export async function sendPasswordReset(event: H3Event, user: Pick<UserRow, 'id'
   if (!user.email) return false
   const token = randomToken()
   await db.insert(schema.passwordResets).values({ userId: user.id, tokenHash: await sha256(token), expiresAt: new Date(Date.now() + 60 * 60 * 1000) })
-  const link = `${siteOrigin(event)}/auth/reset/${token}`
+  const link = publicUrl(event, `/auth/reset/${token}`)
   return sendMail(event, { to: user.email, subject: `Reset your ${brandName(await readBranding(), event)} password`, ...(await passwordResetMail(link)) })
 }
 

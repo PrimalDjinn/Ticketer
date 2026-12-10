@@ -59,7 +59,7 @@ Each variable pins one field in **Settings** > **Sign-in**. See [Set up single s
 | `NUXT_OIDC_ROLE_GROUPS` | None | Group-to-role mapping: `role:group` pairs separated by commas, such as `admin:ticketer-admins,member:staff`. | Both |
 | `NUXT_OIDC_ONLY` | `false` | `true` hides password sign-in (except for admins), sign-up and reset. | Both |
 | `NUXT_OIDC_ALLOW_PASSWORD` | `false` | Escape hatch: `true` keeps password sign-in, sign-up and reset working whatever `NUXT_OIDC_ONLY` or **Single sign-on only** says. Remove it once single sign-on works again. | Both |
-| `NUXT_OIDC_REDIRECT_URL` | `<origin>/auth/oidc/callback` | Full callback URL. Set it only when a proxy hides the public address. | Both |
+| `NUXT_OIDC_REDIRECT_URL` | `<origin>/auth/oidc/callback`, with `NUXT_APP_BASE_URL` before `auth/` when set | Full callback URL. Set it only when a proxy hides the public address. | Both |
 
 ## Appearance
 
@@ -71,7 +71,30 @@ Each variable pins one field in **Settings** > **Sign-in**. See [Set up single s
 
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
-| `NUXT_SITE_URL` | The address the team last opened Ticketer at | Public address, such as `https://tickets.example.com`. Used for links in emails sent on a schedule, such as due-date reminders, and for the logo in emails. | Both |
+| `NUXT_SITE_URL` | The address of the request; for scheduled emails, the address the team last opened Ticketer at | Public origin, such as `https://tickets.example.com`. Every link Ticketer sends out starts with it: emails (invitations, password resets, notifications, reminders), the logo in emails, links given to other apps, GitHub issues and the GitHub App's addresses. Give the origin only. A path is accepted only if it equals `NUXT_APP_BASE_URL`; any other path is ignored, with a warning in the log. | Both |
+| `NUXT_APP_BASE_URL` | `/` | The path Ticketer is served at, such as `/support/`, when it shares a host with other sites. Every page, API route, file and the realtime connection then live under it, and `/` itself is not served. Set when the server starts; no rebuild needed. See [Serve Ticketer under a path](/guide/docker#serve-ticketer-under-a-path). | Both |
+
+Links in emails are `NUXT_SITE_URL` (or the request's origin), then `NUXT_APP_BASE_URL`, then the page: with
+`NUXT_SITE_URL=https://example.com` and `NUXT_APP_BASE_URL=/support/`, a password reset link starts with
+`https://example.com/support/auth/reset/`. Discovery documents that clients fetch from Ticketer itself, such as
+`/.well-known/oauth-authorization-server`, and the single sign-on callback use the address of the request, so they
+always match the host the person or client is on.
+
+### Under a path
+
+With `NUXT_APP_BASE_URL` set to a path such as `/support/`:
+
+- The sign-in cookie is named after the path (`nuxt-auth-session-support`) and limited to it (`Path=/support`), like
+  Ticketer's other cookies, so sites under other paths of the same host never see or replace it. Set
+  `NUXT_SESSION_NAME` or `NUXT_SESSION_COOKIE_PATH` to choose other values.
+- Changing the path, or adding one to an existing site, signs everyone out once, because the cookie's name changes.
+- The light or dark mode choice is kept in the browser's local storage, which every path on the host shares.
+
+## Security
+
+| Variable | Default | Description | Applies to |
+| --- | --- | --- | --- |
+| `NUXT_CONTENT_SECURITY_POLICY` | Enforced | Every page carries a Content-Security-Policy: scripts only from this host (and the bot-protection provider), no plugins, and no framing by other sites. `report-only` only reports violations in the browser's console; `off` sends no policy. Use them if something you add in front of Ticketer, such as an analytics script injected by a proxy, stops working. | Both |
 
 ## Bot protection
 

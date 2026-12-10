@@ -10,6 +10,6 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     const code = error instanceof OidcError ? error.code : 'failed'
     useLogger('oidc').error('could not start single sign-on', error instanceof Error ? error.message : error)
-    return sendRedirect(event, loginErrorUrl(code, redirect), 302)
+    return sendRedirect(event, sitePath(loginErrorUrl(code, redirect)), 302)
   }
 })

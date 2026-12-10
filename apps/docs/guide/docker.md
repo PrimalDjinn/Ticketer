@@ -67,8 +67,8 @@ Database migrations run before the server answers its first request.
 | Port | `${TICKETER_BIND:-127.0.0.1}:${TICKETER_PORT:-3000}` on the host, `3000` in the container |
 | Volume | `ticketer_data` at `/app/.data` |
 | Secrets | `NUXT_APP_SECRET`, `NUXT_MAIL_SMTP_URL` and `NUXT_ADMIN_PASSWORD` are passed as Compose secrets |
-| Environment | `NUXT_MAIL_FROM`, `NUXT_ADMIN_EMAIL`, `NUXT_TRUST_PROXY` |
-| Health check | `GET /healthz`, which also checks the database |
+| Environment | `NUXT_MAIL_FROM`, `NUXT_ADMIN_EMAIL`, `NUXT_TRUST_PROXY`, `NUXT_SITE_URL`, `NUXT_APP_BASE_URL` |
+| Health check | `GET /healthz` (under `NUXT_APP_BASE_URL` when set), which also checks the database |
 | Logs | `json-file`, 5 files of 10 MB |
 
 By default the port listens on `127.0.0.1` only. Put a reverse proxy in front of it, use the tunnel described below,
@@ -99,6 +99,73 @@ Only set it when the proxy is the only way in. With `cloudflare`, anyone who can
 `CF-Connecting-IP`, so keep `TICKETER_BIND` at `127.0.0.1` or firewall the port. With a number, your proxy must put the visitor's address last
 in `X-Forwarded-For`, as nginx (with `$proxy_add_x_forwarded_for`), Caddy and Traefik do. With `none` and a proxy in
 front anyway, the log warns `requests come through a proxy but NUXT_TRUST_PROXY is not set`.
+
+## Serve Ticketer under a path
+
+Ticketer can share a host with other sites, at a path such as `https://example.com/support/`. Every page, API route,
+file and the realtime connection then live under that path, and Ticketer doesn't answer anything outside it.
+
+1. Set the path and the public origin, in the same shell or `.env` file as `NUXT_APP_SECRET`:
+
+   ```bash
+   export NUXT_APP_BASE_URL=/support/
+   export NUXT_SITE_URL=https://example.com
+   ```
+
+   `NUXT_SITE_URL` is the origin only; links in emails become `https://example.com/support/…`.
+
+2. Send the path to Ticketer **without removing it**: Ticketer expects to see `/support/…` in every request.
+
+   With Caddy, use `handle`, not `handle_path` (which removes the path):
+
+   ```txt
+   example.com {
+     redir /support /support/ 308
+     handle /support/* {
+       reverse_proxy 127.0.0.1:3000
+     }
+   }
+   ```
+
+   With nginx, give `proxy_pass` no path, so the request path is passed on as it is, and let WebSockets through:
+
+   ```nginx
+   location /support/ {
+     proxy_pass http://127.0.0.1:3000;
+     proxy_http_version 1.1;
+     proxy_set_header Host $host;
+     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+     proxy_set_header X-Forwarded-Proto $scheme;
+     proxy_set_header Upgrade $http_upgrade;
+     proxy_set_header Connection "upgrade";
+   }
+   ```
+
+3. Restart the container:
+
+   ```sh
+   docker compose -f docker-compose.prod.yml up -d
+   ```
+
+4. Open `https://example.com/support/` and sign in again. The sign-in cookie is named after the path, so adding or
+   changing the path signs everyone out once.
+
+Under a path:
+
+| What | Where |
+| --- | --- |
+| Health check | `/support/healthz` |
+| API description | `/support/api/v1/openapi.json` |
+| MCP server | `/support/mcp`, which points apps at `/support/.well-known/oauth-protected-resource/mcp` |
+| OAuth discovery | `/support/.well-known/oauth-authorization-server` (issuer `https://example.com/support`) |
+| Single sign-on callback | `/support/auth/oidc/callback`. Register this URL with your identity provider. |
+
+Some OAuth clients look for the discovery document at the root of the host instead, at
+`/.well-known/oauth-authorization-server/support`. If an app can't find Ticketer's sign-in, forward that path to
+`/support/.well-known/oauth-authorization-server` in your proxy.
+
+Ticketer's cookies are limited to the path, so other sites on the host don't receive them. They share the browser
+origin, though, so only put sites you trust on the same host.
 
 ## Back up your data
 

@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   const log = useLogger('integrations')
   setResponseHeader(event, 'cache-control', 'no-store')
   setResponseHeader(event, 'referrer-policy', 'no-referrer')
-  const fail = (reason: string) => sendRedirect(event, `/auth/login?error=launch_${reason}`, 302)
+  const fail = (reason: string) => sendRedirect(event, sitePath(`/auth/login?error=launch_${reason}`), 302)
 
   const parsed = await getValidatedQuery(event, (value) => flatQueryShape.safeParse(value))
   if (!parsed.success) return fail('invalid')
@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
     if (!prefill.success) log.warn('prefill launch with invalid fields; opening an empty form', { appId: app.id })
     setBackLink(event, app, returnUrl)
     log.info('prefill launch', { appId: app.id })
-    return sendRedirect(event, prefillPath(app, prefill.success ? prefill.data : {}), 302)
+    return sendRedirect(event, sitePath(prefillPath(app, prefill.success ? prefill.data : {})), 302)
   }
 
   // Wrong signatures per address: someone guessing at a signing secret is stopped for a while.
@@ -80,7 +80,7 @@ export default defineEventHandler(async (event) => {
       .where(eq(schema.integrationApps.id, app.id))
     log.info('signed in with a signed launch link', { appId: app.id, userId: user.id, created, target })
     await audit(event, 'auth.signed_in', { type: 'user', id: user.id, name: user.email ?? displayName(user) }, { method: 'launch_link', app: { id: app.id, name: app.name } }, { actor: personActor(user) })
-    return sendRedirect(event, target, 302)
+    return sendRedirect(event, sitePath(target), 302)
   } catch (error) {
     const status = error && typeof error === 'object' && 'statusCode' in error ? Number(error.statusCode) : 500
     log.warn('signed launch failed', { appId: app.id, status, message: error instanceof Error ? error.message : String(error) })

@@ -7,7 +7,7 @@ const route = useRoute()
 const id = computed(() => Number(route.params.id))
 const { user, internal, staff, admin, registered } = useAccess()
 const toast = useToast()
-const requestUrl = useRequestURL()
+const sitePaths = useSitePaths()
 
 // deep: realtime handlers patch comments and status in place.
 const { data: ticket, error, refresh } = await useFetch<TicketDetailDTO>(() => `/api/tickets/${id.value}`, { deep: true })
@@ -23,7 +23,7 @@ const isPublic = computed(() => ticket.value?.visibility === 'public')
 /** Mirrors the server: staff anywhere, the reporter on their own ticket, registered outside people on public tickets. */
 const canReply = computed(() => staff.value || isReporter.value || (isPublic.value && registered.value && !internal.value))
 const canFollow = computed(() => registered.value || isReporter.value)
-const publicLink = computed(() => (ticket.value ? `${requestUrl.origin}/issues/${ticket.value.reference}` : ''))
+const publicLink = computed(() => (ticket.value ? sitePaths.url(`/issues/${ticket.value.reference}`) : ''))
 
 const thread = computed<CommentNode[]>(() => commentTree(ticket.value?.comments ?? []))
 const publicCount = computed(() => ticket.value?.comments.filter((c) => !c.internal).length ?? 0)

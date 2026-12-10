@@ -126,7 +126,7 @@ export function clientRedirect(event: H3Event, input: AuthorizeRequest, params: 
   const url = new URL(input.redirect_uri)
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
   if (input.state) url.searchParams.set('state', input.state)
-  url.searchParams.set('iss', siteOrigin(event))
+  url.searchParams.set('iss', requestSiteRoot(event))
   return url.toString()
 }
 
@@ -255,8 +255,12 @@ export async function registerClient(input: z.output<typeof registrationBody>) {
   }
 }
 
+/**
+ * RFC 8414 metadata. The issuer is the site on the host the client asked (the origin, plus the base path when Ticketer
+ * is served under one: `https://x.example/acme`), so it always matches the address the document was fetched from.
+ */
 export function authorizationServerMetadata(event: H3Event) {
-  const origin = siteOrigin(event)
+  const origin = requestSiteRoot(event)
   return {
     issuer: origin,
     authorization_endpoint: `${origin}/oauth/authorize`,
@@ -275,7 +279,7 @@ export function authorizationServerMetadata(event: H3Event) {
 }
 
 export function protectedResourceMetadata(event: H3Event, path = '/mcp') {
-  const origin = siteOrigin(event)
+  const origin = requestSiteRoot(event)
   return {
     resource: `${origin}${path}`,
     authorization_servers: [origin],

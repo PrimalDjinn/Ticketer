@@ -7,18 +7,20 @@ export interface SyncedLink {
 }
 
 /** Translate destinations only; code samples and unknown mappings remain untouched. */
-export function translateSyncedLinks(text: string, origin: string, mappings: SyncedLink[], direction: 'github' | 'ticketer') {
-  const site = new URL(origin)
+export function translateSyncedLinks(text: string, siteUrl: string, mappings: SyncedLink[], direction: 'github' | 'ticketer') {
+  // The site's address: an origin, or an origin with the base path Ticketer is served at (`https://x.example/acme/`).
+  const site = new URL(siteUrl)
+  if (!site.pathname.endsWith('/')) site.pathname += '/'
   function destination(raw: string) {
     let url: URL
     try { url = new URL(raw) } catch { return raw }
     for (const mapping of mappings) {
       const github = new URL(mapping.githubUrl)
-      const local = new URL(`/projects/${mapping.projectKey}/${mapping.taskNumber}`, site)
+      const local = new URL(`projects/${mapping.projectKey}/${mapping.taskNumber}`, site)
       if (direction === 'github') {
         if (url.origin !== site.origin) continue
         const canonical = url.pathname === local.pathname
-        const query = url.pathname === `/projects/${mapping.projectKey}` && url.searchParams.get('task') === String(mapping.taskId)
+        const query = url.pathname === new URL(`projects/${mapping.projectKey}`, site).pathname && url.searchParams.get('task') === String(mapping.taskId)
         if (!canonical && !query) continue
         if (url.hash) {
           const comment = mapping.comments.find(c => url.hash === `#comment-${c.id}`)

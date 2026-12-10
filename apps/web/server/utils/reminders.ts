@@ -122,12 +122,11 @@ async function reminderRecipients(taskId: number, assigneeId: string | null) {
 
 /**
  * Scheduled jobs have no incoming request to learn the site's address from. `NUXT_SITE_URL` sets it; otherwise the
- * address the team last used is remembered (see server/middleware/site-origin.ts).
+ * address the team last used is remembered (by `rememberSiteOrigin`, from server/middleware/1.session.ts). An origin
+ * only: links add the base path (see server/utils/site.ts).
  */
 export async function knownSiteOrigin() {
-  const configured = useRuntimeConfig().siteUrl
-  if (configured) return new URL(configured).origin
-  return (await getSetting('siteOrigin', z.url())) ?? null
+  return configuredSiteOrigin() ?? (await getSetting('siteOrigin', z.url())) ?? null
 }
 
 let rememberedOrigin: string | undefined

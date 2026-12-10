@@ -87,7 +87,7 @@ export function toAttachmentDTO(a: typeof schema.attachments.$inferSelect): Atta
     name: a.name,
     contentType: a.contentType,
     size: a.size,
-    url: `/files/${a.id}/${encodeURIComponent(a.name)}`,
+    url: sitePath(`/files/${a.id}/${encodeURIComponent(a.name)}`),
     createdAt: a.createdAt,
   }
 }

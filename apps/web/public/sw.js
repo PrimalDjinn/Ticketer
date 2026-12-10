@@ -1,8 +1,14 @@
 // Ticketer service worker: shows Web Push notifications when no Ticketer tab is in front of you, and opens the
 // right page when one is clicked. It caches nothing.
+//
+// It is registered at the site's base path (`/`, or e.g. `/acme/` when several sites share a host), and that is its
+// scope. Notifications carry app paths such as `/tickets/1`, which are resolved within the scope.
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
+
+/** `/tickets/1` → `https://tickets.example.com/acme/tickets/1` (the scope always ends with a slash). */
+const siteUrl = (path) => new URL(String(path || '/').replace(/^\/+/, ''), self.registration.scope).href
 
 self.addEventListener('push', (event) => {
   let message = { title: 'Ticketer', body: '', link: '/', tag: undefined }
@@ -20,8 +26,8 @@ self.addEventListener('push', (event) => {
         body: message.body,
         tag: message.tag,
         renotify: !!message.tag,
-        icon: '/favicon.ico',
-        badge: '/favicon.ico',
+        icon: siteUrl('/favicon.ico'),
+        badge: siteUrl('/favicon.ico'),
         data: { link: message.link || '/' },
       })
     })(),
@@ -30,11 +36,12 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const target = new URL(event.notification.data?.link || '/', self.location.origin).href
+  const target = siteUrl(event.notification.data?.link)
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      const existing = windows.find((w) => new URL(w.url).origin === self.location.origin)
+      // A tab of this site: same origin and within the scope (other sites may share the host).
+      const existing = windows.find((w) => w.url.startsWith(self.registration.scope))
       if (existing) {
         await existing.focus()
         if ('navigate' in existing) await existing.navigate(target).catch(() => existing.postMessage({ type: 'navigate', url: target }))

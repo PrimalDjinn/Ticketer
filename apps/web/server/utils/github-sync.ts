@@ -142,8 +142,8 @@ export async function pushTaskNow(event: H3Event, taskId: number, options: PushT
     readBranding(),
   ])
   const ref = `${project!.key}-${task.number}`
-  const origin = (await knownSiteOrigin()) ?? siteOrigin(event)
-  const body = issueBody(await githubContextLinks(event, await mentionsToGithub(task.description), 'github'), ref, `${origin}/projects/${project!.key}/${task.number}`, brandName(branding, event))
+  const taskUrl = (await knownPublicUrl(`/projects/${project!.key}/${task.number}`)) ?? publicUrl(event, `/projects/${project!.key}/${task.number}`)
+  const body = issueBody(await githubContextLinks(event, await mentionsToGithub(task.description), 'github'), ref, taskUrl, brandName(branding, event))
   const state = status?.isDone ? 'closed' : 'open'
   const fields = { title: task.title, body, labels, state, ...(state === 'closed' && { state_reason: 'completed' }) }
 

@@ -34,6 +34,7 @@ const members = computed(() => board.value?.members ?? [])
 const mentionable = computed(() => members.value.filter((m) => !m.suspended && (!m.agent || m.agent.mentionable)))
 const status = computed(() => statuses.value.find((s) => s.id === task.value?.statusId))
 const projectColor = computed(() => board.value?.project.color ?? task.value?.project.color)
+const sitePaths = useSitePaths()
 const fullLink = computed(() => (task.value ? `/projects/${task.value.project.key}/${task.value.number}` : ''))
 const parentLink = computed(() => {
   const parent = task.value?.parent
@@ -306,7 +307,7 @@ onRealtimeResync(() => {
 
 // --- menu ---------------------------------------------------------------------------------------------------------
 async function copyLink() {
-  await navigator.clipboard.writeText(new URL(fullLink.value, window.location.origin).href)
+  await navigator.clipboard.writeText(sitePaths.url(fullLink.value))
   toast.add({ title: 'Link copied', icon: 'i-lucide-link' })
 }
 

@@ -1,11 +1,13 @@
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
+import { DEFAULT_SESSION_COOKIE } from './shared/utils/base-path'
 
 // Two deploy targets from one codebase:
 //   - Cloudflare (`pnpm build:cloudflare`, preset cloudflare-durable): D1 + R2 + a Durable Object for realtime.
 //   - Node/Bun (`pnpm build:node`, preset node-server): libsql SQLite file + filesystem blobs under `.data/`.
 // NuxtHub picks the drivers from the preset, so app code only ever imports `hub:db` / `hub:blob`.
 const preset = process.env.NITRO_PRESET || ''
+const basePathEnv = fileURLToPath(new URL('./server/base-path-env.ts', import.meta.url))
 const isCloudflare = preset.startsWith('cloudflare')
 
 // Cloudflare resources are declared in the repository's wrangler.jsonc (at the root); scripts/build.mjs applies
@@ -24,11 +26,13 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  // The path the site is served at is set when the server starts (NUXT_APP_BASE_URL, e.g. /acme/), not at build time:
+  // the same build runs at / and under a path. See server/base-path-env.ts and shared/utils/base-path.ts.
   app: {
     head: {
       title: 'Ticketer',
       htmlAttrs: { lang: 'en' },
-      link: [{ rel: 'icon', href: '/favicon.ico' }],
+      // The icon link is added by app/plugins/site.ts, with the base path.
     },
   },
 
@@ -62,9 +66,19 @@ export default defineNuxtConfig({
       // receivers such as n8n on the same network. Off by default: it lets admins make the server call internal hosts.
       allowPrivateNetwork: false,
     },
-    // Public address (NUXT_SITE_URL), e.g. https://tickets.example.com. Used for links in emails sent by scheduled jobs
-    // such as due-date reminders, which have no request to read it from. Unset = the address the team last used.
+    // Public address (NUXT_SITE_URL), e.g. https://tickets.example.com: the origin of every link Ticketer sends out
+    // (emails, push, links given to other apps, GitHub), followed by the base path (NUXT_APP_BASE_URL). Unset = the
+    // address of the request, or for scheduled jobs the address the team last used. See server/utils/site.ts.
     siteUrl: '',
+    // The sign-in cookie (nuxt-auth-utils). Declared so NUXT_SESSION_NAME and NUXT_SESSION_COOKIE_PATH apply; under a base
+    // path both default to values of their own (server/base-path-env.ts).
+    session: {
+      name: DEFAULT_SESSION_COOKIE,
+      cookie: { path: '/' },
+    },
+    // Content-Security-Policy on pages (NUXT_CONTENT_SECURITY_POLICY): unset = enforced, `report-only` = only reported in
+    // the browser console, `off` = none. See server/plugins/content-security-policy.ts.
+    contentSecurityPolicy: '',
     // Which forwarding header tells the visitor's address on Node (NUXT_TRUST_PROXY), for rate limits and logs: unset =
     // none (the connecting address), `true` or a number of proxies = X-Forwarded-For, `cloudflare` = CF-Connecting-IP.
     // Cloudflare Workers always use CF-Connecting-IP. See shared/utils/client-ip.ts.
@@ -133,6 +147,11 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    // Evaluated before the rest of the server, so the base path can pick the session cookie's name and path before Nitro
+    // reads its runtime config from the environment.
+    unenv: { polyfill: [basePathEnv] },
+    // Kept although nothing imports from it: it only sets environment variables.
+    moduleSideEffects: [basePathEnv],
     // Workers send mail through the EMAIL binding; keep the SMTP client out of the Worker bundle.
     alias: isCloudflare ? { nodemailer: fileURLToPath(new URL('./server/stubs/nodemailer.ts', import.meta.url)) } : {},
     // Email templates in server/emails are Vue components (Vue Email); the server bundle needs to compile them.

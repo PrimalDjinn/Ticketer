@@ -21,11 +21,12 @@ export default defineNuxtPlugin(async () => {
     { immediate: true },
   )
 
+  const favicon = joinBasePath(useRuntimeConfig().app.baseURL, '/favicon.ico')
   useHead({
     titleTemplate: (title) => {
       const name = site.value?.name ?? 'Ticketer'
       return title && title !== name ? `${title} · ${name}` : name
     },
-    link: computed(() => (site.value?.logoUrl ? [{ rel: 'icon', href: site.value.logoUrl, key: 'favicon' }] : [{ rel: 'icon', href: '/favicon.ico', key: 'favicon' }])),
+    link: computed(() => (site.value?.logoUrl ? [{ rel: 'icon', href: site.value.logoUrl, key: 'favicon' }] : [{ rel: 'icon', href: favicon, key: 'favicon' }])),
   })
 })

@@ -186,8 +186,9 @@ export function siteOrigin(event: H3Event) {
   return getRequestURL(event, { xForwardedProto: true }).origin
 }
 
+/** The callback on the host the person is on (the sign-in state cookie belongs to that host), unless pinned. */
 export function oidcCallbackUrl(event: H3Event, config: Pick<OidcConfig, 'redirectUrl'>) {
-  return config.redirectUrl || `${siteOrigin(event)}/auth/oidc/callback`
+  return config.redirectUrl || requestSiteUrl(event, '/auth/oidc/callback')
 }
 
 /** https everywhere; plain http only for localhost (development and tests). */
@@ -455,7 +456,7 @@ async function loginStateSession(event: H3Event) {
     name: 'ticketer-oidc',
     password: await deriveSecret('ticketer:oidc-login-state'),
     maxAge: STATE_MAX_AGE,
-    cookie: { httpOnly: true, sameSite: 'lax', path: '/auth/oidc', secure: getRequestURL(event, { xForwardedProto: true }).protocol === 'https:' },
+    cookie: { httpOnly: true, sameSite: 'lax', path: sitePath('/auth/oidc'), secure: getRequestURL(event, { xForwardedProto: true }).protocol === 'https:' },
   })
 }
 
@@ -526,7 +527,7 @@ export async function completeOidcLogin(
   const session = await loginStateSession(event)
   const saved = stateShape.safeParse(session.data)
   await session.clear()
-  deleteCookie(event, 'ticketer-oidc', { path: '/auth/oidc' })
+  deleteCookie(event, 'ticketer-oidc', { path: sitePath('/auth/oidc') })
 
   const config = await oidcConfig(event)
   if (!config.active) throw new OidcError('disabled', 'Single sign-on is not set up')
