@@ -204,6 +204,13 @@
       "when": 1796928509699,
       "tag": "0028_alert_deliveries_ticket_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1796930733744,
+      "tag": "0029_push_devices",
+      "breakpoints": true
     }
   ]
 }

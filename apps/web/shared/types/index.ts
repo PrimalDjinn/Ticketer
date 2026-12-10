@@ -30,8 +30,10 @@ export interface PublicUser {
 
 /** A signed-in browser, on the Account page. */
 export interface DeviceDTO {
+  /** A browser session's id, or `app_<grant id>` for a sign-in of the desktop and mobile app. */
   id: string
-  /** "Firefox on Windows". */
+  kind: 'browser' | 'app'
+  /** "Firefox on Windows", "Tenzi app on Android". */
   label: string
   browser: string
   os: string | null
@@ -39,7 +41,7 @@ export interface DeviceDTO {
   ip: string | null
   createdAt: string | number | Date
   lastSeenAt: string | number | Date
-  /** The browser making the request. */
+  /** The browser or app making the request. */
   current: boolean
 }
 

@@ -47,10 +47,13 @@ export async function authenticateNativeToken(event: H3Event, raw: string) {
   event.context.sessionAccount = owner
   setEventActor(event, { type: 'user', id: user.id, name: user.name })
   if (!token.lastUsedAt || Date.now() - token.lastUsedAt.getTime() > 60_000) {
+    // The pages' requests come from the system's web view, whose user agent names the device (Account > Devices).
+    const ip = clientIp(event)?.slice(0, 64) ?? null
+    const userAgent = getRequestHeader(event, 'user-agent')?.slice(0, 512) || null
     event.waitUntil(
       db
         .update(schema.apiTokens)
-        .set({ lastUsedAt: new Date() })
+        .set({ lastUsedAt: new Date(), ...(ip && { ip }), ...(userAgent && !userAgent.startsWith('Tenzi/') && { userAgent }) })
         .where(eq(schema.apiTokens.id, token.id))
         .then(() => {}),
     )
@@ -74,6 +77,8 @@ export async function revokeAppGrants(userId: string, options: { except?: string
       ),
     )
     .returning({ id: schema.apiTokens.id })
+  // Its phones stop getting pushes (the foreign key does this too where SQLite enforces it).
+  if (rows.length) await db.delete(schema.pushDevices).where(inList(schema.pushDevices.grantId, rows.map((r) => r.id)))
   if (rows.length) log.info('app sign-ins ended', { userId, count: rows.length })
   return rows.length
 }

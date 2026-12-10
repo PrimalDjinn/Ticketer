@@ -237,8 +237,12 @@ export async function refreshTokens(input: { refresh_token: string; client_id?: 
 /** RFC 7009: revokes an access or refresh token. Unknown tokens are fine (200), as the RFC asks. */
 export async function revokeToken(token: string) {
   const hash = await sha256(token)
-  await db.delete(schema.apiTokens).where(eq(schema.apiTokens.keyHash, hash))
-  await db.delete(schema.apiTokens).where(eq(schema.apiTokens.refreshHash, hash))
+  const rows = [
+    ...(await db.delete(schema.apiTokens).where(eq(schema.apiTokens.keyHash, hash)).returning({ id: schema.apiTokens.id })),
+    ...(await db.delete(schema.apiTokens).where(eq(schema.apiTokens.refreshHash, hash)).returning({ id: schema.apiTokens.id })),
+  ]
+  // An app sign-in's phones stop getting pushes.
+  if (rows.length) await db.delete(schema.pushDevices).where(inList(schema.pushDevices.grantId, rows.map((r) => r.id)))
 }
 
 export const registrationBody = z.object({

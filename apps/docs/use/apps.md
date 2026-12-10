@@ -53,6 +53,8 @@ server stays in the list.
 
 You can also end the app's sign-in from elsewhere:
 
+- Anyone: under **Account** > **Signed-in devices**, select **Sign out** next to **Tenzi app**, in the browser or
+  in the app on another device.
 - People on the team: in the browser, under **Account** > **Access tokens**, select **Revoke** next to
   **Tenzi app**.
 - Admins: under **Settings** > **API**, for anyone.

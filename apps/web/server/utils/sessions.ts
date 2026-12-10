@@ -90,18 +90,50 @@ export async function sessionStillValid(session: { user?: { id: string }; secure
   return !!device && !device.revokedAt
 }
 
-/** A person's active devices, most recent first, for the Account page. */
-export async function listDevices(userId: string, currentId: string | null): Promise<DeviceDTO[]> {
-  const rows = await db
-    .select()
-    .from(schema.sessions)
-    .where(and(eq(schema.sessions.userId, userId), isNull(schema.sessions.revokedAt)))
-    .orderBy(desc(schema.sessions.lastSeenAt))
-    .limit(100)
-  return rows.map((r) => {
+/** App sign-ins appear among the devices with this prefix on the grant's id. */
+export const APP_DEVICE_PREFIX = 'app_'
+
+/**
+ * A person's active devices, most recent first, for the Account page: browser sessions and the desktop and mobile
+ * app's sign-ins. `current` is the browser session or app grant making the request.
+ */
+export async function listDevices(userId: string, current: { sessionId: string | null; appGrant: string | null }): Promise<DeviceDTO[]> {
+  const [rows, grants, pushes] = await Promise.all([
+    db
+      .select()
+      .from(schema.sessions)
+      .where(and(eq(schema.sessions.userId, userId), isNull(schema.sessions.revokedAt)))
+      .orderBy(desc(schema.sessions.lastSeenAt))
+      .limit(100),
+    db
+      .select({ id: schema.apiTokens.id, ip: schema.apiTokens.ip, userAgent: schema.apiTokens.userAgent, createdAt: schema.apiTokens.createdAt, lastUsedAt: schema.apiTokens.lastUsedAt })
+      .from(schema.apiTokens)
+      .where(and(eq(schema.apiTokens.userId, userId), eq(schema.apiTokens.clientId, NATIVE_APP.clientId)))
+      .limit(100),
+    db.select({ grantId: schema.pushDevices.grantId, platform: schema.pushDevices.platform }).from(schema.pushDevices).where(eq(schema.pushDevices.userId, userId)),
+  ])
+  const apps = grants.map((g): DeviceDTO => {
+    const info = parseUserAgent(g.userAgent)
+    const platform = pushes.find((p) => p.grantId === g.id)?.platform
+    const os = info.os ?? (platform === 'android' ? 'Android' : platform === 'ios' ? 'iOS' : null)
+    return {
+      id: `${APP_DEVICE_PREFIX}${g.id}`,
+      kind: 'app',
+      label: os ? `${NATIVE_APP.name} on ${os}` : NATIVE_APP.name,
+      browser: NATIVE_APP.name,
+      os,
+      mobile: info.mobile || platform === 'android' || platform === 'ios',
+      ip: g.ip,
+      createdAt: g.createdAt,
+      lastSeenAt: g.lastUsedAt ?? g.createdAt,
+      current: g.id === current.appGrant,
+    }
+  })
+  const browsers = rows.map((r): DeviceDTO => {
     const info = parseUserAgent(r.userAgent)
     return {
       id: r.id,
+      kind: 'browser',
       label: deviceLabel(r.userAgent),
       browser: info.browser,
       os: info.os,
@@ -109,9 +141,11 @@ export async function listDevices(userId: string, currentId: string | null): Pro
       ip: r.ip,
       createdAt: r.createdAt,
       lastSeenAt: r.lastSeenAt,
-      current: r.id === currentId,
+      current: r.id === current.sessionId,
     }
   })
+  const seen = (d: DeviceDTO) => new Date(d.lastSeenAt).getTime()
+  return [...browsers, ...apps].sort((a, b) => Number(b.current) - Number(a.current) || seen(b) - seen(a))
 }
 
 /** When each person was last active in a browser (their newest session's `lastSeenAt`). At most 100 ids per query (D1). */
