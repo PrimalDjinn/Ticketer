@@ -110,11 +110,29 @@ The control plane creates a workspace with the Cloudflare API:
 1. A **D1 database**, with the app's migrations applied.
 2. A **user Worker** in a Workers for Platforms dispatch namespace: the same bundle self-hosters deploy, with the
    workspace's D1, the shared R2 bucket, its Durable Object namespace and its settings bound to it.
-3. A **hostname**: `acme.tenzi-app.chiba.llc` on the dispatch Worker, or the team's own domain through Cloudflare for
-   SaaS custom hostnames.
+3. An **address**: `tenzi-app.chiba.llc/acme` for now. The dispatch Worker reads the first path segment and passes the
+   request to that workspace's Worker. A team's own domain (through Cloudflare for SaaS custom hostnames) and
+   subdomains (`acme.tenzi-app.chiba.llc`) can come later; both serve the workspace at the root instead.
 
 Every request reaches the workspace's own Worker, which only has its own database bound. A bug in a query can't read
 another team's rows, because they aren't in that database.
+
+### Workspaces under a path
+
+Serving every workspace from one host means they share one browser origin. The app must therefore work under a base
+path, and keep workspaces apart in the browser:
+
+| Area | Requirement |
+| --- | --- |
+| Routing | Nuxt `app.baseURL` set per workspace at runtime (`NUXT_APP_BASE_URL=/acme/`); every link, API call, asset, WebSocket and redirect uses it. Self-hosters keep `/`. |
+| Cookies | Scoped to the workspace's path (`Path=/acme/`), and named per workspace, so signing in to one workspace never replaces another's session. |
+| Links leaving the app | Emails, notifications, OAuth and OIDC redirect URIs, webhooks, the chat widget's script, public help and issue pages, and `/.well-known` files all include the path. |
+| Browser storage | Local storage, the service worker's scope and push subscriptions are per workspace path. |
+| Safety | One origin means a script running in one workspace could read another's pages in the same browser. User text is already rendered without HTML; on top of that, a strict Content Security Policy, and no customer-supplied HTML or scripts anywhere (custom branding stays images and colours). |
+| Moving later | When a workspace gets a domain or subdomain, the old path redirects permanently. |
+
+The control plane's own pages stay at the root (`/`, `/signup`, `/login`, `/billing`), so workspace slugs can't use
+those names.
 
 **Files.** R2's bucket limit is too low for one bucket per workspace, so workspaces share a bucket and every path
 starts with the workspace id. The prefix is added in the storage driver, not in feature code, so no feature can forget
@@ -271,7 +289,7 @@ The hosted service needs more than today's roles and invitations. In this reposi
 | 1 | Monorepo move; oxlint, Prettier, structure lint, Vitest, Playwright, hooks; CI on the new layout | M |
 | 2 | Native shell for desktop: server picker, OAuth sign-in with PKCE, keychain, realtime with tokens, tray, updater | L |
 | 3 | User management: profiles, avatars, devices, two-factor, suspend, audit log | L |
-| 4 | Managed mode and entitlements; storage prefix; migration rules in CI | M |
+| 4 | Managed mode and entitlements; storage prefix; base path support (routing, cookies, links); migration rules in CI | M |
 | 5 | Mobile apps; push relay; store submissions | L |
 | 6 | Groups, SCIM, Postgres RFC, calls RFC | — |
 
@@ -279,7 +297,7 @@ Phases 2 and 3 can run in parallel once the monorepo exists. The private control
 
 ## Open questions
 
-1. **Domain.** `tenzi.app` once bought; workspaces then move from `*.tenzi-app.chiba.llc` with redirects.
+1. **Domain.** `tenzi.app` once bought; workspaces then move from `tenzi-app.chiba.llc/<slug>` with redirects.
 2. **Push relay for self-hosters.** Free with a rate limit (proposed), paid, or not offered (self-hosters build their
    own app)?
 3. **Minimum supported versions.** Proposed: Windows 10, macOS 12, Ubuntu 22.04, Android 8 (API 26), iOS 16.
