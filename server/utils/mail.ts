@@ -2,6 +2,8 @@ import type { H3Event } from 'h3'
 import type { Component } from 'vue'
 import { render } from '@vue-email/render'
 import { z } from 'zod'
+import AccountNotice from '../emails/AccountNotice.vue'
+import EmailChange from '../emails/EmailChange.vue'
 import Invitation from '../emails/Invitation.vue'
 import Notification from '../emails/Notification.vue'
 import PasswordReset from '../emails/PasswordReset.vue'
@@ -144,6 +146,14 @@ export async function testMail() {
 
 export async function passwordResetMail(link: string) {
   return renderMail(PasswordReset, { brand: await mailBrand(), link })
+}
+
+export async function emailChangeMail(link: string, hours: number) {
+  return renderMail(EmailChange, { brand: await mailBrand(), link, hours })
+}
+
+export async function accountNoticeMail(title: string, lines: string[], footer: string) {
+  return renderMail(AccountNotice, { brand: await mailBrand(), title, lines, footer })
 }
 
 export async function inviteMail(link: string, inviter: string | null, role: UserRole) {

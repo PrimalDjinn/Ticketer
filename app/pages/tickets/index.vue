@@ -316,7 +316,7 @@ const emptyText = computed(() => {
         </template>
         <template #assigneeName-cell="{ row }">
           <span v-if="row.original.assigneeName" class="flex items-center gap-2 text-sm">
-            <UAvatar :text="initials(row.original.assigneeName)" size="2xs" />
+            <UserAvatar :user="{ name: row.original.assigneeName, avatarUrl: staffPeople.find((p) => p.id === row.original.assigneeId)?.avatarUrl }" size="2xs" />
             {{ row.original.assigneeName }}
           </span>
           <span v-else class="text-sm text-dimmed">—</span>

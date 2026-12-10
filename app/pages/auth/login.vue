@@ -44,6 +44,8 @@ const problems: Record<string, { title: string; description?: string }> = {
   oidc_no_email: { title: 'No email address was shared', description: 'Your identity provider did not share an email address. Ask an admin to check the scopes.' },
   oidc_no_access: { title: 'You do not have access yet', description: 'Ask an admin for an invitation.' },
   oidc_invite_used: { title: 'Your invitation was already used', description: 'Try signing in again.' },
+  oidc_suspended: { title: 'Your account is suspended', description: 'Ask an admin if you think this is a mistake.' },
+  launch_suspended: { title: 'Your account is suspended', description: 'Ask the team if you think this is a mistake.' },
   launch_invalid: { title: 'This link is not valid', description: 'Go back to the app you came from and try again.' },
   launch_used: { title: 'This sign-in link was already used', description: 'Go back to the app you came from and open it again.' },
   launch_replayed: { title: 'This sign-in link was already used', description: 'Go back to the app you came from and open it again.' },

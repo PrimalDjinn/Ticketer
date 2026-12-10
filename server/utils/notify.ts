@@ -38,17 +38,20 @@ async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$i
   const [subscriptions, people] = await Promise.all([
     db.select().from(schema.pushSubscriptions).where(inList(schema.pushSubscriptions.userId, userIds)),
     db
-      .select({ id: schema.users.id, email: schema.users.email, role: schema.users.role, isGuest: schema.users.isGuest, emailNotifications: schema.users.emailNotifications })
+      .select({ id: schema.users.id, email: schema.users.email, role: schema.users.role, isGuest: schema.users.isGuest, emailNotifications: schema.users.emailNotifications, suspendedAt: schema.users.suspendedAt })
       .from(schema.users)
       .where(inList(schema.users.id, userIds)),
   ])
   const origin = siteOrigin(event)
   const appName = brandName(await readBranding(), event)
 
+  // Suspended people can't open what they'd be sent to: they keep the in-app notification only.
+  const suspended = new Set(people.filter((p) => p.suspendedAt).map((p) => p.id))
+
   // Web Push
   const gone: number[] = []
   await Promise.all(
-    subscriptions.map(async (sub) => {
+    subscriptions.filter((sub) => !suspended.has(sub.userId)).map(async (sub) => {
       const row = rows.find((r) => r.userId === sub.userId)!
       const result = await sendPush(sub, { title: appName, body: row.message, link: row.link, tag: row.link?.split('#')[0] ?? `n${row.id}` }, { subject: origin })
       if (result === 'gone') gone.push(sub.id)
@@ -60,7 +63,7 @@ async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$i
   // Email
   for (const row of rows) {
     const person = people.find((p) => p.id === row.userId)
-    if (!person?.email || person.isGuest || !wantsEmail(person)) continue
+    if (!person?.email || person.isGuest || person.suspendedAt || !wantsEmail(person)) continue
     if (row.link) {
       // Same page, whatever the anchor (each reply links to `#comment-<id>`).
       const page = row.link.split('#')[0]!

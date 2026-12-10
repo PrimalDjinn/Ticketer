@@ -189,7 +189,7 @@ useNewPublicIssueToasts()
             block
             :square="collapsed"
             class="data-[state=open]:bg-elevated"
-            :avatar="{ text: initials(user?.name ?? '?'), size: 'sm' }"
+            :avatar="{ src: user?.avatarUrl ?? undefined, alt: user?.name ?? '?', text: initials(user?.name ?? '?'), size: 'sm' }"
             :label="collapsed ? undefined : user?.name"
             :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
           />

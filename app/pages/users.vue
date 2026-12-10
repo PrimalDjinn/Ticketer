@@ -7,12 +7,25 @@ const roleSchema = z.enum(USER_ROLES)
 definePageMeta({ middleware: ['auth', 'admin'] })
 useSeoMeta({ title: 'Members' })
 
-type Row = PublicUser & { createdAt: string | number; githubLogin: string | null }
+type Row = PublicUser & {
+  displayName: string | null
+  createdAt: string | number
+  githubLogin: string | null
+  suspendedAt: string | number | null
+  lastActiveAt: string | number | null
+}
 const { user: me } = useUserSession()
 const toast = useToast()
 const { data: users, refresh } = await useFetch<Row[]>('/api/users', { default: () => [], deep: true })
 const search = ref('')
 const group = ref<'all' | 'team' | 'external'>('all')
+const roleFilter = ref<'any' | UserRole | 'suspended'>('any')
+const roleFilterItems = [
+  { label: 'Any role', value: 'any' },
+  ...USER_ROLES.map((value) => ({ label: roleMeta[value].label, value, icon: roleMeta[value].icon })),
+  { type: 'separator' as const },
+  { label: 'Suspended', value: 'suspended', icon: 'i-lucide-ban' },
+]
 const counts = computed(() => ({
   all: users.value.length,
   team: users.value.filter((u) => roleMeta[u.role].internal).length,
@@ -28,7 +41,8 @@ const filtered = computed(() => {
   return users.value.filter(
     (u) =>
       (group.value === 'all' || (group.value === 'team') === roleMeta[u.role].internal) &&
-      (!q || u.name.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)),
+      (roleFilter.value === 'any' || (roleFilter.value === 'suspended' ? u.suspended : u.role === roleFilter.value)) &&
+      (!q || u.name.toLowerCase().includes(q) || u.username?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)),
   )
 })
 
@@ -147,6 +161,7 @@ async function revoke(invite: InviteDTO) {
 
 const columns: TableColumn<Row>[] = [
   { accessorKey: 'name', header: 'Name' },
+  { accessorKey: 'lastActiveAt', header: 'Last active' },
   { accessorKey: 'createdAt', header: 'Joined' },
   { accessorKey: 'role', header: 'Role' },
   { id: 'actions', header: () => h('span', { class: 'sr-only' }, 'Actions') },
@@ -178,6 +193,84 @@ async function confirmDelete() {
     deleteBusy.value = false
   }
 }
+// Row actions
+function actionsFor(row: Row) {
+  const self = row.id === me.value?.id
+  return [
+    [
+      { label: 'Edit display name', icon: 'i-lucide-pencil', onSelect: () => editName(row) },
+      { label: 'Send password reset link', icon: 'i-lucide-key-round', disabled: row.suspended || !row.email, onSelect: () => sendReset(row) },
+    ],
+    self
+      ? []
+      : [
+          row.suspended
+            ? { label: 'Reactivate', icon: 'i-lucide-user-check', onSelect: () => (suspending.value = row) }
+            : { label: 'Suspend…', icon: 'i-lucide-ban', onSelect: () => (suspending.value = row) },
+          { label: 'Delete account…', icon: 'i-lucide-user-x', color: 'error' as const, onSelect: () => askDelete(row) },
+        ],
+  ].filter((group) => group.length)
+}
+
+// Display name: admins can change it (not the username, email or password).
+const naming = ref<Row | null>(null)
+const nameOpen = computed({ get: () => !!naming.value, set: (v) => !v && (naming.value = null) })
+const nameDraft = ref('')
+const nameBusy = ref(false)
+const nameError = computed(() => {
+  const cleaned = cleanDisplayName(nameDraft.value)
+  return cleaned ? displayNameProblem(cleaned) : null
+})
+function editName(row: Row) {
+  naming.value = row
+  nameDraft.value = row.displayName ?? ''
+}
+async function saveName() {
+  const row = naming.value
+  if (!row || nameError.value) return
+  nameBusy.value = true
+  try {
+    const saved = await $fetch<PublicUser>(`/api/users/${row.id}`, { method: 'PATCH', body: { displayName: cleanDisplayName(nameDraft.value) } })
+    Object.assign(row, { name: saved.name, displayName: cleanDisplayName(nameDraft.value) })
+    toast.add({ title: 'Display name saved', color: 'success' })
+    naming.value = null
+  } catch (e) {
+    toast.add({ title: errorMessage(e, 'Could not save the name'), color: 'error' })
+  } finally {
+    nameBusy.value = false
+  }
+}
+
+async function sendReset(row: Row) {
+  try {
+    await $fetch(`/api/users/${row.id}/password-reset`, { method: 'POST' })
+    toast.add({ title: `Password reset link sent to ${row.email}`, description: 'It works for one hour.', color: 'success' })
+  } catch (e) {
+    toast.add({ title: errorMessage(e, 'Could not send the link'), color: 'error' })
+  }
+}
+
+// Suspend and reactivate, after a confirmation.
+const suspending = ref<Row | null>(null)
+const suspendOpen = computed({ get: () => !!suspending.value, set: (v) => !v && (suspending.value = null) })
+const suspendBusy = ref(false)
+async function confirmSuspend() {
+  const row = suspending.value
+  if (!row) return
+  suspendBusy.value = true
+  const action = row.suspended ? 'reactivate' : 'suspend'
+  try {
+    await $fetch(`/api/users/${row.id}/${action}`, { method: 'POST' })
+    toast.add({ title: action === 'suspend' ? `${row.name} is suspended` : `${row.name} can sign in again`, color: 'success' })
+    suspending.value = null
+    await refresh()
+  } catch (e) {
+    toast.add({ title: errorMessage(e, `Could not ${action} the account`), color: 'error' })
+  } finally {
+    suspendBusy.value = false
+  }
+}
+
 const signupWarning = computed(() => settings.value && (settings.value.signup === 'member' || settings.value.signup === 'viewer'))
 </script>
 
@@ -190,6 +283,7 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
       <div class="flex flex-wrap items-center gap-3">
         <UInput v-model="search" icon="i-lucide-search" placeholder="Search people…" class="w-full sm:w-64" />
         <UTabs v-model="group" :items="groupTabs" :content="false" size="sm" variant="pill" class="w-full sm:w-auto" />
+        <USelect v-model="roleFilter" :items="roleFilterItems" icon="i-lucide-filter" aria-label="Filter by role" class="w-full sm:w-40" />
         <div class="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
           <USelect
             v-if="settings"
@@ -248,15 +342,21 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
       <UTable :data="filtered" :columns="columns">
         <template #name-cell="{ row }">
           <div class="flex items-center gap-3">
-            <UAvatar :text="initials(row.original.name)" size="sm" />
+            <UserAvatar :user="row.original" size="sm" :class="row.original.suspended && 'opacity-50 grayscale'" />
             <div class="min-w-0">
-              <p class="flex items-center gap-1.5 font-medium text-highlighted">
+              <p class="flex flex-wrap items-center gap-1.5 font-medium text-highlighted">
                 {{ row.original.name }}
+                <span v-if="row.original.username && row.original.username !== row.original.name" class="text-xs font-normal text-muted">@{{ row.original.username }}</span>
+                <UBadge v-if="row.original.suspended" label="Suspended" color="error" variant="subtle" size="sm" icon="i-lucide-ban" />
                 <UBadge v-if="!roleMeta[row.original.role].internal" label="External" color="neutral" variant="subtle" size="sm" icon="i-lucide-globe" />
               </p>
               <p class="truncate text-xs text-muted">{{ row.original.email }}</p>
             </div>
           </div>
+        </template>
+        <template #lastActiveAt-cell="{ row }">
+          <NuxtTime v-if="row.original.lastActiveAt" :datetime="row.original.lastActiveAt" relative :title="formatDateTime(row.original.lastActiveAt)" class="text-sm text-muted" />
+          <span v-else class="text-sm text-dimmed">Not recorded</span>
         </template>
         <template #createdAt-cell="{ row }">
           <span class="text-sm text-muted">{{ formatDate(row.original.createdAt) }}</span>
@@ -277,9 +377,9 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
             <UTooltip v-if="row.original.githubLogin || canMapGithub(row.original)" :text="row.original.githubLogin ? `GitHub: ${row.original.githubLogin}` : 'Link GitHub account'">
               <UButton icon="i-lucide-github" color="neutral" variant="ghost" size="sm" :aria-label="`GitHub account for ${row.original.name}`" @click="editGithub(row.original)" />
             </UTooltip>
-            <UTooltip v-if="row.original.id !== me?.id" text="Delete account">
-              <UButton icon="i-lucide-user-x" color="neutral" variant="ghost" size="sm" :aria-label="`Delete ${row.original.name}'s account`" @click="askDelete(row.original)" />
-            </UTooltip>
+            <UDropdownMenu :items="actionsFor(row.original)" :content="{ align: 'end' }">
+              <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" size="sm" :aria-label="`More actions for ${row.original.name}`" />
+            </UDropdownMenu>
           </div>
         </template>
       </UTable>
@@ -311,7 +411,7 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
               label="Also delete every ticket they opened"
               description="Including public issues. Their replies on other tickets are blanked. Leave unticked to keep tickets for your records, without their name."
             />
-            <UFormField :label="`Type ${deleting.name} to confirm`">
+            <UFormField :label="`Type ${deleting.username} to confirm`">
               <UInput v-model="deleteConfirm" autocomplete="off" class="w-full" autofocus />
             </UFormField>
           </div>
@@ -324,8 +424,50 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
               color="error"
               icon="i-lucide-trash-2"
               :loading="deleteBusy"
-              :disabled="deleteConfirm.trim() !== deleting?.name"
+              :disabled="deleteConfirm.trim() !== deleting?.username"
               @click="confirmDelete"
+            />
+          </div>
+        </template>
+      </UModal>
+      <UModal v-model:open="nameOpen" :title="`Display name for @${naming?.username}`" description="What everyone sees. Leave it empty to show their username. Their username, email and password stay theirs to change.">
+        <template #body>
+          <form id="display-name-form" @submit.prevent="saveName">
+            <UFormField label="Display name" :error="nameError ?? undefined">
+              <UInput v-model="nameDraft" :placeholder="naming?.username ?? ''" maxlength="60" class="w-full" autofocus />
+            </UFormField>
+          </form>
+        </template>
+        <template #footer>
+          <div class="flex w-full justify-end gap-2">
+            <UButton label="Cancel" color="neutral" variant="ghost" @click="naming = null" />
+            <UButton label="Save" type="submit" form="display-name-form" :loading="nameBusy" :disabled="!!nameError" />
+          </div>
+        </template>
+      </UModal>
+      <UModal
+        v-model:open="suspendOpen"
+        :title="suspending?.suspended ? `Reactivate ${suspending?.name}?` : `Suspend ${suspending?.name}?`"
+        :description="suspending?.suspended ? 'They can sign in again. Devices that were signed out stay signed out.' : 'They can be reactivated at any time.'"
+      >
+        <template #body>
+          <ul v-if="suspending && !suspending.suspended" class="list-disc space-y-1 pl-5 text-sm text-muted">
+            <li>They're signed out everywhere and can't sign in, by password, single sign-on or links from other apps.</li>
+            <li>Their access tokens and connected apps stop working.</li>
+            <li>They can't be assigned work or @mentioned, and get no notification emails or push.</li>
+            <li>Everything they wrote stays, under their name.</li>
+          </ul>
+          <p v-else class="text-sm text-muted">Their access tokens work again too, unless they expired.</p>
+        </template>
+        <template #footer>
+          <div class="flex w-full justify-end gap-2">
+            <UButton label="Cancel" color="neutral" variant="ghost" @click="suspending = null" />
+            <UButton
+              :label="suspending?.suspended ? 'Reactivate' : 'Suspend account'"
+              :color="suspending?.suspended ? 'primary' : 'error'"
+              :icon="suspending?.suspended ? 'i-lucide-user-check' : 'i-lucide-ban'"
+              :loading="suspendBusy"
+              @click="confirmSuspend"
             />
           </div>
         </template>

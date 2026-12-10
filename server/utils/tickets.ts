@@ -61,18 +61,18 @@ export async function loadTicketFor(user: TicketViewer | null, id: number) {
 // People
 // ---------------------------------------------------------------------------------------------------------------------
 
-type Person = { id: string; name: string; internal: boolean }
+type Person = { id: string; name: string; internal: boolean; avatarUrl: string | null }
 
-/** Display names and whether each person is on the team. */
+/** Display names, profile pictures and whether each person is on the team. */
 export async function peopleFor(ids: (string | null | undefined)[]) {
   const unique = [...new Set(ids.filter((id): id is string => !!id))]
   const map = new Map<string, Person>()
   if (!unique.length) return map
   const rows = await db
-    .select({ id: schema.users.id, name: schema.users.name, role: schema.users.role, isGuest: schema.users.isGuest })
+    .select({ id: schema.users.id, name: schema.users.name, displayName: schema.users.displayName, avatarKey: schema.users.avatarKey, role: schema.users.role, isGuest: schema.users.isGuest })
     .from(schema.users)
     .where(inList(schema.users.id, unique))
-  for (const row of rows) map.set(row.id, { id: row.id, name: displayName(row), internal: isInternal(row) })
+  for (const row of rows) map.set(row.id, { id: row.id, name: displayName(row), internal: isInternal(row), avatarUrl: avatarUrl(row) })
   return map
 }
 
@@ -163,6 +163,7 @@ export async function toCommentDTOs(rows: CommentRow[], viewer?: TicketViewer | 
       parentId: c.parentId,
       authorId: outside && c.authorId !== viewer!.id ? null : c.authorId,
       authorName: author?.name ?? 'Deleted user',
+      authorAvatarUrl: author?.avatarUrl ?? null,
       authorIsInternal: author?.internal ?? false,
       internal: c.internal,
       body: c.body,

@@ -10,12 +10,12 @@ import { db, schema } from 'hub:db'
 /** Followers in the order they started following. Only people still in the team are listed. */
 export async function taskFollowers(taskId: number): Promise<TaskFollowerDTO[]> {
   const rows = await db
-    .select({ id: schema.users.id, name: schema.users.name })
+    .select({ id: schema.users.id, name: schema.users.name, displayName: schema.users.displayName, avatarKey: schema.users.avatarKey })
     .from(schema.taskWatchers)
     .innerJoin(schema.users, eq(schema.taskWatchers.userId, schema.users.id))
     .where(and(eq(schema.taskWatchers.taskId, taskId), eq(schema.users.isGuest, false), inArray(schema.users.role, [...INTERNAL_ROLES])))
     .orderBy(asc(schema.taskWatchers.createdAt))
-  return rows.map((r) => ({ id: r.id, name: displayName(r) }))
+  return rows.map((r) => ({ id: r.id, name: displayName(r), avatarUrl: avatarUrl(r) }))
 }
 
 async function publishFollowers(event: H3Event, taskId: number) {

@@ -15,9 +15,10 @@ export default defineEventHandler(async (event) => {
   if (!user?.passwordHash) throw createError({ status: 400, message: 'This account signs in without a password' })
   if (!(await verifyPassword(user.passwordHash, input.current))) throw createError({ status: 403, message: 'Your current password is not right' })
   await db.update(schema.users).set({ passwordHash: await hashPassword(input.password) }).where(eq(schema.users.id, user.id))
-  // Outstanding reset links would otherwise still work.
+  // Outstanding reset links would otherwise still work, and so would other browsers signed in with the old password.
   await db.delete(schema.passwordResets).where(eq(schema.passwordResets.userId, user.id))
-  useLogger('auth').info('password changed', { userId: user.id })
-  await audit(event, 'account.password_changed', { type: 'user', id: user.id, name: user.email ?? displayName(user) })
-  return { ok: true }
+  const signedOut = await revokeSessions(user.id, { except: await currentSessionId(event) })
+  useLogger('auth').info('password changed', { userId: user.id, signedOut })
+  await audit(event, 'account.password_changed', { type: 'user', id: user.id, name: user.email ?? displayName(user) }, { signedOut })
+  return { ok: true, signedOut }
 })

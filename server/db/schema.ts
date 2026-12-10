@@ -35,8 +35,56 @@ export const users = sqliteTable('users', {
   taskReminders: integer('task_reminders', { mode: 'boolean' }).notNull().default(true),
   /** Set for an installed app's own account (its "bot"): the app it belongs to. Bots have no email or password. */
   botAppId: text('bot_app_id'),
+  /** The name shown to others (any characters). Null: the username (`name`) is shown. `@mentions` use the username. */
+  displayName: text('display_name'),
+  /** IANA time zone (e.g. `Africa/Nairobi`) chosen on the Account page. Null: the browser's. */
+  timeZone: text('time_zone'),
+  /** Blob pathname of the profile picture (`avatars/<random>.<ext>`). The random part makes the URL unguessable. */
+  avatarKey: text('avatar_key'),
+  /** Set when an admin suspends the account: no sign-in, sessions and tokens stop working, history stays. */
+  suspendedAt: integer('suspended_at', { mode: 'timestamp_ms' }),
+  /** The admin who suspended it (no foreign key: adding one would rebuild this table on existing databases). */
+  suspendedById: text('suspended_by_id'),
   createdAt: createdAt(),
 })
+
+/**
+ * One row per signed-in browser (the sealed session cookie carries its id), so people can see their devices and sign
+ * one out. A session whose row is missing or revoked is refused. API tokens are separate (`api_tokens`).
+ */
+export const sessions = sqliteTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    /** Updated at most once a minute. */
+    lastSeenAt: integer('last_seen_at', { mode: 'timestamp_ms' }).notNull(),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [index('sessions_user_idx').on(t.userId)],
+)
+
+/** A requested email change, applied when the link sent to the new address is opened. Only the token's hash is stored. */
+export const emailChanges = sqliteTable(
+  'email_changes',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('email_changes_user_idx').on(t.userId)],
+)
 
 export const passwordResets = sqliteTable('password_resets', {
   id: integer('id').primaryKey({ autoIncrement: true }),

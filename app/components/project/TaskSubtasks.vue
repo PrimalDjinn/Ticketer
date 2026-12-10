@@ -118,7 +118,7 @@ function cancel() {
           {{ statusById.get(sub.statusId)?.name }}
         </span>
         <UTooltip v-if="sub.assigneeId" :text="memberName(sub.assigneeId) ?? 'Assigned'">
-          <UAvatar :text="initials(memberName(sub.assigneeId) ?? '?')" size="3xs" />
+          <UserAvatar :user="members.find((m) => m.id === sub.assigneeId) ?? { name: '?' }" size="3xs" />
         </UTooltip>
       </li>
     </ul>

@@ -78,6 +78,7 @@ export default defineEventHandler(async (event) => {
     const status = error && typeof error === 'object' && 'statusCode' in error ? Number(error.statusCode) : 500
     log.warn('signed launch failed', { appId: app.id, status, message: error instanceof Error ? error.message : String(error) })
     if (status === 409) return fail('team')
+    if (status === 403 && (error as { data?: { code?: string } }).data?.code === 'suspended') return fail('suspended')
     if (status === 403) return fail('no_account')
     if (status === 404 || status === 400) return fail('invalid')
     throw error

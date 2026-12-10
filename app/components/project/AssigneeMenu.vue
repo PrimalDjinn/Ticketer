@@ -7,7 +7,7 @@ const { user } = useUserSession()
 const assignee = computed(() => props.members.find((m) => m.id === props.task.assigneeId) ?? null)
 const items = computed(() => {
   const me = props.members.find((m) => m.id === user.value?.id)
-  const others = props.members.filter((m) => m.id !== me?.id && (!m.agent || m.agent.assignable))
+  const others = props.members.filter((m) => m.id !== me?.id && !m.suspended && (!m.agent || m.agent.assignable))
   return [
     [
       ...(me && me.id !== props.task.assigneeId ? [{ label: 'Assign to me', icon: 'i-lucide-user-check', onSelect: () => emit('assign', me.id) }] : []),
@@ -26,7 +26,7 @@ const label = computed(() => (assignee.value ? `Assigned to ${assignee.value.nam
 </script>
 
 <template>
-  <UAvatar v-if="readonly && assignee" :text="initials(assignee.name)" :size="size ?? '2xs'" :title="label" />
+  <UserAvatar v-if="readonly && assignee" :user="assignee" :size="size ?? '2xs'" :title="label" />
   <UDropdownMenu v-else-if="!readonly" :items="items" :content="{ align: 'end' }" :ui="{ content: 'max-h-72 w-52' }">
     <button
       type="button"
@@ -35,7 +35,7 @@ const label = computed(() => (assignee.value ? `Assigned to ${assignee.value.nam
       :title="label"
       @click.stop
     >
-      <UAvatar v-if="assignee" :text="initials(assignee.name)" :size="size ?? '2xs'" />
+      <UserAvatar v-if="assignee" :user="assignee" :size="size ?? '2xs'" />
       <span v-else class="grid size-5 place-items-center rounded-full border border-dashed border-accented text-dimmed">
         <UIcon name="i-lucide-user-plus" class="size-3" />
       </span>

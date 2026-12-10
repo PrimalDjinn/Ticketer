@@ -122,7 +122,9 @@ async function send(input: { body: string; files: File[]; internal: boolean }) {
 
 const assigneeItems = computed(() => [
   { label: 'Unassigned', value: null, icon: 'i-lucide-circle-dashed' },
-  ...props.staff.map((p) => ({ label: p.id === user.value?.id ? `${p.name} (you)` : p.name, value: p.id, avatar: { text: initials(p.name) } })),
+  ...props.staff
+    .filter((p) => !p.suspended || p.id === detail.value?.assigneeId)
+    .map((p) => ({ label: p.id === user.value?.id ? `${p.name} (you)` : p.suspended ? `${p.name} (suspended)` : p.name, value: p.id, avatar: avatarFor(p) })),
 ])
 const customerLink = computed(() => (detail.value ? `/tickets?q=${encodeURIComponent(detail.value.customer.email ?? detail.value.customer.name)}` : '/tickets'))
 </script>
@@ -141,7 +143,7 @@ const customerLink = computed(() => (detail.value ? `/tickets?q=${encodeURICompo
       <!-- Header -->
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-default px-3 py-2.5 sm:px-4">
         <UButton icon="i-lucide-arrow-left" color="neutral" variant="ghost" size="sm" class="lg:hidden" aria-label="Back to inbox" @click="emit('back')" />
-        <UAvatar :text="initials(detail.customer.name)" size="md" />
+        <UserAvatar :user="detail.customer" size="md" />
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5">
             <p class="truncate font-semibold text-highlighted">{{ detail.customer.name }}</p>

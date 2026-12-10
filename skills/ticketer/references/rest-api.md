@@ -63,6 +63,11 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 
 Ticket and task IDs are numbers; user IDs are strings. Status IDs come from `GET /projects/{key}`.
 
+People (`/me`, `/people`, board `members`): `id`, `name` (display name, else username: show this), `username` (the
+`@handle`: write `@username` in a comment body and send the `id` in `mentions`), `email` (needs `people:read`), `role`,
+`isAdmin`, `isGuest`, `isInternal`, `avatarUrl` (path relative to the site, or `null`), `suspended`. Skip people with
+`suspended: true` when picking an assignee or someone to mention: the API refuses them (`400`).
+
 ## Conventions
 
 - JSON bodies. Endpoints that take files also accept `multipart/form-data` with the same fields plus up to 10 `files`.
@@ -81,6 +86,7 @@ JSON: `{ statusCode, message, data: { code } }`. `message` says how to fix it.
 | --- | --- | --- |
 | `401` | `unauthenticated`, `invalid_token`, `token_expired` | Send a valid `tkp_` token; create a new one if expired |
 | `403` | `tokens_disabled` | An admin turned tokens off (Settings > API) |
+| `403` | `account_suspended` | An admin suspended the token's owner; it works again if they're reactivated |
 | `403` | `insufficient_scope` | Create a token with the scope named in `message` |
 | `403` | none | The owner's role can't do it (viewers can't change anything) |
 | `404` | `not_found` or none | Wrong path, or the ticket or task doesn't exist or isn't visible |

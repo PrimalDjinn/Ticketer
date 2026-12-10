@@ -45,24 +45,25 @@ Pending invitations are listed at the top of **Members**, with their role, who s
 ## Change someone's role
 
 1. In the sidebar, select **Members**.
-2. Find the person. Use the search box, or the **Everyone**, **Team** and **External** tabs.
+2. Find the person. Use the search box, the **Everyone**, **Team** and **External** tabs, or the role filter.
 3. In the **Role** column, choose the new role.
 
 The change applies immediately, without the person signing out. You can't change your own role, and Ticketer keeps at
-least one admin.
+least one admin who can sign in (not suspended).
 
 ::: tip
 If single sign-on maps groups to roles, the mapping sets the role again at the person's next sign-in. Change their
 groups at the identity provider instead. See [Set up single sign-on](/admin/single-sign-on#map-groups-to-roles).
 :::
 
-For what each role can do, see [Roles and permissions](/reference/roles). To remove someone, see
+For what each role can do, see [Roles and permissions](/reference/roles). To stop someone's access but keep their
+account, [suspend it](/admin/members#suspend-an-account). To remove someone, see
 [Delete accounts and personal data](/admin/delete-accounts).
 
 ## What's next
 
+- [Manage members' accounts](/admin/members): last active, display names, reset links, suspension
 - [Map GitHub assignees for team members](/admin/github#map-github-assignees)
-
 - [Control who can sign up](/admin/sign-up)
 - [Roles and permissions](/reference/roles)
 - [Set up single sign-on](/admin/single-sign-on)

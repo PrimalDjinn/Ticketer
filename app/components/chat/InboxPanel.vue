@@ -50,7 +50,7 @@ function go(path: string) {
         class="flex w-full items-start gap-3 px-4 py-2.5 text-left transition hover:bg-elevated/60"
         @click="go(`/conversations?c=${c.id}`)"
       >
-        <UAvatar :text="initials(c.customer.name)" size="sm" />
+        <UserAvatar :user="c.customer" size="sm" />
         <div class="min-w-0 flex-1">
           <div class="flex items-baseline justify-between gap-2">
             <p class="truncate text-sm font-medium text-highlighted">{{ c.customer.name }}</p>

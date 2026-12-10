@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, count, desc, eq, gte, inArray, isNotNull, lt, lte, max, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gte, isNotNull, lt, lte, max, sql } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
@@ -143,7 +143,7 @@ export function auditWhere(query: AuditQuery) {
   const actions = query.action ? [query.action] : query.area ? auditActionsIn(query.area) : null
   return and(
     query.actor ? eq(a.actorId, query.actor) : undefined,
-    actions ? inArray(a.action, actions) : undefined,
+    actions ? inList(a.action, actions) : undefined,
     query.from ? gte(a.at, new Date(query.from)) : undefined,
     query.to ? lte(a.at, new Date(query.to)) : undefined,
   )

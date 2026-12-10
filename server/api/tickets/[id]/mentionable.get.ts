@@ -14,10 +14,10 @@ export default defineEventHandler(async (event) => {
   const team = await db
     .select()
     .from(schema.users)
-    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...INTERNAL_ROLES]), isNull(schema.users.botAppId)))
+    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...INTERNAL_ROLES]), isNull(schema.users.botAppId), isNull(schema.users.suspendedAt)))
   const outsideIds = (await ticketFollowers(ticket)).outside
   if (ticket.creatorId) outsideIds.push(ticket.creatorId)
-  const outside = outsideIds.length ? await db.select().from(schema.users).where(inList(schema.users.id, outsideIds)) : []
+  const outside = outsideIds.length ? await db.select().from(schema.users).where(and(inList(schema.users.id, outsideIds), isNull(schema.users.suspendedAt))) : []
 
   const people = new Map<string, PublicUser>([...team, ...outside].map((u) => [u.id, toPublicUser(u)]))
   if (isInternal(user)) for (const agent of await agentUsers('mentionable')) people.set(agent.id, agent)

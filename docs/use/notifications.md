@@ -13,7 +13,7 @@ as push notifications on your devices, and by email. It also shows how to turn e
 | Reply or status change on a ticket | Its followers who can see it |
 | Reply from the reporter, outside the team, on a ticket nobody is assigned to | Its followers, and every admin and member |
 | Ticket assigned | The assignee |
-| Mention | The person mentioned, if they can read the comment |
+| Mention | The person mentioned, if they can read the comment and their account isn't suspended |
 | Reply in a conversation | The customer (team replies); the assignee, or every admin and member when nobody is assigned (customer messages) |
 | Task assigned | The new assignee |
 | Comment on a task, task moved, completed or reassigned | The task's followers |
@@ -117,5 +117,6 @@ Admins can find push errors in the server log under the tag `[push]`.
 ## What's next
 
 - [Work with tickets](/use/tickets)
+- [Manage your account](/use/account)
 - [Set up email](/admin/email)
 - [Troubleshooting](/reference/troubleshooting#push-notifications-stopped-working-for-everyone)

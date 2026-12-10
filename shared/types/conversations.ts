@@ -22,7 +22,7 @@ export interface ConversationDTO {
   id: number
   status: ConversationStatus
   subject: string | null
-  customer: { id: string; name: string; email: string | null; isGuest: boolean }
+  customer: { id: string; name: string; email: string | null; isGuest: boolean; avatarUrl: string | null }
   assigneeId: string | null
   assigneeName: string | null
   ticketId: number | null

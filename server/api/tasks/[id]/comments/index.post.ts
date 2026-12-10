@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
   const ref = `${project!.key}-${task.number}`
   const link = `/projects/${project!.key}/${task.number}#comment-${comment!.id}`
   const people = new Set([...(await members()).map((m) => m.id), ...(await agentUsers('mentionable')).map((m) => m.id)])
-  const mentioned = input.mentions.filter((uid) => people.has(uid) && uid !== user.id)
+  const mentioned = await withoutSuspended(input.mentions.filter((uid) => people.has(uid) && uid !== user.id))
   await notify(event, mentioned, { type: 'mention', message: `${user.name} mentioned you on ${ref}`, link })
   // Followers (the assignee and creator among them) hear about the comment; people just mentioned already did.
   await notifyTaskFollowers(event, id, user.id, { type: 'comment', message: `${user.name} commented on ${ref}: ${task.title}`, link }, mentioned)

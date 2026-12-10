@@ -33,7 +33,7 @@ const canDelete = computed(() => !removed.value && (user.value?.isAdmin || mine.
 const canEdit = computed(() => !removed.value && !props.readonly && mine.value && !props.comment.external)
 
 // @mentions of known people stand out (in bold) inside the markdown.
-const body = computed(() => boldMentions(props.comment.body, props.people.map((p) => p.name)))
+const body = computed(() => boldMentions(props.comment.body, props.people.map(mentionHandle)))
 
 // --- delete (after confirming) ---
 const confirmDelete = ref(false)
@@ -99,7 +99,7 @@ function onPosted(comment: CommentDTO) {
       class="flex gap-3"
       :class="comment.internal ? 'rounded-r-lg border-l-2 border-amber-400 bg-amber-50/80 py-3 pr-3 pl-3 dark:border-amber-500/70 dark:bg-amber-950/25' : ''"
     >
-      <UAvatar :text="initials(comment.authorName)" size="sm" class="mt-0.5 shrink-0" />
+      <UserAvatar :user="{ name: comment.authorName, avatarUrl: comment.authorAvatarUrl }" size="sm" class="mt-0.5 shrink-0" />
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-baseline gap-x-2">
           <span class="text-sm font-medium text-highlighted">{{ comment.authorName }}</span>

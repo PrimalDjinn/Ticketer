@@ -267,6 +267,10 @@ export async function findOrProvisionPerson(
 
   if (user) {
     if (isInternal(user)) refuseTeam(input.email)
+    if (user.suspendedAt) {
+      log.warn('refused: the account is suspended', { appId: app.id, userId: user.id })
+      throw createError({ status: 403, message: 'This person’s account is suspended', data: { code: 'suspended' } })
+    }
     // Remember that this app brought the person here (it may later delete them on their behalf). Without an
     // externalId the email stands in, as for accounts the app creates.
     await linkIdentity(provider, input.externalId ?? `email:${input.email}`, user.id, input.email)
@@ -381,7 +385,7 @@ export async function issueLoginLink(event: H3Event, app: AppRow, user: UserRow,
   return { url: `${siteOrigin(event)}/launch/${token}`, expiresAt }
 }
 
-type Redeemed = { ok: true; user: UserRow; app: AppRow | null; target: string; returnUrl: string | null } | { ok: false; reason: 'invalid' | 'used' | 'expired' | 'disabled' | 'team' }
+type Redeemed = { ok: true; user: UserRow; app: AppRow | null; target: string; returnUrl: string | null } | { ok: false; reason: 'invalid' | 'used' | 'expired' | 'disabled' | 'team' | 'suspended' }
 
 /** Uses a login link once. */
 export async function redeemLoginLink(token: string): Promise<Redeemed> {
@@ -401,6 +405,7 @@ export async function redeemLoginLink(token: string): Promise<Redeemed> {
   if (link.appId && !app?.enabled) return { ok: false, reason: 'disabled' }
   const user = await db.query.users.findFirst({ where: eq(schema.users.id, link.userId) })
   if (!user) return { ok: false, reason: 'invalid' }
+  if (user.suspendedAt) return { ok: false, reason: 'suspended' }
   // Promoted to the team since the link was made: they must sign in themselves.
   if (isInternal(user)) return { ok: false, reason: 'team' }
   if (app) await bump(app.id, { signIns: 1 })

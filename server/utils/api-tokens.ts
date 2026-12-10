@@ -87,6 +87,7 @@ export async function authenticateToken(event: H3Event) {
   if (!(await apiTokensEnabled())) throw apiError(403, 'tokens_disabled', 'An admin has turned off access tokens on this Ticketer')
   const owner = await db.query.users.findFirst({ where: eq(schema.users.id, token.userId) })
   if (!owner || owner.isGuest) throw apiError(401, 'invalid_token', 'The account behind this token no longer exists')
+  if (owner.suspendedAt) throw apiError(403, 'account_suspended', 'The account behind this token is suspended')
   let app: Awaited<ReturnType<typeof appForBot>> = null
   if (token.appId) {
     app = await appForBot(owner.id)

@@ -56,6 +56,15 @@ export async function limitOutsidePosting(event: H3Event, user: { id: string; ro
   }
 }
 
+/** Throws a 429 when `key` was used more than `limit` times in the window. */
+export async function enforceRateLimit(event: H3Event, key: string, limit: number, windowMs: number, what: string) {
+  const { allowed, retryAfter } = await hitRateLimit(key, limit, windowMs)
+  if (allowed) return
+  setResponseHeader(event, 'Retry-After', retryAfter)
+  const minutes = Math.ceil(retryAfter / 60)
+  throw createError({ status: 429, message: `Too many ${what}. Please wait ${minutes} minute${minutes === 1 ? '' : 's'} and try again.` })
+}
+
 /** Old windows: removed by the daily job. */
 export async function pruneRateLimits() {
   await db.delete(schema.rateLimits).where(lt(schema.rateLimits.windowStart, Date.now() - 24 * 60 * 60_000))

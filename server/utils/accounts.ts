@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, eq, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 const log = useLogger('privacy')
@@ -26,10 +26,10 @@ export type DeletionSummary = Record<'tickets' | 'ticketsKept' | 'comments' | 'c
 export async function deletionBlocker(user: { id: string; role: UserRole; isGuest: boolean }) {
   if (user.role === 'admin' && !user.isGuest) {
     const other = await db.query.users.findFirst({
-      where: and(eq(schema.users.role, 'admin'), eq(schema.users.isGuest, false), ne(schema.users.id, user.id)),
+      where: and(eq(schema.users.role, 'admin'), eq(schema.users.isGuest, false), isNull(schema.users.suspendedAt), ne(schema.users.id, user.id)),
       columns: { id: true },
     })
-    if (!other) return 'This is the only admin. Make someone else an admin first.'
+    if (!other) return 'This is the only admin who can sign in. Make someone else an admin first.'
   }
   return null
 }
@@ -52,6 +52,7 @@ export async function deleteAccount(event: H3Event, userId: string, options: Del
   const files: string[] = []
   // Attachment rows are removed explicitly (see takeAttachments); their files go once everything else is done.
   const collect = async (where: SQL | undefined) => files.push(...(await takeAttachments(where)))
+  if (user.avatarKey) files.push(user.avatarKey)
   const summary: DeletionSummary = { tickets: 0, ticketsKept: 0, comments: 0, conversations: 0, directMessages: 0, files: 0 }
 
   // --- Tickets they opened -----------------------------------------------------------------------------------------
@@ -126,6 +127,9 @@ export async function deleteAccount(event: H3Event, userId: string, options: Del
   if (user.name) await scrubName(user.name)
   // The audit log keeps what they did and what was done to them, but no longer who they were.
   await forgetPersonInAuditLog(user)
+  // Display names show up the same way. A common first name may also blank other people's mentions in old notification
+  // texts; erasing this person's name wins over that.
+  if (user.displayName && user.displayName !== user.name) await scrubName(user.displayName)
 
   // tickets.assignee_id was added by ALTER TABLE, so older databases lack its ON DELETE SET NULL: clear it here.
   await db.update(schema.tickets).set({ assigneeId: null }).where(eq(schema.tickets.assigneeId, userId))

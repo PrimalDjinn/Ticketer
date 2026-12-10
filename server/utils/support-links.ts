@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { asc, desc, eq, inArray } from 'drizzle-orm'
+import { asc, desc, eq } from 'drizzle-orm'
 import { blob } from 'hub:blob'
 import { ulid } from 'ulid'
 import { db, schema } from 'hub:db'
@@ -33,7 +33,7 @@ async function copyAttachments(files: AttachmentRow[], folder: string, owner: Ow
 async function filesBy(column: 'commentId' | 'conversationMessageId', ids: number[]) {
   const map = new Map<number, AttachmentRow[]>()
   if (!ids.length) return map
-  for (const row of await db.select().from(schema.attachments).where(inArray(schema.attachments[column], ids))) {
+  for (const row of await db.select().from(schema.attachments).where(inList(schema.attachments[column], ids))) {
     const key = row[column]!
     map.set(key, [...(map.get(key) ?? []), row])
   }

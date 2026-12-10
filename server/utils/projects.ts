@@ -163,8 +163,8 @@ export async function taskDTO(id: number) {
 }
 
 export async function toTaskCommentDTOs(rows: (typeof schema.taskComments.$inferSelect)[]): Promise<CommentDTO[]> {
-  const [names, files] = await Promise.all([
-    namesFor(rows.map((r) => r.authorId)),
+  const [people, files] = await Promise.all([
+    peopleFor(rows.map((r) => r.authorId)),
     attachmentsFor('taskCommentId', rows.map((r) => r.id)),
   ])
   return rows.map((c) => ({
@@ -172,7 +172,8 @@ export async function toTaskCommentDTOs(rows: (typeof schema.taskComments.$infer
     ticketId: c.taskId,
     parentId: c.parentId,
     authorId: c.authorId,
-    authorName: c.externalAuthor ?? (c.authorId ? (names.get(c.authorId) ?? 'Deleted user') : 'Deleted user'),
+    authorName: c.externalAuthor ?? (c.authorId ? (people.get(c.authorId)?.name ?? 'Deleted user') : 'Deleted user'),
+    authorAvatarUrl: c.externalAuthor || !c.authorId ? null : (people.get(c.authorId)?.avatarUrl ?? null),
     external: c.externalAuthor ? { source: 'github' as const, url: c.externalUrl } : null,
     // Task comments are only ever seen by internal people.
     authorIsInternal: true,
@@ -243,9 +244,10 @@ export async function ensureAssignable(userId: string | null | undefined) {
   // Tasks go to people who can work on them: admins and members (not viewers or people outside the team).
   const user = await db.query.users.findFirst({
     where: and(eq(schema.users.id, userId), eq(schema.users.isGuest, false), inArray(schema.users.role, [...STAFF_ROLES])),
-    columns: { id: true },
+    columns: { id: true, suspendedAt: true },
   })
   if (!user) throw createError({ status: 400, message: 'Tasks can only be assigned to admins and members' })
+  if (user.suspendedAt) throw createError({ status: 400, message: 'This person is suspended and can’t be assigned work' })
   await ensureAgentAssignable(userId)
 }
 

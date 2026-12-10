@@ -223,7 +223,7 @@ const discoveryCache = new Map<string, { doc: OidcDiscovery; at: number }>()
 export class OidcError extends Error {
   constructor(
     /** Shown on the sign-in page as `?error=oidc_<code>`. */
-    public code: 'disabled' | 'state' | 'denied' | 'failed' | 'unverified_email' | 'no_email' | 'no_access' | 'invite_used',
+    public code: 'disabled' | 'state' | 'denied' | 'failed' | 'unverified_email' | 'no_email' | 'no_access' | 'invite_used' | 'suspended',
     message: string,
   ) {
     super(message)
@@ -704,6 +704,7 @@ export async function signInWithOidc(event: H3Event, profile: OidcProfile, confi
     return user
   }
 
+  if (user.suspendedAt) throw new OidcError('suspended', 'This account is suspended')
   if (mapped && mapped !== user.role && !user.isGuest) {
     if (ROLE_RANK[mapped] < ROLE_RANK[user.role] && (await isLastAdmin(user))) {
       log.warn('not demoting the last admin from single sign-on groups', { userId: user.id, mapped })
