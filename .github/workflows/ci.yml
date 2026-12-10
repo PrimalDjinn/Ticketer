@@ -28,7 +28,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: node --test tests/*.test.ts
+      - run: pnpm test
       - name: Build (Node)
         run: pnpm build:node
       - name: Build (Cloudflare)
@@ -131,7 +131,7 @@ jobs:
 
       - name: Apply D1 migrations
         if: steps.settings.outputs.enabled == 'true'
-        run: pnpm exec wrangler d1 migrations apply DB --remote --config .output/server/wrangler.json
+        run: pnpm exec wrangler d1 migrations apply DB --remote --config apps/web/.output/server/wrangler.json
 
       - name: Deploy worker
         if: steps.settings.outputs.enabled == 'true'
@@ -143,7 +143,7 @@ jobs:
             if (process.env.NUXT_ADMIN_PASSWORD) secrets.NUXT_ADMIN_PASSWORD = process.env.NUXT_ADMIN_PASSWORD
             require("fs").writeFileSync(process.argv[1], JSON.stringify(secrets))
           ' "$secrets_file"
-          args=(--config .output/server/wrangler.json --secrets-file "$secrets_file")
+          args=(--config apps/web/.output/server/wrangler.json --secrets-file "$secrets_file")
           if [ -n "$NUXT_MAIL_FROM" ]; then args+=(--var "NUXT_MAIL_FROM:$NUXT_MAIL_FROM"); fi
           if [ -n "$NUXT_ADMIN_EMAIL" ]; then args+=(--var "NUXT_ADMIN_EMAIL:$NUXT_ADMIN_EMAIL"); fi
           pnpm exec wrangler deploy "${args[@]}"
