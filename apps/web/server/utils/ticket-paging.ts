@@ -117,7 +117,13 @@ function hostOf(url: string) {
 export async function savePagingSettings(input: z.output<typeof pagingSettingsBody>) {
   const before = (await getSetting('paging', stored)) ?? {}
   const next = { ...before }
-  for (const key of ['guestTickets', 'customerPerHour', 'customerPerDay', 'customersPerHour', ...PAGE_RULE_KEYS] as const) {
+  for (const key of [
+    'guestTickets',
+    'customerPerHour',
+    'customerPerDay',
+    'customersPerHour',
+    ...PAGE_RULE_KEYS,
+  ] as const) {
     if (input[key] !== undefined) (next as Record<string, unknown>)[key] = input[key]
   }
   if (input.heartbeat === null) next.heartbeat = null
