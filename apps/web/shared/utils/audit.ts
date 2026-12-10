@@ -76,6 +76,8 @@ export const AUDIT_ACTIONS = {
     fields: ['enabled', 'issuer', 'clientId', 'name', 'scopes', 'defaultRole', 'groupsClaim', 'roleGroups', 'only'],
   },
   'settings.captcha.updated': { area: 'security', label: 'Changed bot protection', fields: ['provider', 'siteKey'] },
+  'workspace.export_started': { area: 'security', label: 'Started a workspace export', fields: ['via'] },
+  'workspace.export_downloaded': { area: 'security', label: 'Downloaded a workspace export', fields: ['via'] },
 
   // Settings ----------------------------------------------------------------------------------------------------------
   'settings.ai.updated': {

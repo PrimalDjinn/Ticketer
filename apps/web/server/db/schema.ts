@@ -1453,3 +1453,49 @@ export const auditLog = sqliteTable(
   },
   (t) => [index('audit_log_at_idx').on(t.at), index('audit_log_actor_idx').on(t.actorId, t.at), index('audit_log_action_idx').on(t.action, t.at), index('audit_log_target_idx').on(t.targetType, t.targetId)],
 )
+
+/** What a workspace export has done so far, for Settings → Export data and the control plane. */
+export interface ExportProgress {
+  /** tables, then files, then finishing the archive. */
+  phase: 'queued' | 'tables' | 'files' | 'finishing' | 'done'
+  tablesDone: number
+  tablesTotal: number
+  rows: number
+  files: number
+  /** Bytes of the archive written so far. */
+  bytes: number
+}
+
+/**
+ * Whole-workspace exports (Settings → Export data, `POST /api/managed/export`): a ZIP of every table as NDJSON plus the
+ * stored files, built in steps by the every-minute job (server/utils/export/). `state` is the step's resume point;
+ * `leaseId`/`leaseUntil` keep two runners from working on one export. Finished archives are deleted after 7 days.
+ */
+export const workspaceExports = sqliteTable(
+  'workspace_exports',
+  {
+    /** `exp_` + lowercase ULID. */
+    id: text('id').primaryKey(),
+    status: text('status', { enum: ['queued', 'running', 'done', 'failed', 'expired'] })
+      .notNull()
+      .default('queued'),
+    /** admin: Settings → Export data; control: the hosting service's control plane. */
+    via: text('via', { enum: ['admin', 'control'] }).notNull(),
+    requestedById: text('requested_by_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Where the archive is stored (with the workspace prefix in managed mode). */
+    pathname: text('pathname').notNull(),
+    size: integer('size'),
+    progress: text('progress', { mode: 'json' }).$type<ExportProgress>().notNull(),
+    state: text('state', { mode: 'json' }).$type<Record<string, unknown> | null>(),
+    error: text('error'),
+    /** Failed steps in a row; the export gives up after a few. */
+    attempts: integer('attempts').notNull().default(0),
+    leaseId: text('lease_id'),
+    leaseUntil: integer('lease_until'),
+    createdAt: createdAt(),
+    startedAt: integer('started_at', { mode: 'timestamp_ms' }),
+    finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [index('workspace_exports_status_idx').on(t.status, t.createdAt)],
+)
