@@ -193,8 +193,27 @@ The deploy job in `.github/workflows/ci.yml` reads repository secrets and variab
 | `NUXT_ADMIN_EMAIL`, `NUXT_MAIL_FROM` | Variable | Optional. Set as Worker variables. |
 | `CF_R2_BUCKET`, `CF_WORKER_NAME`, `CF_CUSTOM_DOMAIN`, `CF_SEND_EMAIL` | Variable | Optional. Passed to the build. |
 
+## Managed mode
+
+Only for operators of a hosted service that runs one workspace per team; self-hosted instances leave these unset. See
+[Run Ticketer as a hosted service](/guide/managed-mode).
+
+| Variable | Default | Description | Applies to |
+| --- | --- | --- | --- |
+| `NUXT_MANAGED` | None | `true` turns managed mode on: plan limits, the owner created by the control plane, and email, AI and sign-in provided by the service. | Both |
+| `NUXT_WORKSPACE_ID` | None | The workspace's ID, 1 to 64 letters, digits, `-` or `_`. Required in managed mode; prefixes every new file. | Both |
+| `NUXT_ENTITLEMENTS` | None | The plan: a JWS signed by the control plane. | Both |
+| `NUXT_ENTITLEMENTS_PUBLIC_KEY` | None | The control plane's Ed25519 public key (base64url raw key or PEM), several separated by commas. | Both |
+| `NUXT_MANAGED_NAME` | `your hosting provider` | The service's name, shown as "Managed by …". | Both |
+| `NUXT_MANAGED_CONSOLE_URL` | None | Where admins manage the plan, export or delete the workspace. | Both |
+| `NUXT_MANAGED_OIDC_ISSUER` | None | Issuer for "Sign in with *the service*". Takes the place of `NUXT_OIDC_ISSUER`. | Both |
+| `NUXT_MANAGED_OIDC_CLIENT_ID` | None | The workspace's client ID there. | Both |
+| `NUXT_MANAGED_OIDC_CLIENT_SECRET` | None | Its client secret. | Both |
+| `NUXT_MANAGED_OIDC_NAME` | `NUXT_MANAGED_NAME` | The sign-in button's name. | Both |
+
 ## What's next
 
 - [Deploy to Cloudflare](/guide/deploy-cloudflare)
 - [Run with Docker](/guide/docker)
 - [Troubleshooting](/reference/troubleshooting)
+- [Run Ticketer as a hosted service](/guide/managed-mode)

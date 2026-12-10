@@ -4,6 +4,9 @@ import { db, schema } from 'hub:db'
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const input = await readValidatedBody(event, monitorBody.parse)
+  // Managed plans: how many monitors, and how often they may run. No limit when self-hosted.
+  await assertCanAddMonitor(event)
+  await assertMonitorInterval(event, input.intervalSec)
   await checkMonitorUrl(input.url)
   const { headers, ...rest } = input
   const [row] = await db

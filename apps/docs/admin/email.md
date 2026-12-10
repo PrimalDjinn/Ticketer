@@ -93,6 +93,11 @@ The test uses the saved settings, so save first. If sending fails, Ticketer show
 The status at the top of the page tells you whether mail is sending. **Settings** > **Overview** shows the same
 status.
 
+## On a hosted service
+
+If a hosting service runs your workspace, **Settings** > **Email** says **Managed by** *the service*: the service
+sends your mail and there is nothing to set up. See [Run Ticketer as a hosted service](/guide/managed-mode).
+
 ## What's next
 
 - [Invite people and manage roles](/admin/invite-people)

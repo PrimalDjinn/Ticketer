@@ -5,9 +5,19 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 definePageMeta({ middleware: ['auth', 'admin'] })
 useSeoMeta({ title: 'Settings' })
 
+// Managed mode only: the plan (self-hosted instances get `{ managed: false }` and no Plan section).
+const { data: plan } = await useFetch<PlanView>('/api/settings/plan', { key: 'settings-plan' })
+const planNotice = computed(() => planBanner(plan.value))
+
 /** Grouped: a side menu on wide screens, a dropdown on phones and tablets. */
-const groups: { label: string; items: NavigationMenuItem[] }[] = [
-  { label: '', items: [{ label: 'Overview', icon: 'i-lucide-settings', to: '/settings', exact: true }] },
+const groups = computed<{ label: string; items: NavigationMenuItem[] }[]>(() => [
+  {
+    label: '',
+    items: [
+      { label: 'Overview', icon: 'i-lucide-settings', to: '/settings', exact: true },
+      ...(plan.value?.managed ? [{ label: 'Plan', icon: 'i-lucide-gauge', to: '/settings/plan' }] : []),
+    ],
+  },
   {
     label: 'Workspace',
     items: [
@@ -36,17 +46,17 @@ const groups: { label: string; items: NavigationMenuItem[] }[] = [
     ],
   },
   { label: 'Activity', items: [{ label: 'Audit log', icon: 'i-lucide-scroll-text', to: '/settings/audit-log' }] },
-]
-const flat = groups.flatMap((g) => g.items)
+])
+const flat = computed(() => groups.value.flatMap((g) => g.items))
 
 // Phones and tablets: pick the section from a dropdown, grouped like the side menu.
 const route = useRoute()
-const current = computed(() => [...flat].reverse().find((i) => i.to === '/settings' ? route.path === '/settings' : route.path.startsWith(String(i.to))) ?? flat[0]!)
+const current = computed(() => [...flat.value].reverse().find((i) => i.to === '/settings' ? route.path === '/settings' : route.path.startsWith(String(i.to))) ?? flat.value[0]!)
 const pickerItems = computed(() =>
-  groups.flatMap((g, gi) => [
+  groups.value.flatMap((g, gi) => [
     ...(g.label ? [{ type: 'label' as const, label: g.label }] : []),
     ...g.items.map((i) => ({ label: String(i.label), value: String(i.to), icon: i.icon as string })),
-    ...(gi < groups.length - 1 ? [{ type: 'separator' as const }] : []),
+    ...(gi < groups.value.length - 1 ? [{ type: 'separator' as const }] : []),
   ]),
 )
 </script>
@@ -77,6 +87,16 @@ const pickerItems = computed(() =>
           </div>
         </nav>
         <div class="min-w-0 max-w-3xl flex-1">
+          <UAlert
+            v-if="planNotice && route.path !== '/settings/plan'"
+            :color="planNotice.color"
+            variant="subtle"
+            icon="i-lucide-gauge"
+            :title="planNotice.title"
+            :description="planNotice.description"
+            :actions="[{ label: 'See plan', to: '/settings/plan', color: 'neutral', variant: 'outline' }]"
+            class="mb-6"
+          />
           <NuxtPage />
         </div>
       </div>

@@ -140,6 +140,18 @@ export default defineNuxtConfig({
       allowPassword: '',
       redirectUrl: '', // only behind proxies that hide the public origin: https://tickets.example.com/auth/oidc/callback
     },
+    // Managed mode, for a hosting service that runs one workspace per team (apps/docs/guide/managed-mode.md). Self-hosted
+    // instances leave all of these empty: no limits, every setting editable. See server/utils/entitlements.ts.
+    managed: '', // NUXT_MANAGED=true turns it on
+    workspaceId: '', // NUXT_WORKSPACE_ID: also the prefix of every new blob
+    entitlements: '', // NUXT_ENTITLEMENTS: the plan, a JWS signed by the control plane
+    entitlementsPublicKey: '', // NUXT_ENTITLEMENTS_PUBLIC_KEY: Ed25519 public key(s) the control plane signs with
+    managedName: '', // NUXT_MANAGED_NAME: shown as "Managed by …"
+    managedConsoleUrl: '', // NUXT_MANAGED_CONSOLE_URL: where the plan, export and deletion are handled
+    managedOidcIssuer: '', // NUXT_MANAGED_OIDC_*: "Sign in with <service>"
+    managedOidcClientId: '',
+    managedOidcClientSecret: '',
+    managedOidcName: '',
     public: {
       // NUXT_PUBLIC_APP_NAME: the name shown everywhere. Empty = Settings → Branding ("Ticketer" until set there).
       appName: '',

@@ -21,6 +21,9 @@ const ENV_NAMES = {
 } as const
 type Field = keyof typeof ENV_NAMES
 const envName = (field: Field) => ENV_NAMES[field]
+/** Managed mode: the fields the hosting service's sign-in sets, labelled "Managed by …". */
+const MANAGED_FIELDS: Field[] = ['enabled', 'issuer', 'clientId', 'clientSecret', 'name']
+const managedBy = (field: Field) => (settings.value?.managedBy && MANAGED_FIELDS.includes(field) ? settings.value.managedBy : null)
 
 const roleSchema = z.enum(USER_ROLES)
 const defaultRoleSchema = z.enum(OIDC_DEFAULT_ROLES)
@@ -215,6 +218,14 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
       </div>
 
       <UAlert v-if="settings.problem" color="warning" variant="subtle" icon="i-lucide-triangle-alert" :title="settings.problem" />
+      <UAlert
+        v-if="settings.managedBy"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-building-2"
+        :title="`Sign in with ${settings.managedBy}`"
+        :description="`Managed by ${settings.managedBy}: people can sign in with their ${settings.managedBy} account, as well as with a password. Who gets access, and with which role, is still yours to choose below.`"
+      />
 
       <div class="flex items-center justify-between gap-4 rounded-md bg-elevated/50 px-3 py-2.5">
         <div>
@@ -222,7 +233,7 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
           <p class="text-xs text-muted">Shows “Continue with {{ form.name || 'Single sign-on' }}” on the sign-in page.</p>
         </div>
         <div class="flex items-center gap-2">
-          <IntegrationsEnvBadge v-if="pinned('enabled')" :name="envName('enabled')" />
+          <IntegrationsEnvBadge v-if="pinned('enabled')" :name="envName('enabled')" :managed-by="managedBy('enabled')" />
           <USwitch v-model="form.enabled" :disabled="pinned('enabled')" aria-label="Enable single sign-on" />
         </div>
       </div>
@@ -236,7 +247,7 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
 
       <div class="grid gap-4 sm:grid-cols-2">
         <UFormField label="Issuer URL" class="sm:col-span-2" :help="'Authentik: https://auth.example.com/application/o/<slug>/ (the “OpenID Configuration Issuer”).'">
-          <template #hint><IntegrationsEnvBadge v-if="pinned('issuer')" :name="envName('issuer')" /></template>
+          <template #hint><IntegrationsEnvBadge v-if="pinned('issuer')" :name="envName('issuer')" :managed-by="managedBy('issuer')" /></template>
           <div class="flex gap-2">
             <UInput v-model="form.issuer" :disabled="pinned('issuer')" :placeholder="'https://auth.example.com/application/o/ticketer/'" class="w-full" autocomplete="off" />
             <UButton color="neutral" variant="outline" icon="i-lucide-plug-zap" label="Test connection" :loading="testing" @click="testConnection" />
@@ -270,12 +281,12 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
         </UAlert>
 
         <UFormField label="Client ID">
-          <template #hint><IntegrationsEnvBadge v-if="pinned('clientId')" :name="envName('clientId')" /></template>
+          <template #hint><IntegrationsEnvBadge v-if="pinned('clientId')" :name="envName('clientId')" :managed-by="managedBy('clientId')" /></template>
           <UInput v-model="form.clientId" :disabled="pinned('clientId')" class="w-full" autocomplete="off" />
         </UFormField>
 
         <UFormField label="Client secret" :help="pinned('clientSecret') ? undefined : secretSet ? 'Saved. Type a new one to replace it.' : 'Leave empty for a public client.'">
-          <template #hint><IntegrationsEnvBadge v-if="pinned('clientSecret')" :name="envName('clientSecret')" /></template>
+          <template #hint><IntegrationsEnvBadge v-if="pinned('clientSecret')" :name="envName('clientSecret')" :managed-by="managedBy('clientSecret')" /></template>
           <div class="flex gap-2">
             <UInput
               v-model="form.clientSecret"
@@ -297,12 +308,12 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
         </UFormField>
 
         <UFormField label="Button label" help="Default: Single sign-on">
-          <template #hint><IntegrationsEnvBadge v-if="pinned('name')" :name="envName('name')" /></template>
+          <template #hint><IntegrationsEnvBadge v-if="pinned('name')" :name="envName('name')" :managed-by="managedBy('name')" /></template>
           <UInput v-model="form.name" :disabled="pinned('name')" placeholder="Single sign-on" class="w-full" />
         </UFormField>
 
         <UFormField label="Scopes" help="Default: openid email profile (add groups if your provider needs it)">
-          <template #hint><IntegrationsEnvBadge v-if="pinned('scopes')" :name="envName('scopes')" /></template>
+          <template #hint><IntegrationsEnvBadge v-if="pinned('scopes')" :name="envName('scopes')" :managed-by="managedBy('scopes')" /></template>
           <UInput v-model="form.scopes" :disabled="pinned('scopes')" placeholder="openid email profile" class="w-full" />
         </UFormField>
       </div>
@@ -318,7 +329,7 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
       </div>
 
       <UFormField label="Role for new people" help="When no invitation or group mapping applies.">
-        <template #hint><IntegrationsEnvBadge v-if="pinned('defaultRole')" :name="envName('defaultRole')" /></template>
+        <template #hint><IntegrationsEnvBadge v-if="pinned('defaultRole')" :name="envName('defaultRole')" :managed-by="managedBy('defaultRole')" /></template>
         <USelect
           :model-value="form.defaultRole"
           :items="defaultRoleOptions"
@@ -331,7 +342,7 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
       </UFormField>
 
       <UFormField label="Groups to roles" help="When a mapped group matches, it decides the role at every sign-in (the highest one wins); the last admin is never demoted. People in no mapped group keep their role.">
-        <template #hint><IntegrationsEnvBadge v-if="pinned('roleGroups')" :name="envName('roleGroups')" /></template>
+        <template #hint><IntegrationsEnvBadge v-if="pinned('roleGroups')" :name="envName('roleGroups')" :managed-by="managedBy('roleGroups')" /></template>
         <div class="space-y-2">
           <div v-for="(mapping, index) in form.mappings" :key="index" class="flex gap-2">
             <USelect
@@ -365,7 +376,7 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
       </UFormField>
 
       <UFormField label="Groups claim" help="Where the provider lists groups in the token. Default: groups (Keycloak: realm_access.roles).">
-        <template #hint><IntegrationsEnvBadge v-if="pinned('groupsClaim')" :name="envName('groupsClaim')" /></template>
+        <template #hint><IntegrationsEnvBadge v-if="pinned('groupsClaim')" :name="envName('groupsClaim')" :managed-by="managedBy('groupsClaim')" /></template>
         <UInput v-model="form.groupsClaim" :disabled="pinned('groupsClaim')" placeholder="groups" class="w-full sm:w-72" />
       </UFormField>
 
@@ -379,7 +390,7 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
           <p v-if="!ssoWorks && !form.only" class="mt-1 text-xs text-warning">Turn single sign-on on, save and test it first.</p>
         </div>
         <div class="flex items-center gap-2">
-          <IntegrationsEnvBadge v-if="pinned('only')" :name="envName('only')" />
+          <IntegrationsEnvBadge v-if="pinned('only')" :name="envName('only')" :managed-by="managedBy('only')" />
           <USwitch v-model="form.only" :disabled="pinned('only') || (!ssoWorks && !form.only)" aria-label="Single sign-on only" />
         </div>
       </div>

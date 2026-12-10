@@ -9,6 +9,8 @@ export default defineEventHandler(async (event) => {
   await checkMonitorUrl(input.url)
   const { headers, ...rest } = input
   const before = await db.query.monitors.findFirst({ where: eq(schema.monitors.id, id) })
+  // Only a changed interval is checked against the plan, so monitors set up before a plan change stay editable.
+  if (before && before.intervalSec !== input.intervalSec) await assertMonitorInterval(event, input.intervalSec)
   const [row] = await db
     .update(schema.monitors)
     .set({ ...rest, ...(headers !== undefined ? { headers: Object.keys(headers).length ? await encryptSecret(JSON.stringify(headers)) : null } : {}), nextCheckAt: new Date() })

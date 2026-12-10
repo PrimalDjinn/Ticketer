@@ -4,6 +4,8 @@ definePageMeta({ middleware: ['auth', 'admin'] })
 
 type Source = 'env' | 'settings' | 'unset'
 interface AiView {
+  /** Managed mode: who provides AI (`by` null = this workspace chooses), and this month's credits. */
+  managed: { by: string | null; byoKey: boolean; credits: { used: number; max: number | null } } | null
   enabled: boolean
   provider: 'workers-ai' | 'openai' | 'anthropic'
   model: string
@@ -149,8 +151,25 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
 
     <UAlert v-if="v.problem" color="warning" variant="subtle" icon="i-lucide-triangle-alert" :title="v.problem" />
 
+    <UAlert
+      v-if="v.managed?.by"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-building-2"
+      :title="`AI is provided by ${v.managed.by}`"
+      :description="v.managed.credits.max === null ? 'The model and keys are managed for you.' : `The model and keys are managed for you. Your plan includes ${v.managed.credits.max.toLocaleString()} AI credits a month (one credit is 1,000 tokens); ${v.managed.credits.used.toLocaleString()} used this month.`"
+    />
+    <UAlert
+      v-else-if="v.managed && v.managed.credits.max !== null"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-gauge"
+      :title="`${v.managed.credits.used.toLocaleString()} of ${v.managed.credits.max.toLocaleString()} AI credits used this month`"
+      description="One credit is 1,000 tokens. Calls made with your own API key are not counted."
+    />
+
     <!-- Provider -->
-    <section class="space-y-4">
+    <section v-if="!v.managed?.by" class="space-y-4">
       <h3 class="font-medium text-highlighted">Writing model</h3>
       <URadioGroup v-model="draft.provider" :items="PROVIDERS" aria-label="Provider" />
       <div class="grid gap-4 sm:grid-cols-2">
@@ -171,7 +190,7 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
     </section>
 
     <!-- Classifier -->
-    <section class="space-y-4">
+    <section v-if="!v.managed?.by" class="space-y-4">
       <h3 class="font-medium text-highlighted">Classifier</h3>
       <p class="text-sm text-muted">Picks labels, urgency and spam for triage. A decision model is cheaper and gives a confidence for each label.</p>
       <URadioGroup v-model="draft.classifier" :items="CLASSIFIERS" aria-label="Classifier" />
@@ -184,7 +203,7 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
     </section>
 
     <!-- Cloudflare from Node -->
-    <section v-if="needsCloudflare" class="space-y-4 rounded-lg border border-default p-4">
+    <section v-if="needsCloudflare && !v.managed?.by" class="space-y-4 rounded-lg border border-default p-4">
       <h3 class="font-medium text-highlighted">Cloudflare account</h3>
       <p class="text-sm text-muted">This server isn’t on Cloudflare, so Workers AI is reached with an API token that has the <strong>Workers AI</strong> permission.</p>
       <div class="grid gap-4 sm:grid-cols-2">

@@ -38,6 +38,8 @@ export default defineEventHandler(async (event) => {
 
   const touched = FIELDS.filter((key) => input[key] !== undefined || (key === 'clientSecret' && input.clearClientSecret))
   const pinned = touched.filter((key) => config.sources[key] === 'env')
+  const managedFields: readonly string[] = MANAGED_OIDC_FIELDS
+  if (config.managedBy && pinned.some((key) => managedFields.includes(key))) throw managedSettingError(event, 'This sign-in provider')
   if (pinned.length) {
     throw createError({ status: 409, message: `Set by the server environment: ${pinned.map((key) => ENV_NAMES[key]).join(', ')}` })
   }

@@ -25,7 +25,7 @@ export function brandName(branding: Pick<Branding, 'name'>, event?: H3Event) {
 
 /** Where the logo is served on this host (with the base path), or null. */
 export function logoUrl(branding: Pick<Branding, 'logo'>) {
-  return branding.logo ? sitePath(`/branding/${branding.logo.replace(/^branding\//, '')}`) : null
+  return branding.logo ? sitePath(`/branding/${unprefixedBlobPath(branding.logo).replace(/^branding\//, '')}`) : null
 }
 
 export async function siteInfo(event: H3Event): Promise<SiteInfo> {
@@ -36,6 +36,6 @@ export async function siteInfo(event: H3Event): Promise<SiteInfo> {
 /** Name, colour and (absolute, raster-only) logo for email templates. */
 export async function mailBrand() {
   const branding = await readBranding()
-  const logo = branding.logo && !branding.logo.endsWith('.svg') ? await knownPublicUrl(`/branding/${branding.logo.replace(/^branding\//, '')}`) : null
+  const logo = branding.logo && !branding.logo.endsWith('.svg') ? await knownPublicUrl(`/branding/${unprefixedBlobPath(branding.logo).replace(/^branding\//, '')}`) : null
   return { name: brandName(branding), color: ACCENT_COLORS[branding.accent], logoUrl: logo }
 }

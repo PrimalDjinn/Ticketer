@@ -158,6 +158,13 @@ changes, Settings shows a problem and you have to enter the client secret again.
   the same email (those people see `oidc_unverified_email`) and doesn't apply pending invitations. New accounts get
   their role from group mappings or **Role for new people**.
 
+## On a hosted service
+
+If a hosting service runs your workspace, it may preset sign-in with its own accounts: the sign-in page shows
+**Continue with** *the service* next to the password form, and **Enable single sign-on**, the issuer, client and name
+are marked **Managed by** *the service*. Who gets in, group mapping and **Single sign-on only** are still yours to
+choose. See [Run Ticketer as a hosted service](/guide/managed-mode).
+
 ## What's next
 
 - [Single sign-on with Authentik](/admin/sso-authentik)

@@ -103,6 +103,14 @@ Attachments are never sent. Text longer than about 8,000 characters is cut. Peop
 output: suggestions, summaries and the **AI** menu are for the team only, and a draft is only sent when someone
 posts it.
 
+## On a hosted service
+
+If a hosting service runs your workspace, it provides the model: **Settings** > **AI** says **AI is provided by**
+*the service* and hides the model, classifier and keys. You still turn AI and each feature on, and set the daily
+limits. Your plan includes AI credits each month (one credit is 1,000 tokens); when they run out, AI stops until the
+next month. If your plan lets you bring your own provider, the model settings are shown as usual, and calls made with
+your own API key don't use credits. See [Run Ticketer as a hosted service](/guide/managed-mode).
+
 ## What's next
 
 - [Automate routine work](/admin/automations)

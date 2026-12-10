@@ -31,7 +31,7 @@ export function displayName(user: { id: string; name: string | null; displayName
  * changes with every upload, so the URL works as a capability: only people who were shown the person get it.
  */
 export function avatarUrl(user: { avatarKey?: string | null }) {
-  return user.avatarKey ? sitePath(`/${user.avatarKey}`) : null
+  return user.avatarKey ? sitePath(`/${unprefixedBlobPath(user.avatarKey)}`) : null
 }
 
 export function suspendedError() {

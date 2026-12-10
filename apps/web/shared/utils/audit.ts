@@ -42,6 +42,7 @@ export const AUDIT_ACTIONS = {
   'invite.created': { area: 'people', label: 'Invited someone', fields: ['role'] },
   'invite.resent': { area: 'people', label: 'Resent an invitation', fields: ['role'] },
   'invite.revoked': { area: 'people', label: 'Revoked an invitation', fields: ['role'] },
+  'workspace.owner_set': { area: 'people', label: 'Hosting service set the workspace owner', fields: ['created', 'promoted'] },
 
   // Security ----------------------------------------------------------------------------------------------------------
   'auth.signed_in': { area: 'security', label: 'Signed in', fields: ['method', 'app'] },

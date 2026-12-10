@@ -18,7 +18,11 @@ export default defineEventHandler(async (event) => {
   }
   const [accepted] = await db.select({ n: count() }).from(schema.aiSuggestions).where(and(eq(schema.aiSuggestions.state, 'accepted'), gte(schema.aiSuggestions.createdAt, month)))
   const [dismissed] = await db.select({ n: count() }).from(schema.aiSuggestions).where(and(eq(schema.aiSuggestions.state, 'dismissed'), gte(schema.aiSuggestions.createdAt, month)))
+  const managedBy = await aiProviderManagedBy(event)
+  const ent = await entitlements(event)
   return {
+    /** Managed mode: who provides AI (null = this workspace chooses), and this month's credits. */
+    managed: ent.managed ? { by: managedBy, byoKey: entitlementFeature(ent, 'byoAiKey'), credits: { used: Math.floor((await aiTokensThisMonth()) / AI_TOKENS_PER_CREDIT), max: ent.limits.aiCredits } } : null,
     enabled: c.enabled,
     provider: c.provider,
     model: c.model,
