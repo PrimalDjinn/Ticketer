@@ -397,15 +397,13 @@ export async function handleTelegramUpdate(event: H3Event, token: string, update
         })
         .where(eq(schema.userChannels.id, mine.id))
     } else {
-      await db
-        .insert(schema.userChannels)
-        .values({
-          userId: person.id,
-          provider: 'telegram',
-          externalUserId,
-          externalChatId: String(message.chat.id),
-          displayName: name,
-        })
+      await db.insert(schema.userChannels).values({
+        userId: person.id,
+        provider: 'telegram',
+        externalUserId,
+        externalChatId: String(message.chat.id),
+        displayName: name,
+      })
     }
     await reply(
       message.chat.id,

@@ -262,15 +262,13 @@ export async function sendNtfyConfirmation(event: H3Event, row: ChannelRow) {
         eq(schema.channelLinkCodes.channelId, row.id),
       ),
     )
-  await db
-    .insert(schema.channelLinkCodes)
-    .values({
-      codeHash: await hashLinkCode(code),
-      userId: row.userId,
-      provider: 'ntfy',
-      channelId: row.id,
-      expiresAt: new Date(Date.now() + LINK_CODE_TTL_MS),
-    })
+  await db.insert(schema.channelLinkCodes).values({
+    codeHash: await hashLinkCode(code),
+    userId: row.userId,
+    provider: 'ntfy',
+    channelId: row.id,
+    expiresAt: new Date(Date.now() + LINK_CODE_TTL_MS),
+  })
   const config = await readNtfyConfig(row)
   if (!config) throw createError({ status: 400, message: 'The topic’s settings can’t be read' })
   try {

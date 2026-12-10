@@ -150,17 +150,15 @@ async function logPage(
   type: (typeof schema.pageLog.$inferInsert)['type'],
   entry: { actor?: PageActor | null; via?: string | null; note?: string | null } = {},
 ) {
-  await db
-    .insert(schema.pageLog)
-    .values({
-      pageId,
-      type,
-      actorId: entry.actor?.id ?? null,
-      actorName: entry.actor?.name ?? null,
-      via: entry.via ?? null,
-      note: entry.note ?? null,
-      at: new Date(),
-    })
+  await db.insert(schema.pageLog).values({
+    pageId,
+    type,
+    actorId: entry.actor?.id ?? null,
+    actorName: entry.actor?.name ?? null,
+    via: entry.via ?? null,
+    note: entry.note ?? null,
+    at: new Date(),
+  })
 }
 
 /** `page.*` events for webhooks and automations: no message text, no email addresses. */
