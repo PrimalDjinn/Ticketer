@@ -12,8 +12,8 @@ x-runtime-secrets: &runtime-secrets
 
 services:
   ticketer:
-    # Published by CI from PrimalDjinn/Ticketer; set TICKETER_IMAGE to run a fork's image or a pinned sha tag.
-    image: ${TICKETER_IMAGE:-ghcr.io/primaldjinn/ticketer:latest}
+    # Published by CI from ChibaLLC/Ticketer; set TICKETER_IMAGE to run a fork's image or a pinned sha tag.
+    image: ${TICKETER_IMAGE:-ghcr.io/chiballc/ticketer:latest}
     pull_policy: always
     restart: unless-stopped
     <<: *runtime-secrets

@@ -3,7 +3,8 @@
 version: 2
 updates:
   - package-ecosystem: npm # reads pnpm-lock.yaml
-    directory: /
+    # The workspace root and each app (pnpm workspace; one lockfile at the root).
+    directories: ["/", "/apps/*"]
     schedule:
       interval: weekly
       day: monday
