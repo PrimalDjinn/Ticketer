@@ -258,7 +258,9 @@ async function page(event: H3Event, ticket: TicketRow, options: { previous: Tick
       const summary: SummaryAlert = { kind: 'summary', reason: 'pause', count: 1, until: new Date(now + CHANNEL_WINDOW_MS).toISOString(), link: `${origin}/tickets` }
       queue.push({ channelId: c.id, kind: 'summary', subject: 'pause', alert: summary })
     }
-    queue.push({ channelId: c.id, kind: 'ticket', subject: `ticket:${ticket.id}`, alert, status: decision === 'send' ? 'pending' : 'held' })
+    // The page that starts a pause is the summary's "1 more"; later ones are held for the summary when it ends.
+    const status = decision === 'send' ? 'pending' : decision === 'hold' ? 'held' : 'skipped'
+    queue.push({ channelId: c.id, kind: 'ticket', subject: `ticket:${ticket.id}`, alert, status, note: decision === 'pause' ? 'In the pause summary' : undefined })
   }
   sendInBackground(event, await queueDeliveries(queue), `a page for an ${urgency} ticket`)
 }

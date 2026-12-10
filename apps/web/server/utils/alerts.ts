@@ -182,7 +182,7 @@ export interface AlertResult {
   gaveUp: boolean
 }
 
-export type NewDelivery = { channelId: number; kind: DeliveryRow['kind']; subject: string; alert: Alert; status?: 'pending' | 'held'; maxAttempts?: number }
+export type NewDelivery = { channelId: number; kind: DeliveryRow['kind']; subject: string; alert: Alert; status?: 'pending' | 'held' | 'skipped'; maxAttempts?: number; note?: string }
 
 /** Adds deliveries; pending ones are leased, so the job leaves them to whoever sends them now (`sendDeliveries`). */
 export async function queueDeliveries(rows: NewDelivery[]): Promise<DeliveryRow[]> {
@@ -198,6 +198,7 @@ export async function queueDeliveries(rows: NewDelivery[]): Promise<DeliveryRow[
     status: r.status ?? 'pending',
     maxAttempts: r.maxAttempts ?? ALERT_ATTEMPTS,
     nextAttemptAt: (r.status ?? 'pending') === 'pending' ? new Date(now + LEASE_MS) : null,
+    lastError: r.note ?? null,
     createdAt: new Date(now),
   }))
   return inChunks(values, rowsPerInsert(schema.alertDeliveries), (part) => db.insert(schema.alertDeliveries).values(part).returning())
