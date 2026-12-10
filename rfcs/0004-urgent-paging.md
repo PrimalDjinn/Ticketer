@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Proposed |
+| Status | Phase 1 implemented |
 | Date | 2026-12-10 |
 | Scope | Making sure the right people hear about urgent tickets, urgent support chats and monitors going down, in the chat apps they already carry: personal channels, a paging pipeline with acknowledgement and escalation, an AI check on severity, and replying to customers from Telegram, Slack or Mattermost |
 
