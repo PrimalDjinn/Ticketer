@@ -1,26 +1,177 @@
 import type { H3Event } from 'h3'
-import { lt, sql } from 'drizzle-orm'
+import { inArray, lt, sql } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 /**
- * Rate limits kept in the database, so they hold on every Worker isolate and Node process. Fixed windows: simple, and
- * exact enough to stop a script flooding the public forms.
+ * Rate limits kept in the database, so they hold on every Worker isolate and Node process. A window starts with the
+ * first attempt and lasts `windowMs`; after it the count starts again. One row per key, one upsert per counted attempt.
  */
-export async function hitRateLimit(key: string, limit: number, windowMs: number) {
+export interface LimitRule {
+  key: string
+  /** Attempts allowed in a window. */
+  limit: number
+  windowMs: number
+}
+
+export interface LimitResult {
+  allowed: boolean
+  /** Seconds until the window that refused ends (or the shortest window, when allowed). */
+  retryAfter: number
+}
+
+function verdict(rules: LimitRule[], rows: { key: string; windowStart: number; count: number }[], now: number, blocked: (count: number, limit: number) => boolean): LimitResult {
+  let allowed = true
+  let retryAfter = 0
+  for (const rule of rules) {
+    const row = rows.find((r) => r.key === rule.key)
+    if (!row || row.windowStart <= now - rule.windowMs) continue
+    const seconds = Math.max(1, Math.ceil((row.windowStart + rule.windowMs - now) / 1000))
+    if (blocked(row.count, rule.limit)) {
+      retryAfter = allowed ? seconds : Math.max(retryAfter, seconds)
+      allowed = false
+    } else if (allowed) {
+      retryAfter = retryAfter ? Math.min(retryAfter, seconds) : seconds
+    }
+  }
+  return { allowed, retryAfter }
+}
+
+/**
+ * Counts one attempt against each rule: one statement per distinct window length. `allowed` is false once a count is
+ * over its limit, or, with `failures`, once it reaches it: the failure that uses up the limit already reports the lock.
+ */
+export async function hitRateLimits(rules: LimitRule[], options: { failures?: boolean } = {}): Promise<LimitResult> {
   const now = Date.now()
-  const start = now - (now % windowMs)
-  const [row] = await db
-    .insert(schema.rateLimits)
-    .values({ key, windowStart: start, count: 1 })
-    .onConflictDoUpdate({
-      target: schema.rateLimits.key,
-      set: {
-        count: sql`CASE WHEN ${schema.rateLimits.windowStart} = ${start} THEN ${schema.rateLimits.count} + 1 ELSE 1 END`,
-        windowStart: start,
-      },
-    })
-    .returning()
-  return { allowed: row!.count <= limit, retryAfter: Math.ceil((start + windowMs - now) / 1000) }
+  const rows: { key: string; windowStart: number; count: number }[] = []
+  for (const windowMs of new Set(rules.map((r) => r.windowMs))) {
+    const fresh = sql`${schema.rateLimits.windowStart} > ${now - windowMs}`
+    rows.push(
+      ...(await db
+        .insert(schema.rateLimits)
+        .values(rules.filter((r) => r.windowMs === windowMs).map((r) => ({ key: r.key, windowStart: now, count: 1 })))
+        .onConflictDoUpdate({
+          target: schema.rateLimits.key,
+          set: {
+            // Both read the row as it was: an old window restarts now with this attempt.
+            count: sql`CASE WHEN ${fresh} THEN ${schema.rateLimits.count} + 1 ELSE 1 END`,
+            windowStart: sql`CASE WHEN ${fresh} THEN ${schema.rateLimits.windowStart} ELSE ${now} END`,
+          },
+        })
+        .returning()),
+    )
+  }
+  return verdict(rules, rows, now, options.failures ? (count, limit) => count >= limit : (count, limit) => count > limit)
+}
+
+/** Counts a failure: 429 when it uses up a limit, else nothing. Pair with `refuseWhileLimited` before the attempt. */
+export async function countFailure(event: H3Event, rules: LimitRule[]) {
+  const result = await hitRateLimits(rules, { failures: true })
+  if (!result.allowed) throw tooManyAttempts(event, result.retryAfter)
+}
+
+export async function hitRateLimit(key: string, limit: number, windowMs: number) {
+  return hitRateLimits([{ key, limit, windowMs }])
+}
+
+/** Whether another attempt is allowed, without counting one (for limits on failures). */
+export async function checkRateLimits(rules: LimitRule[]): Promise<LimitResult> {
+  const rows = await db.select().from(schema.rateLimits).where(inArray(schema.rateLimits.key, rules.map((r) => r.key)))
+  return verdict(rules, rows, Date.now(), (count, limit) => count >= limit)
+}
+
+export async function clearRateLimit(key: string) {
+  await db.delete(schema.rateLimits).where(inArray(schema.rateLimits.key, [key]))
+}
+
+/** 429 with `Retry-After` and "Too many attempts. Try again in N minutes." */
+export function tooManyAttempts(event: H3Event, retryAfter: number, message = 'Too many attempts.') {
+  setResponseHeader(event, 'Retry-After', retryAfter)
+  return createError({ status: 429, message: `${message} ${retryAfterText(retryAfter)}`, data: { code: 'rate_limited', retryAfter } })
+}
+
+/** Counts this attempt; 429 when it is one too many. For endpoints where every attempt counts. */
+export async function limitAttempts(event: H3Event, rules: LimitRule[]) {
+  const result = await hitRateLimits(rules)
+  if (!result.allowed) throw tooManyAttempts(event, result.retryAfter)
+}
+
+/**
+ * For checks too frequent to read the limits first (API calls): on a failure only, 429 if the address is already
+ * locked out (a read, no write), else count it. Right answers are never slowed down; guessing them stays hopeless.
+ */
+export async function countFailureUnlessLimited(event: H3Event, rules: LimitRule[]) {
+  await refuseWhileLimited(event, rules)
+  await countFailure(event, rules)
+}
+
+/** 429 when the failures counted so far reach a limit. Pair with `countFailure` after a failure. */
+export async function refuseWhileLimited(event: H3Event, rules: LimitRule[]) {
+  const result = await checkRateLimits(rules)
+  if (!result.allowed) throw tooManyAttempts(event, result.retryAfter)
+}
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+
+/**
+ * Sign-in and other public auth endpoints (docs/admin/bot-protection.md lists them). `failures` rules count only
+ * failed attempts; the others count every attempt.
+ */
+export const AUTH_LIMITS = {
+  /** Wrong passwords per account (email), from anywhere. A successful sign-in clears it. */
+  loginAccount: { limit: 10, windowMs: 15 * MINUTE },
+  /** Wrong passwords from one address, across accounts (password spraying). */
+  loginAddress: { limit: 30, windowMs: 15 * MINUTE },
+  /** Wrong current password when changing it, per account. */
+  passwordChange: { limit: 5, windowMs: 15 * MINUTE },
+  /** Sign-up attempts per address. */
+  register: { limit: 20, windowMs: HOUR },
+  /** Password reset requests per email (stops mail bombing) and per address. */
+  forgotEmail: { limit: 5, windowMs: HOUR },
+  forgotAddress: { limit: 20, windowMs: HOUR },
+  /** Invalid or expired reset links per address. */
+  resetFailures: { limit: 10, windowMs: 15 * MINUTE },
+  /** New guest accounts per address. */
+  guest: { limit: 20, windowMs: HOUR },
+  /** Username checks per address (they tell whether a name exists). */
+  nameAvailable: { limit: 120, windowMs: 10 * MINUTE },
+  /** OAuth token requests per client and address, and client registrations per address. */
+  oauthToken: { limit: 30, windowMs: 10 * MINUTE },
+  oauthRegister: { limit: 20, windowMs: HOUR },
+  /** Unknown access tokens, API keys, login links and bad launch signatures per address. */
+  badCredential: { limit: 30, windowMs: 15 * MINUTE },
+} as const satisfies Record<string, Omit<LimitRule, 'key'>>
+
+/** A rule from `AUTH_LIMITS` for one key. */
+export function authLimit(kind: keyof typeof AUTH_LIMITS, key: string): LimitRule {
+  return { key: `auth:${kind}:${key}`, ...AUTH_LIMITS[kind] }
+}
+
+/** Emails are hashed in keys, so the table doesn't collect addresses people typed. */
+export async function emailKey(email: string) {
+  return (await sha256(email.trim().toLowerCase())).slice(0, 32)
+}
+
+let warnedAboutProxy = false
+
+/**
+ * The client's network address, per `NUXT_TRUST_PROXY` (shared/utils/client-ip.ts): forwarding headers are only
+ * believed when configured, and `CF-Connecting-IP` on Cloudflare.
+ */
+export function clientIp(event: H3Event): string | null {
+  const cloudflare = !!event.context.cloudflare
+  const trust = parseTrustProxy(useRuntimeConfig(event).trustProxy)
+  const forwardedFor = getRequestHeader(event, 'x-forwarded-for')
+  if (!cloudflare && trust.mode === 'none' && forwardedFor && !warnedAboutProxy && !import.meta.dev) {
+    warnedAboutProxy = true
+    useLogger('rate-limit').warn('requests come through a proxy but NUXT_TRUST_PROXY is not set, so everyone shares the proxy address in rate limits. Set NUXT_TRUST_PROXY (docs/reference/environment-variables.md).')
+  }
+  return pickClientIp({ cloudflare, trust, socket: getRequestIP(event), forwardedFor, cfConnectingIp: getRequestHeader(event, 'cf-connecting-ip') })
+}
+
+/** `clientIp` as a rate-limit key (IPv6 by /64). */
+export function clientAddressKey(event: H3Event) {
+  return addressKey(clientIp(event))
 }
 
 /** What people outside the team may post, per person and per address. */
@@ -32,27 +183,18 @@ export const OUTSIDE_LIMITS = {
 } as const
 
 /**
- * The visitor's network address. On Cloudflare the connecting address can't be forged; elsewhere trust the proxy's
- * X-Forwarded-For (Docker setups).
- */
-export function clientIp(event: H3Event) {
-  return (event.context.cloudflare ? getRequestHeader(event, 'cf-connecting-ip') : null) ?? getRequestIP(event, { xForwardedFor: true }) ?? null
-}
-
-/**
  * Stops people outside the team (and guests) posting faster than anyone would by hand. The team is never limited.
  * Counts both the account and the network address, so new guest accounts from one address don't get around it.
  */
 export async function limitOutsidePosting(event: H3Event, user: { id: string; role: string; isGuest: boolean }, kind: keyof typeof OUTSIDE_LIMITS) {
   if (!user.isGuest && INTERNAL_ROLES.includes(user.role as (typeof INTERNAL_ROLES)[number])) return
   const rule = OUTSIDE_LIMITS[kind]
-  const ip = clientIp(event) ?? 'unknown'
-  for (const key of [`${kind}:user:${user.id}`, `${kind}:ip:${ip}`]) {
-    const { allowed, retryAfter } = await hitRateLimit(key, rule.limit, rule.windowMs)
-    if (!allowed) {
-      setResponseHeader(event, 'Retry-After', retryAfter)
-      throw createError({ status: 429, message: `You’ve sent a lot of ${rule.what} in a short time. Please wait ${Math.ceil(retryAfter / 60)} minute${retryAfter > 60 ? 's' : ''} and try again.` })
-    }
+  const { allowed, retryAfter } = await hitRateLimits(
+    [`${kind}:user:${user.id}`, `${kind}:ip:${clientAddressKey(event)}`].map((key) => ({ key, limit: rule.limit, windowMs: rule.windowMs })),
+  )
+  if (!allowed) {
+    setResponseHeader(event, 'Retry-After', retryAfter)
+    throw createError({ status: 429, message: `You’ve sent a lot of ${rule.what} in a short time. Please wait ${Math.ceil(retryAfter / 60)} minute${retryAfter > 60 ? 's' : ''} and try again.` })
   }
 }
 

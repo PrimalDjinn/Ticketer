@@ -82,7 +82,10 @@ export async function authenticateToken(event: H3Event) {
   if (!raw) throw apiError(401, 'unauthenticated', 'Send an access token as "Authorization: Bearer tkp_…". Create one under Account → Access tokens.')
   const hash = await sha256(raw)
   const token = await db.query.apiTokens.findFirst({ where: eq(schema.apiTokens.keyHash, hash) })
-  if (!token || !safeEqual(token.keyHash, hash)) throw apiError(401, 'invalid_token', 'Unknown or revoked token')
+  if (!token || !safeEqual(token.keyHash, hash)) {
+    await countFailureUnlessLimited(event, [authLimit('badCredential', clientAddressKey(event))])
+    throw apiError(401, 'invalid_token', 'Unknown or revoked token')
+  }
   if (token.expiresAt && token.expiresAt.getTime() < Date.now()) throw apiError(401, 'token_expired', 'This token has expired. Create a new one under Account → Access tokens.')
   if (!(await apiTokensEnabled())) throw apiError(403, 'tokens_disabled', 'An admin has turned off access tokens on this Ticketer')
   const owner = await db.query.users.findFirst({ where: eq(schema.users.id, token.userId) })

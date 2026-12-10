@@ -140,6 +140,7 @@ export async function ensureUser(event: H3Event) {
   }
   // A visitor's first ticket or chat creates their guest account: that's where bots are stopped.
   await requireCaptcha(event)
+  await limitAttempts(event, [authLimit('guest', clientAddressKey(event))])
   const [guest] = await db.insert(schema.users).values({ id: ulid(), isGuest: true, role: 'external' }).returning()
   await startSession(event, guest!)
   const user = toPublicUser(guest!)

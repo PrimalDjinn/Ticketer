@@ -65,6 +65,10 @@ export default defineNuxtConfig({
     // Public address (NUXT_SITE_URL), e.g. https://tickets.example.com. Used for links in emails sent by scheduled jobs
     // such as due-date reminders, which have no request to read it from. Unset = the address the team last used.
     siteUrl: '',
+    // Which forwarding header tells the visitor's address on Node (NUXT_TRUST_PROXY), for rate limits and logs: unset =
+    // none (the connecting address), `true` or a number of proxies = X-Forwarded-For, `cloudflare` = CF-Connecting-IP.
+    // Cloudflare Workers always use CF-Connecting-IP. See shared/utils/client-ip.ts.
+    trustProxy: '',
     // Initial admin, created on first start when no account has this email (NUXT_ADMIN_EMAIL, NUXT_ADMIN_PASSWORD,
     // NUXT_ADMIN_NAME). An existing account is never modified. See also `pnpm admin`.
     admin: {

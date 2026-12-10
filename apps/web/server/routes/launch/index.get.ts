@@ -45,10 +45,17 @@ export default defineEventHandler(async (event) => {
     return sendRedirect(event, prefillPath(app, prefill.success ? prefill.data : {}), 302)
   }
 
+  // Wrong signatures per address: someone guessing at a signing secret is stopped for a while.
+  const failures = [authLimit('badCredential', clientAddressKey(event))]
+  if (!(await checkRateLimits(failures)).allowed) {
+    log.warn('signed launch refused', { appId: app.id, reason: 'limited' })
+    return fail('limited')
+  }
   try {
     await verifyLaunch(app, query)
   } catch (error) {
     if (error instanceof LaunchError) {
+      if (error.reason === 'signature') await hitRateLimits(failures, { failures: true })
       log.warn('signed launch refused', { appId: app.id, reason: error.reason, detail: error.message })
       await auditFailedSignIn(event, { method: 'launch_link', reason: error.reason, app: { id: app.id, name: app.name } })
       return fail(error.reason)

@@ -13,7 +13,14 @@ export default defineEventHandler(async (event) => {
   const input = await readValidatedBody(event, body.parse)
   const user = await db.query.users.findFirst({ where: eq(schema.users.id, session.id) })
   if (!user?.passwordHash) throw createError({ status: 400, message: 'This account signs in without a password' })
-  if (!(await verifyPassword(user.passwordHash, input.current))) throw createError({ status: 403, message: 'Your current password is not right' })
+  // A stolen session must not be enough to guess the password.
+  const limit = [authLimit('passwordChange', user.id)]
+  await refuseWhileLimited(event, limit)
+  if (!(await verifyPassword(user.passwordHash, input.current))) {
+    await countFailure(event, limit)
+    throw createError({ status: 403, message: 'Your current password is not right' })
+  }
+  await clearRateLimit(limit[0]!.key)
   await db.update(schema.users).set({ passwordHash: await hashPassword(input.password) }).where(eq(schema.users.id, user.id))
   // Outstanding reset links would otherwise still work, and so would other browsers signed in with the old password.
   await db.delete(schema.passwordResets).where(eq(schema.passwordResets.userId, user.id))

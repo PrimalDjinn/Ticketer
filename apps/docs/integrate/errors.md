@@ -36,6 +36,7 @@ JSON-encoded list of problems, each with a `path` and a `message`.
 | `409` | `This person is invited to the team; they must accept the invitation themselves` | The email has a pending team invitation. | The person accepts the invitation. |
 | `409` | `This person is on the team; an admin must remove them` | `DELETE /users` for an admin, member or viewer. | An admin deletes them from **Members**. |
 | `409` | `An invitation for this email was just used` | An external invitation was used at the same moment. | Try again. |
+| `429` | `Too many attempts. Try again in N minutes.` | 30 calls with an unknown API key from your server's address in 15 minutes. Calls with the right key still work. | Use the current key, and wait for `Retry-After` seconds. |
 
 ## Browser link errors
 
@@ -53,6 +54,7 @@ sign-in page with an `error` parameter and shows an explanation, such as `/auth/
 | `launch_team` | You are on the team | The person is an admin, member or viewer, or has a pending team invitation. |
 | `launch_no_account` | You need an account first | No account uses the email, and the app may not create accounts. |
 | `launch_suspended` | Your account is suspended | An admin suspended the person after the link was made, or before a signed launch. |
+| `launch_limited` | Too many attempts | 30 unknown login links or wrong signatures came from the person's network address in 15 minutes. Links from that address are refused until the 15 minutes are up. |
 
 ### Debug a signature mismatch
 

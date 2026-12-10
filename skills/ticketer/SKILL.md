@@ -104,6 +104,7 @@ API errors are JSON with `statusCode` and `message`. Browser links never show an
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `401 Unknown API key` | Wrong or rotated key | Use the current key |
+| `429 Too many attempts` | 30 calls with an unknown key from your address in 15 minutes | Fix the key, wait for `Retry-After` |
 | `403 This integration is disabled` | An admin turned the app off | Ask an admin |
 | `403 … may not create accounts` | The app can only sign in existing accounts | Ask an admin to allow it, or invite the person |
 | `409 This person is on the team` | The email or `externalId` belongs to staff | Don't send staff through the integration |

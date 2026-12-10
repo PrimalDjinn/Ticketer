@@ -81,7 +81,7 @@ export async function verifyCaptchaToken(
 ): Promise<{ ok: true } | { ok: false; reason: string; unavailable?: boolean }> {
   if (config.provider === 'none') return { ok: true }
   const form = new URLSearchParams({ secret: config.secretKey, response: token })
-  const ip = getRequestIP(event, { xForwardedFor: true })
+  const ip = clientIp(event)
   if (ip) form.set('remoteip', ip)
   try {
     const response = await fetch(VERIFY_URL[config.provider], { method: 'POST', body: form, signal: AbortSignal.timeout(8000) })

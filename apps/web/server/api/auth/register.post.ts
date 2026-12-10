@@ -13,6 +13,8 @@ const body = z.object({
 
 export default defineEventHandler(async (event) => {
   const input = await readValidatedBody(event, body.parse)
+  // Every attempt counts: a refused one still tells whether an email or username is taken.
+  await limitAttempts(event, [authLimit('register', clientAddressKey(event))])
   const session = await getUserSession(event)
   const guestId = session.user?.isGuest ? session.user.id : undefined
 

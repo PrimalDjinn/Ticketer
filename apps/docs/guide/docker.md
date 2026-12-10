@@ -59,12 +59,37 @@ Database migrations run before the server answers its first request.
 | Port | `${TICKETER_BIND:-127.0.0.1}:${TICKETER_PORT:-3000}` on the host, `3000` in the container |
 | Volume | `ticketer_data` at `/app/.data` |
 | Secrets | `NUXT_APP_SECRET`, `NUXT_MAIL_SMTP_URL` and `NUXT_ADMIN_PASSWORD` are passed as Compose secrets |
-| Environment | `NUXT_MAIL_FROM`, `NUXT_ADMIN_EMAIL` |
+| Environment | `NUXT_MAIL_FROM`, `NUXT_ADMIN_EMAIL`, `NUXT_TRUST_PROXY` |
 | Health check | `GET /healthz`, which also checks the database |
 | Logs | `json-file`, 5 files of 10 MB |
 
 By default the port listens on `127.0.0.1` only. Put a reverse proxy in front of it, use the tunnel described below,
 or set `TICKETER_BIND=0.0.0.0` to listen on all interfaces.
+
+## Run behind a reverse proxy
+
+Ticketer limits wrong passwords and other attempts per network address (see
+[Limits on sign-in and account forms](/admin/bot-protection#limits-on-sign-in-and-account-forms)). Behind a reverse
+proxy or Cloudflare Tunnel, every request comes from the proxy, so tell Ticketer which header holds the visitor's
+address. Set `NUXT_TRUST_PROXY` in the same shell or `.env` file as `NUXT_APP_SECRET`:
+
+| Your setup | Set |
+| --- | --- |
+| Cloudflare Tunnel (the `tunnel` profile), or Cloudflare proxied DNS in front of the server | `NUXT_TRUST_PROXY=cloudflare` |
+| One reverse proxy, such as Caddy, nginx or Traefik | `NUXT_TRUST_PROXY=1` |
+| Two proxies in a row, such as Cloudflare proxied DNS in front of nginx | `NUXT_TRUST_PROXY=2` |
+| Nothing in front: people connect to the port directly | Leave it unset |
+
+Then restart the container:
+
+```sh
+docker compose -f docker-compose.prod.yml up -d
+```
+
+Only set it when the proxy is the only way in. With `cloudflare`, anyone who can reach the port directly can send any
+`CF-Connecting-IP`, so keep `TICKETER_BIND` at `127.0.0.1` or firewall the port. With a number, your proxy must put the visitor's address last
+in `X-Forwarded-For`, as nginx (with `$proxy_add_x_forwarded_for`), Caddy and Traefik do. Until it's set, the log warns
+`requests come through a proxy but NUXT_TRUST_PROXY is not set`.
 
 ## Back up your data
 
@@ -105,10 +130,12 @@ The `tunnel` profile adds a `cloudflared` container, so you don't need to open i
 
    ```bash
    export CLOUDFLARE_TUNNEL_TOKEN=<token>
+   export NUXT_TRUST_PROXY=cloudflare
    docker compose -f docker-compose.prod.yml --profile tunnel up -d
    ```
 
-`cloudflared` waits until Ticketer is healthy. WebSockets work through the tunnel.
+`cloudflared` waits until Ticketer is healthy. WebSockets work through the tunnel. `NUXT_TRUST_PROXY=cloudflare` makes
+the sign-in limits count each visitor's own address; see [Run behind a reverse proxy](#run-behind-a-reverse-proxy).
 
 ## Build the image yourself
 
