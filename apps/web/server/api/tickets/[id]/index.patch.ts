@@ -87,6 +87,8 @@ export default defineEventHandler(async (event) => {
       message: `${patch.urgency} ticket: ${staff.name} raised ${title} to ${patch.urgency.toLowerCase()}`,
       link,
     })
+    // And pages the alert channels that take it: the team raising urgency always pages, once per level.
+    await pageTicket(event, updated!, { previous: ticket.urgency, by: 'team' })
   }
   if (patch.assigneeId) await startAgentSessions(event, { subject: { type: 'ticket', id }, userIds: [patch.assigneeId], trigger: 'assigned', by: staff })
   if (patch.assigneeId && patch.assigneeId !== staff.id) {

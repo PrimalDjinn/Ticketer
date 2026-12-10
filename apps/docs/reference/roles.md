@@ -86,6 +86,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Set up and turn on AI | Yes | No | No | No | No |
 | See monitors and alert channels | Yes | Yes | Yes | No | No |
 | Add and change monitors and alert channels | Yes | No | No | No | No |
+| Choose which urgent tickets page alert channels, the paging limits and the heartbeat (**Monitoring** > **Paging**) | Yes | No | No | No | No |
 | See AI suggestions and summaries on tickets | Yes | Yes | Yes | No | No |
 | Accept AI suggestions, summarise, use AI writing help | Yes | Yes | Summarise only | No | No |
 | Assign or @mention an agent, and stop its work | Yes | Yes | No | No | No |
@@ -143,6 +144,7 @@ copies are on by default for external accounts and off for the team. See [Get no
 | Task due tomorrow or today | The assignee, or the followers when nobody is assigned, unless they turned reminders off |
 | Monitored service goes down or comes back up | Admins and members |
 | An alert channel fails to send a down alert | Admins |
+| An alert channel fails to send an urgent ticket page, or gives up after 5 tries | Admins, at most once an hour per channel |
 | Issue made public | Everyone with Ticketer open sees a message in the corner; the dashboards update by themselves |
 
 ## What's next

@@ -23,6 +23,13 @@ If you register later in the same browser, the ticket moves to your account.
 Admins are notified of every new ticket. A ticket opened as **Urgent** or **Emergency** notifies every admin and
 member, and so does raising an existing ticket to either. You follow your own tickets automatically.
 
+Urgent and Emergency tickets can also page the team outside Ticketer, on the alert channels an admin chose: a Slack or
+Telegram group, a phone through ntfy or SMS, and so on. Each ticket pages once per level: raising it from **Urgent** to
+**Emergency** pages again, lowering it never does. Urgency chosen by the team always pages. Urgency chosen by people
+outside the team is limited, so nobody can page the team at will: guests' tickets page only when an admin allows it,
+and customers have a few pages an hour and a day. Past a limit, the ticket still reaches the team in the app. See
+[Page the team for urgent tickets](/admin/monitoring#page-the-team-for-urgent-tickets).
+
 ## Your queue
 
 **Home** shows what needs you, for people on the team:

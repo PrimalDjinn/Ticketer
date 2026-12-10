@@ -131,8 +131,14 @@ export const AUDIT_ACTIONS = {
     fields: MONITOR_FIELDS,
   },
   'monitor.deleted': { area: 'monitoring', label: 'Deleted a monitor', fields: NO_FIELDS },
-  'alert_channel.created': { area: 'monitoring', label: 'Added an alert channel', fields: ['name', 'type', 'enabled'] },
-  'alert_channel.updated': { area: 'monitoring', label: 'Changed an alert channel', fields: ['name', 'enabled'] },
+  'alert_channel.created': { area: 'monitoring', label: 'Added an alert channel', fields: ['name', 'type', 'enabled', 'tickets', 'contentLevel'] },
+  'alert_channel.updated': { area: 'monitoring', label: 'Changed an alert channel', fields: ['name', 'enabled', 'tickets', 'contentLevel'] },
+  // The heartbeat address can carry a token: recorded as changed, never its value.
+  'settings.paging.updated': {
+    area: 'monitoring',
+    label: 'Changed paging settings',
+    fields: ['guestTickets', 'customerPerHour', 'customerPerDay', 'customersPerHour', 'heartbeat', 'heartbeatMethod'],
+  },
   'alert_channel.deleted': { area: 'monitoring', label: 'Deleted an alert channel', fields: NO_FIELDS },
 } as const satisfies Record<string, AuditActionMeta>
 

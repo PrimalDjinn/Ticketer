@@ -1216,7 +1216,10 @@ export const monitors = sqliteTable('monitors', {
   lastMs: integer('last_ms'),
   lastError: text('last_error'),
   lastAlertAt: integer('last_alert_at', { mode: 'timestamp_ms' }),
-  /** A down or up alert some channels couldn't take yet; the monitoring job sends it to them again. */
+  /**
+   * Replaced by `alert_deliveries`: a down or up alert some channels couldn't take yet. Only read, to move retries
+   * pending at upgrade onto the queue; drop the column a release later.
+   */
   alertRetry: text('alert_retry', { mode: 'json' }).$type<MonitorAlertRetry | null>(),
   createdAt: createdAt(),
 })
@@ -1300,10 +1303,71 @@ export const alertChannels = sqliteTable('alert_channels', {
   type: text('type', { enum: ['email', 'slack', 'mattermost', 'discord', 'teams', 'telegram', 'ntfy', 'whatsapp', 'twilio', 'apprise', 'webhook', 'http'] }).notNull(),
   config: text('config').notNull(),
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  /** Which urgent tickets this channel also gets (rfcs/0004-urgent-paging.md): off, Emergency only, or both. */
+  tickets: text('tickets', { enum: ['off', 'emergency', 'urgent'] }).notNull().default('off'),
+  /** How much of a ticket it gets: minimal (urgency, reference, link) or standard (also title, reporter, excerpt). */
+  contentLevel: text('content_level', { enum: ['minimal', 'standard'] }).notNull().default('minimal'),
   lastSentAt: integer('last_sent_at', { mode: 'timestamp_ms' }),
   lastError: text('last_error'),
   createdAt: createdAt(),
 })
+
+/**
+ * Alerts on their way to alert channels: monitor alerts and urgent ticket pages. Sent at once, then retried by the
+ * every-minute job until sent or `maxAttempts` is reached (utils/alerts.ts). Kept 7 days. `held` rows are ticket pages
+ * over a channel's limit, summed up in one message when the pause ends; `skipped` ones were no longer needed.
+ */
+export const alertDeliveries = sqliteTable(
+  'alert_deliveries',
+  {
+    /** ULID: sorts by time. */
+    id: text('id').primaryKey(),
+    channelId: integer('channel_id')
+      .notNull()
+      .references(() => alertChannels.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['monitor', 'ticket', 'summary'] }).notNull(),
+    /** What it's about: `monitor:<id>`, `ticket:<id>`, or the summary's reason (`pause`, `release`, `capped`). */
+    subject: text('subject').notNull(),
+    /** The alert as sent: `Alert` in shared/utils/paging.ts, already reduced to the channel's content level. */
+    alert: text('alert', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+    status: text('status', { enum: ['pending', 'sent', 'failed', 'held', 'skipped'] })
+      .notNull()
+      .default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    maxAttempts: integer('max_attempts').notNull().default(5),
+    nextAttemptAt: integer('next_attempt_at', { mode: 'timestamp_ms' }),
+    lastError: text('last_error'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    sentAt: integer('sent_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [
+    index('alert_deliveries_due_idx').on(t.status, t.nextAttemptAt),
+    index('alert_deliveries_channel_idx').on(t.channelId, t.createdAt),
+    index('alert_deliveries_subject_idx').on(t.subject, t.status),
+  ],
+)
+
+/**
+ * One row per ticket and urgency that could page alert channels: pages once per level (raising Urgent to Emergency
+ * pages again), and counts customers' pages for the caps. `requester` (`user:<id>`, or a hash of a guest's network
+ * address) is cleared after two days.
+ */
+export const ticketPages = sqliteTable(
+  'ticket_pages',
+  {
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    urgency: text('urgency', { enum: ['Urgent', 'Emergency'] }).notNull(),
+    /** Who declared the urgency. */
+    source: text('source', { enum: ['team', 'customer', 'guest'] }).notNull(),
+    requester: text('requester'),
+    /** paged, or why not: guest paging is off, or a cap was reached. */
+    outcome: text('outcome', { enum: ['paged', 'guest', 'capped'] }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.urgency] }), index('ticket_pages_requester_idx').on(t.requester, t.createdAt), index('ticket_pages_source_idx').on(t.source, t.createdAt)],
+)
 
 /**
  * Duplicate tickets (rfcs/0002-ai.md): `ticketId` looks like the same problem as `duplicateOfId`. Found by AI triage

@@ -644,6 +644,10 @@ export interface AlertChannelDTO {
   name: string
   type: 'email' | 'slack' | 'mattermost' | 'discord' | 'teams' | 'telegram' | 'ntfy' | 'whatsapp' | 'twilio' | 'apprise' | 'webhook' | 'http'
   enabled: boolean
+  /** Which urgent tickets it also gets (rfcs/0004-urgent-paging.md). */
+  tickets: 'off' | 'emergency' | 'urgent'
+  /** How much of a ticket it gets. */
+  contentLevel: 'minimal' | 'standard'
   /** Where it goes, without keys: a host, addresses or numbers. */
   target: string
   lastSentAt: string | number | Date | null
