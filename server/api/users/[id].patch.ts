@@ -17,6 +17,7 @@ export default defineEventHandler(async (event) => {
     })
     if (!others) throw createError({ status: 400, message: 'Keep at least one admin' })
   }
+  const previous = await db.query.users.findFirst({ where: and(eq(schema.users.id, id), eq(schema.users.isGuest, false)), columns: { role: true } })
   const [user] = await db
     .update(schema.users)
     .set({ role })
@@ -24,5 +25,8 @@ export default defineEventHandler(async (event) => {
     .returning()
   if (!user) throw createError({ status: 404, message: 'User not found' })
   if (user.id === admin.id) await startSession(event, user)
+  if (previous && previous.role !== role) {
+    await audit(event, 'user.role_changed', { type: 'user', id: user.id, name: user.email ?? displayName(user) }, { changed: ['role'], before: { role: previous.role }, after: { role } })
+  }
   return toPublicUser(user)
 })

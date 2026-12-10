@@ -49,6 +49,7 @@ export default defineConfig({
           { text: 'Install and manage apps', link: '/admin/apps' },
           { text: 'Send events to other tools', link: '/admin/webhooks' },
           { text: 'Control API access', link: '/admin/api' },
+          { text: 'Review the audit log', link: '/admin/audit-log' },
         ],
       },
       {

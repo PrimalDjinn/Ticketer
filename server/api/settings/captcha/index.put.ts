@@ -21,6 +21,8 @@ export default defineEventHandler(async (event) => {
   if (config.sources.siteKey !== 'env') next.siteKey = input.siteKey
   if (config.sources.secretKey !== 'env' && input.secretKey !== undefined) next.secretKey = input.secretKey ? await encryptSecret(input.secretKey) : ''
   await setSetting('captcha', next)
+  const changes = auditChanges(current, next)
+  if (changes.changed?.length) await audit(event, 'settings.captcha.updated', { type: 'settings', id: 'captcha', name: 'Bot protection' }, changes)
   useLogger('settings').info('bot protection changed', { provider: next.provider, pinned: Object.entries(config.sources).filter(([, s]) => s === 'env').map(([k]) => ENV_NAMES[k as keyof typeof ENV_NAMES]) })
   return { ok: true }
 })

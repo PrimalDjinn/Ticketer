@@ -19,11 +19,13 @@ export default defineEventHandler(async (event) => {
     const user = await signInWithOidc(event, result.profile, result.config)
     await startSession(event, user)
     log.info('signed in with single sign-on', { userId: user.id, role: user.role })
+    await audit(event, 'auth.signed_in', { type: 'user', id: user.id, name: user.email ?? displayName(user) }, { method: 'oidc' }, { actor: personActor(user) })
     return sendRedirect(event, safeRedirect(redirect), 302)
   } catch (error) {
     const code = error instanceof OidcError ? error.code : 'failed'
     if (error instanceof OidcError && error.code !== 'failed') log.warn(`single sign-on refused (${error.code}): ${error.message}`)
     else log.error('single sign-on failed', error instanceof Error ? error.message : error)
+    await auditFailedSignIn(event, { method: 'oidc', reason: code })
     return sendRedirect(event, loginErrorUrl(code, redirect), 302)
   }
 })

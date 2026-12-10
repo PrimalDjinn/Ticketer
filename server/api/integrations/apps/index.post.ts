@@ -19,6 +19,14 @@ export default defineEventHandler(async (event): Promise<IntegrationAppCredentia
     })
     .returning()
   useLogger('integrations').info('app created', { appId: row!.id, name: row!.name, by: admin.id })
+  await audit(event, 'integration.created', { type: 'integration', id: row!.id, name: row!.name }, {
+    name: row!.name,
+    allowedOrigins: row!.allowedOrigins,
+    landing: row!.landing,
+    canProvision: row!.canProvision,
+    canDelete: row!.canDelete,
+    enabled: row!.enabled,
+  })
   const [app] = await appDTOs([row!])
   return { app: app!, apiKey: credentials.apiKey, signingSecret: credentials.signingSecret }
 })

@@ -12,7 +12,10 @@ export default defineEventHandler(async (event) => {
   const current = await readBranding()
   // The name is pinned by NUXT_PUBLIC_APP_NAME when set; keep what is stored then.
   const name = useRuntimeConfig(event).public.appName ? current.name : (input.name ?? current.name)
-  await setSetting('branding', { ...current, name, accent: input.accent, website: input.website })
+  const next = { ...current, name, accent: input.accent, website: input.website }
+  await setSetting('branding', next)
+  const changes = auditChanges(current, next)
+  if (changes.changed?.length) await audit(event, 'settings.branding.updated', { type: 'settings', id: 'branding', name: 'Branding' }, changes)
   useLogger('settings').info('branding changed', { name, accent: input.accent })
   return siteInfo(event)
 })

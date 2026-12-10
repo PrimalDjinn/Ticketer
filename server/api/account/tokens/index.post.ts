@@ -19,5 +19,6 @@ export default defineEventHandler(async (event) => {
   const expiresAt = input.expiresInDays ? new Date(Date.now() + input.expiresInDays * 86_400_000) : null
   const { token, row } = await newPersonalToken(user.id, { name: input.name, scopes: [...new Set(input.scopes)], expiresAt })
   useLogger('api').info('token created', { user: user.id, prefix: row.keyPrefix, scopes: row.scopes })
+  await audit(event, 'token.created', { type: 'token', id: row.id, name: row.name }, { name: row.name, prefix: row.keyPrefix, scopes: row.scopes, expiresAt: row.expiresAt })
   return { token, info: toApiTokenDTO(row) }
 })

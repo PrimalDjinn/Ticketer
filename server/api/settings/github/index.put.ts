@@ -22,6 +22,8 @@ export default defineEventHandler(async (event) => {
   }
   if (current.appId !== input.appId) Object.assign(next, { owner: '', htmlUrl: '' })
   await setSetting('github', next)
+  const changes = auditChanges(current, next)
+  if (changes.changed?.length) await audit(event, 'settings.github.updated', { type: 'settings', id: 'github', name: 'GitHub' }, changes)
   useLogger('settings').info('GitHub App saved', { appId: input.appId, slug: next.slug })
   return { ok: true }
 })

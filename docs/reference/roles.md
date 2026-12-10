@@ -76,6 +76,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Change **Who can sign up** | Yes | No | No | No | No |
 | **Settings**: email, sign-in, integrations, webhooks, API | Yes | No | No | No | No |
 | Revoke anyone's access token | Yes | No | No | No | No |
+| See and export the **Audit log** | Yes | No | No | No | No |
 | Add, install, turn off and uninstall apps | Yes | No | No | No | No |
 | Add, change and turn off automations | Yes | No | No | No | No |
 | Set up and turn on AI | Yes | No | No | No | No |
@@ -129,3 +130,4 @@ copies are on by default for external accounts and off for the team. See [Get no
 
 - [Invite people and manage roles](/admin/invite-people)
 - [Control who can sign up](/admin/sign-up)
+- [Review the audit log](/admin/audit-log)

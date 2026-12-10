@@ -94,8 +94,13 @@ Every deletion adds a row to the `account_deletions` table. It records no person
 There's no screen for this table. Read it with a database tool, such as `sqlite3` on Docker and Node or
 `wrangler d1 execute` on Cloudflare. The server log also records each deletion with the tag `[privacy]`.
 
+Each deletion also appears in **Settings** > **Audit log**, with the account's ID only. Deleting an account removes its
+name and email address from the audit log; its earlier entries stay and show **Deleted user**. See
+[Review the audit log](/admin/audit-log).
+
 ## What's next
 
 - [Invite people and manage roles](/admin/invite-people)
 - [Delete a person from your app](/integrate/delete-people)
 - [Roles and permissions](/reference/roles)
+- [Review the audit log](/admin/audit-log)

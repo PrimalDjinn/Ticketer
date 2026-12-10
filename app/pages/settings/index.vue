@@ -155,6 +155,13 @@ const rows = computed(() => [
     ok: true,
     status: api.value?.enabled ? `Access tokens allowed · ${api.value.tokens.length} in use` : 'Access tokens turned off',
   },
+  {
+    icon: 'i-lucide-scroll-text',
+    title: 'Audit log',
+    to: '/settings/audit-log',
+    ok: true,
+    status: 'Who changed settings, people and apps, and every sign-in',
+  },
 ])
 </script>
 

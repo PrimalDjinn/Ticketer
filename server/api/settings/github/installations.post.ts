@@ -11,5 +11,6 @@ export default defineEventHandler(async (event) => {
   await db.delete(schema.githubInstallations)
   const values = list.map((i) => ({ id: i.id, accountLogin: i.account?.login ?? 'unknown', accountType: i.account?.type ?? 'User', suspended: !!i.suspended_at }))
   for (const part of chunk(values, rowsPerInsert(schema.githubInstallations))) await db.insert(schema.githubInstallations).values(part)
+  await audit(event, 'settings.github.installations_refreshed', { type: 'settings', id: 'github', name: 'GitHub' }, { count: list.length })
   return { count: list.length }
 })

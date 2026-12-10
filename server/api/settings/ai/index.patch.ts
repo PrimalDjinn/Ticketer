@@ -48,10 +48,12 @@ export default defineEventHandler(async (event) => {
   }
   await setSetting('ai', next)
   const config = await aiConfig(event)
-  if (input.enabled && config.problem) {
-    await setSetting('ai', { ...next, enabled: false })
-    throw createError({ status: 400, message: `AI can’t be turned on yet: ${config.problem}` })
-  }
+  const refused = input.enabled && config.problem
+  if (refused) await setSetting('ai', { ...next, enabled: false })
+  // The rest of the change is kept even when turning AI on is refused, so it's recorded either way.
+  const changes = auditChanges(stored, refused ? { ...next, enabled: false } : next)
+  if (changes.changed?.length) await audit(event, 'settings.ai.updated', { type: 'settings', id: 'ai', name: 'AI' }, changes)
+  if (refused) throw createError({ status: 400, message: `AI can’t be turned on yet: ${config.problem}` })
   useLogger('ai').info('AI settings changed', { enabled: config.enabled, provider: config.provider, model: config.model, classifier: config.classifier, features: config.features })
   return { ok: true }
 })

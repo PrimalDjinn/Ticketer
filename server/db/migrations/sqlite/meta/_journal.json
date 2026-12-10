@@ -176,6 +176,13 @@
       "when": 1796908213796,
       "tag": "0024_monitor_alert_retry",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1796908238146,
+      "tag": "0025_audit_log",
+      "breakpoints": true
     }
   ]
 }

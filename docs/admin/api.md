@@ -35,3 +35,4 @@ Each token may make about 600 requests a minute. Change it with `NUXT_API_RATE_L
 
 - [Use the API](/integrate/api)
 - [Send events to other tools](/admin/webhooks)
+- [Review the audit log](/admin/audit-log)

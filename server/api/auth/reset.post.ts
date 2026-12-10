@@ -26,5 +26,6 @@ export default defineEventHandler(async (event) => {
   await db.update(schema.passwordResets).set({ usedAt: new Date() }).where(eq(schema.passwordResets.userId, reset.userId))
 
   await startSession(event, user!)
+  await audit(event, 'account.password_reset', { type: 'user', id: user!.id, name: user!.email ?? displayName(user!) }, undefined, { actor: personActor(user!) })
   return toPublicUser(user!)
 })

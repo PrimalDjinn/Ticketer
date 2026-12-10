@@ -6,5 +6,6 @@ export default defineEventHandler(async (event) => {
   const input = await readValidatedBody(event, channelBody.parse)
   const { stored, secret } = await encryptChannelConfig(input.config)
   const [row] = await db.insert(schema.alertChannels).values({ name: input.name, type: input.config.type, enabled: input.enabled, config: stored }).returning()
+  await audit(event, 'alert_channel.created', { type: 'alert_channel', id: row!.id, name: row!.name }, { name: row!.name, type: row!.type, enabled: row!.enabled })
   return { channel: (await toChannelDTOs([row!]))[0], secret: secret ?? null }
 })

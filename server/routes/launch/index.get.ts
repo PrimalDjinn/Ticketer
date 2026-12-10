@@ -50,6 +50,7 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     if (error instanceof LaunchError) {
       log.warn('signed launch refused', { appId: app.id, reason: error.reason, detail: error.message })
+      await auditFailedSignIn(event, { method: 'launch_link', reason: error.reason, app: { id: app.id, name: app.name } })
       return fail(error.reason)
     }
     throw error
@@ -71,6 +72,7 @@ export default defineEventHandler(async (event) => {
       .set({ signIns: sql`${schema.integrationApps.signIns} + 1`, lastUsedAt: new Date() })
       .where(eq(schema.integrationApps.id, app.id))
     log.info('signed in with a signed launch link', { appId: app.id, userId: user.id, created, target })
+    await audit(event, 'auth.signed_in', { type: 'user', id: user.id, name: user.email ?? displayName(user) }, { method: 'launch_link', app: { id: app.id, name: app.name } }, { actor: personActor(user) })
     return sendRedirect(event, target, 302)
   } catch (error) {
     const status = error && typeof error === 'object' && 'statusCode' in error ? Number(error.statusCode) : 500

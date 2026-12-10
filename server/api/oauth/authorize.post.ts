@@ -24,11 +24,13 @@ export default defineEventHandler(async (event) => {
     if (app) app = await refreshAppManifest(app)
     else app = (await installApp(event, { kind: 'shared', manifest: client.manifest!, manifestUrl: client.id, installedById: user.id })).app
     const code = await newAuthorizationCode(input, { userId: user.id, scopes: app.scopes, appId: app.id })
+    await audit(event, 'oauth.authorized', { type: 'app', id: app.id, name: app.name }, { client: app.name, scopes: app.scopes })
     return { redirect: clientRedirect(event, input, { code }) }
   }
 
   if (!role || role === 'external') throw createError({ status: 403, message: 'Only people on the team can connect apps' })
   if (!input.scopes.length) throw createError({ status: 400, message: 'Choose at least one thing it may do' })
   const code = await newAuthorizationCode(input, { userId: user.id, scopes: [...new Set(input.scopes)] })
+  await audit(event, 'oauth.authorized', { type: 'oauth_client', id: client.id, name: client.name }, { client: client.name, scopes: [...new Set(input.scopes)] })
   return { redirect: clientRedirect(event, input, { code }) }
 })

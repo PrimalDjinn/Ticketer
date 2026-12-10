@@ -10,5 +10,6 @@ export default defineEventHandler(async (event) => {
   const [app] = await db.update(schema.apps).set({ signingSecret: await encryptSecret(secret) }).where(eq(schema.apps.id, id)).returning()
   if (!app) throw createError({ status: 404, message: 'App not found' })
   await syncAppWebhook(app, secret)
+  await audit(event, 'app.secret_rotated', { type: 'app', id: app.id, name: app.name })
   return { secret }
 })

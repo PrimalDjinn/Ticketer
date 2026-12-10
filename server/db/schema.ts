@@ -1207,3 +1207,30 @@ export const ticketDuplicates = sqliteTable(
   },
   (t) => [uniqueIndex('ticket_duplicates_pair').on(t.ticketId, t.duplicateOfId), index('ticket_duplicates_of_idx').on(t.duplicateOfId)],
 )
+
+/**
+ * The audit log (Settings → Audit log, admins only): who changed people, security settings, instance settings, apps
+ * and monitoring, and every sign-in. `data` holds only what the action's allowlist names (shared/utils/audit.ts):
+ * secrets are recorded as a changed field name, never a value. Kept for `AUDIT_RETENTION_DAYS`.
+ */
+export const auditLog = sqliteTable(
+  'audit_log',
+  {
+    /** ULID: sorts by time. */
+    id: text('id').primaryKey(),
+    at: integer('at', { mode: 'timestamp_ms' }).notNull(),
+    actorType: text('actor_type', { enum: ['person', 'app', 'automation', 'system'] }).notNull(),
+    /** No foreign key: the entry outlives the account. `actorName` keeps the name it had then. */
+    actorId: text('actor_id'),
+    actorName: text('actor_name'),
+    /** `area.verb`, e.g. `settings.mail.updated` (AUDIT_ACTIONS). */
+    action: text('action').notNull(),
+    targetType: text('target_type'),
+    targetId: text('target_id'),
+    targetName: text('target_name'),
+    data: text('data', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+  },
+  (t) => [index('audit_log_at_idx').on(t.at), index('audit_log_actor_idx').on(t.actorId, t.at), index('audit_log_action_idx').on(t.action, t.at), index('audit_log_target_idx').on(t.targetType, t.targetId)],
+)

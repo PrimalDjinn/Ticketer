@@ -134,6 +134,7 @@ export async function installApp(
   await syncAppWebhook(app!, secret)
   log.info('app installed', { app: id, name: manifest.name, kind: input.kind, by: input.installedById, scopes: manifest.scopes })
   await notifyAdminsOfInstall(event, app!)
+  await audit(event, 'app.installed', { type: 'app', id, name: manifest.name }, { kind: input.kind, scopes: manifest.scopes, manifestUrl: input.manifestUrl ?? null })
   return { app: app!, secret }
 }
 
