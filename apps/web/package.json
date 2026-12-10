@@ -16,6 +16,7 @@
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
+    "e2e": "playwright test",
     "db:generate": "nuxt db generate",
     "db:migrate": "nuxt db migrate",
     "db:studio": "drizzle-kit studio",
