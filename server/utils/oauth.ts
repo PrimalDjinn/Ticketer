@@ -176,6 +176,7 @@ export async function exchangeCode(input: { code: string; client_id: string; red
     log.info('app token issued', { app: app.id })
     return { access_token: token, token_type: 'Bearer', expires_in: ACCESS_TTL_MS / 1000, refresh_token: refresh!, scope: app.scopes.join(' '), ...(secret ? { webhook_secret: secret } : {}) }
   }
+  if (await isSuspended(row.userId)) throw oauthError(400, 'invalid_grant', 'This account is suspended')
   const client = await resolveClient(row.clientId).catch(() => null)
   const access = `tko_${randomToken(20)}`
   const refresh = `tkr_${randomToken(24)}`
@@ -203,6 +204,7 @@ export async function refreshTokens(input: { refresh_token: string; client_id?: 
   if (!row) throw oauthError(400, 'invalid_grant', 'The refresh token is invalid, used or expired')
   if (input.client_id && row.clientId && input.client_id !== row.clientId) throw oauthError(400, 'invalid_grant', 'The refresh token was issued to another client')
   if (!(await apiTokensEnabled())) throw oauthError(400, 'invalid_grant', 'An admin has turned off access tokens')
+  if (await isSuspended(row.userId)) throw oauthError(400, 'invalid_grant', 'This account is suspended')
   let scopes = row.scopes
   if (row.appId) {
     let app = await loadApp(row.appId).catch(() => null)

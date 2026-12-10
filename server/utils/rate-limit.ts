@@ -38,8 +38,7 @@ export const OUTSIDE_LIMITS = {
 export async function limitOutsidePosting(event: H3Event, user: { id: string; role: string; isGuest: boolean }, kind: keyof typeof OUTSIDE_LIMITS) {
   if (!user.isGuest && INTERNAL_ROLES.includes(user.role as (typeof INTERNAL_ROLES)[number])) return
   const rule = OUTSIDE_LIMITS[kind]
-  // On Cloudflare the connecting address can't be forged; elsewhere trust the proxy's X-Forwarded-For (Docker setups).
-  const ip = (event.context.cloudflare ? getRequestHeader(event, 'cf-connecting-ip') : null) ?? getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'
+  const ip = requestIp(event) ?? 'unknown'
   for (const key of [`${kind}:user:${user.id}`, `${kind}:ip:${ip}`]) {
     const { allowed, retryAfter } = await hitRateLimit(key, rule.limit, rule.windowMs)
     if (!allowed) {
@@ -47,6 +46,15 @@ export async function limitOutsidePosting(event: H3Event, user: { id: string; ro
       throw createError({ status: 429, message: `You’ve sent a lot of ${rule.what} in a short time. Please wait ${Math.ceil(retryAfter / 60)} minute${retryAfter > 60 ? 's' : ''} and try again.` })
     }
   }
+}
+
+/** Throws a 429 when `key` was used more than `limit` times in the window. */
+export async function enforceRateLimit(event: H3Event, key: string, limit: number, windowMs: number, what: string) {
+  const { allowed, retryAfter } = await hitRateLimit(key, limit, windowMs)
+  if (allowed) return
+  setResponseHeader(event, 'Retry-After', retryAfter)
+  const minutes = Math.ceil(retryAfter / 60)
+  throw createError({ status: 429, message: `Too many ${what}. Please wait ${minutes} minute${minutes === 1 ? '' : 's'} and try again.` })
 }
 
 /** Old windows: removed by the daily job. */

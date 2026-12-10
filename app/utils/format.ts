@@ -59,6 +59,16 @@ export function fileIcon(contentType: string) {
   return 'i-lucide-file'
 }
 
+/** `avatar` prop for Nuxt UI menu items and buttons: the picture, with initials as the fallback. */
+export function avatarFor(person: { name: string; avatarUrl?: string | null }) {
+  return { src: person.avatarUrl ?? undefined, alt: person.name, text: initials(person.name) }
+}
+
+/** What follows `@` to mention someone: their username (the display name can have spaces). */
+export function mentionHandle(person: { name: string; username?: string | null }) {
+  return person.username || person.name
+}
+
 export function initials(name: string) {
   return name
     .split(/[\s_]+/)

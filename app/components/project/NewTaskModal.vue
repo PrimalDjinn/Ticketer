@@ -78,7 +78,7 @@ const priorityItems = [...TASK_PRIORITIES].reverse().map((p) => ({
 }))
 const assigneeItems = computed(() => [
   { label: 'Unassigned', value: '', icon: 'i-lucide-circle-user' },
-  ...props.members.filter((m) => !m.agent || m.agent.assignable).map((m) => ({ label: m.name, value: m.id, avatar: m.agent ? { icon: 'i-lucide-bot' } : { alt: m.name } })),
+  ...props.members.filter((m) => !m.suspended && (!m.agent || m.agent.assignable)).map((m) => ({ label: m.name, value: m.id, avatar: m.agent ? { icon: 'i-lucide-bot' } : avatarFor(m) })),
 ])
 const labelItems = computed(() => props.labels.map((l) => ({ label: l.name, value: l.id, chip: { ui: { base: color(l.color).dot } } })))
 
@@ -196,7 +196,7 @@ async function submit() {
             :search-input="{ placeholder: 'Assign to…' }"
           >
             <template #leading>
-              <UAvatar v-if="currentAssignee" :alt="currentAssignee.name" size="3xs" />
+              <UserAvatar v-if="currentAssignee" :user="currentAssignee" size="3xs" />
               <UIcon v-else name="i-lucide-circle-user" class="size-4 text-muted" />
             </template>
           </USelectMenu>

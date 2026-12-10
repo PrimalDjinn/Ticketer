@@ -8,5 +8,6 @@ export default defineEventHandler(async (event) => {
   await db.delete(schema.githubDeliveries).where(lt(schema.githubDeliveries.receivedAt, new Date(Date.now() - 7 * 86_400_000)))
   await pruneEventData()
   await pruneRateLimits()
+  await pruneSessions()
   return sendDueReminders(event)
 })

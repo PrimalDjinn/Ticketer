@@ -1,27 +1,62 @@
 import type { H3Event } from 'h3'
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { db, schema } from 'hub:db'
 
-export function toPublicUser(user: typeof schema.users.$inferSelect): PublicUser {
+type UserRow = typeof schema.users.$inferSelect
+
+export function toPublicUser(user: UserRow): PublicUser {
   return {
     id: user.id,
     name: displayName(user),
+    username: user.isGuest ? null : user.name,
     email: user.email,
     role: user.role,
     isAdmin: user.role === 'admin' && !user.isGuest,
     isGuest: user.isGuest,
     isInternal: isInternal(user),
+    avatarUrl: avatarUrl(user),
+    suspended: !!user.suspendedAt,
   }
 }
 
-export function displayName(user: { id: string; name: string | null; isGuest?: boolean } | null | undefined) {
+/** The name shown for a person: their display name, else their username. Guests and deleted people get a label. */
+export function displayName(user: { id: string; name: string | null; displayName?: string | null; isGuest?: boolean } | null | undefined) {
   if (!user) return 'Deleted user'
-  return user.name || `Guest ${user.id.slice(-6).toLowerCase()}`
+  return user.displayName || user.name || `Guest ${user.id.slice(-6).toLowerCase()}`
 }
 
-export async function startSession(event: H3Event, user: typeof schema.users.$inferSelect) {
-  await replaceUserSession(event, { user: toPublicUser(user), loggedInAt: Date.now() })
+/**
+ * Where a person's profile picture is served (server/routes/avatars/[file].get.ts). The file name is random and
+ * changes with every upload, so the URL works as a capability: only people who were shown the person get it.
+ */
+export function avatarUrl(user: { avatarKey?: string | null }) {
+  return user.avatarKey ? `/${user.avatarKey}` : null
+}
+
+export function suspendedError() {
+  return createError({ status: 403, message: 'This account is suspended. Ask an admin if you think this is a mistake.', data: { code: 'suspended' } })
+}
+
+/**
+ * Signs a person in on this browser: records the device (server/utils/sessions.ts) and seals its id into the cookie.
+ * Refused for suspended accounts, whichever way they signed in. A session the cookie already held is ended.
+ */
+export async function startSession(event: H3Event, user: UserRow) {
+  if (user.suspendedAt) throw suspendedError()
+  const previous = await getUserSession(event)
+  const sid = user.isGuest ? undefined : await createSessionRecord(event, user.id)
+  const previousSid = deviceIdOf(previous)
+  if (previousSid && previousSid !== sid) await endSession(previousSid)
+  await replaceUserSession(event, { user: toPublicUser(user), loggedInAt: Date.now(), ...(sid && { secure: { sid } }) })
+}
+
+/** Rewrites the session's copy of the user (after a role or profile change) without starting a new session. */
+export async function refreshSessionUser(event: H3Event, user: UserRow) {
+  const session = await getUserSession(event)
+  if (session.user?.id !== user.id) return
+  const { id: _id, ...data } = session
+  await replaceUserSession(event, { ...data, user: toPublicUser(user) })
 }
 
 /**
@@ -32,7 +67,8 @@ export async function requireUser(event: H3Event) {
   const apiUser = event.context.apiUser as PublicUser | undefined
   if (apiUser) return apiUser // a personal access token (server/utils/api-tokens.ts), already checked
   const { user } = await requireUserSession(event)
-  const exists = await db.query.users.findFirst({ where: eq(schema.users.id, user.id), columns: { id: true } })
+  // The session middleware (server/middleware/1.session.ts) already loaded the account on this request.
+  const exists = event.context.sessionAccount?.id === user.id || (await db.query.users.findFirst({ where: eq(schema.users.id, user.id), columns: { id: true } }))
   if (!exists) {
     await clearUserSession(event)
     throw createError({ status: 401, message: 'This account no longer exists' })
@@ -96,7 +132,7 @@ export async function ensureUser(event: H3Event) {
   if (apiUser) return apiUser
   const session = await getUserSession(event)
   if (session.user) {
-    const exists = await db.query.users.findFirst({ where: eq(schema.users.id, session.user.id), columns: { id: true } })
+    const exists = event.context.sessionAccount?.id === session.user.id || (await db.query.users.findFirst({ where: eq(schema.users.id, session.user.id), columns: { id: true } }))
     if (exists) {
       setEventActor(event, { type: 'user', id: session.user.id, name: session.user.name })
       return session.user
@@ -111,6 +147,25 @@ export async function ensureUser(event: H3Event) {
   return user
 }
 
+
+export async function isSuspended(userId: string) {
+  const row = await db.query.users.findFirst({ where: eq(schema.users.id, userId), columns: { suspendedAt: true } })
+  return !!row?.suspendedAt
+}
+
+/** `ids` minus suspended accounts (for mentions and other notifications people chose to send). */
+export async function withoutSuspended(ids: string[]) {
+  if (!ids.length) return ids
+  const suspended = new Set<string>()
+  for (let i = 0; i < ids.length; i += 90) {
+    const rows = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(and(inArray(schema.users.id, ids.slice(i, i + 90)), isNotNull(schema.users.suspendedAt)))
+    for (const r of rows) suspended.add(r.id)
+  }
+  return ids.filter((id) => !suspended.has(id))
+}
 
 export function randomToken(bytes = 32) {
   const data = crypto.getRandomValues(new Uint8Array(bytes))

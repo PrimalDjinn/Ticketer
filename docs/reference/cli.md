@@ -37,7 +37,7 @@ interactive by default.
 | Situation | Result |
 | --- | --- |
 | No account has the email | Creates an admin with that email and password. |
-| An account has the email | Makes it an admin. Changes the password only with `--password` or `--reset-password`. |
+| An account has the email | Makes it an admin and lifts a suspension. Changes the password only with `--password` or `--reset-password`. |
 
 It prints, for example, `✔ Created admin you@example.com (username you).` or
 `✔ you@example.com (you) is now an admin.`

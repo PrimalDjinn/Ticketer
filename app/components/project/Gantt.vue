@@ -338,9 +338,9 @@ watch(zoom, () => nextTick(scrollToToday))
                 <span class="hidden w-14 shrink-0 font-mono text-xs text-dimmed sm:inline">{{ task.ref }}</span>
                 <span class="min-w-0 flex-1 truncate" :class="b.done ? 'text-muted line-through decoration-muted' : 'text-highlighted'">{{ task.title }}</span>
                 <UIcon v-if="task.blockedByCount" name="i-lucide-ban" class="size-3.5 shrink-0 text-error" aria-label="Blocked" />
-                <UAvatar
+                <UserAvatar
                   v-if="task.assigneeId && membersById.get(task.assigneeId)"
-                  :alt="membersById.get(task.assigneeId)!.name"
+                  :user="membersById.get(task.assigneeId)"
                   size="3xs"
                   class="hidden shrink-0 sm:inline-flex"
                   :title="membersById.get(task.assigneeId)!.name"

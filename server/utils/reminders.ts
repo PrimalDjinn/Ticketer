@@ -21,15 +21,6 @@ export const reminderSettingsShape = z.object({
 })
 export type ReminderSettings = z.output<typeof reminderSettingsShape>
 
-export function isTimeZone(value: string) {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: value })
-    return true
-  } catch {
-    return false
-  }
-}
-
 export async function reminderSettings(): Promise<ReminderSettings> {
   return (await getSetting('reminders', reminderSettingsShape)) ?? reminderSettingsShape.parse({})
 }

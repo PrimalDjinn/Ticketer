@@ -24,7 +24,7 @@ function preview(chat: ChatDTO) {
     <template v-if="active">
       <div class="flex items-center gap-2 border-b border-default px-2 py-2">
         <UButton icon="i-lucide-arrow-left" color="neutral" variant="ghost" size="sm" aria-label="Back to teammates" @click="dm.select(null)" />
-        <UAvatar :text="initials(active.with.name)" size="sm" />
+        <UserAvatar :user="active.with" size="sm" />
         <div class="min-w-0">
           <p class="truncate text-sm font-medium text-highlighted">{{ active.with.name }}</p>
           <p class="truncate text-xs text-muted">{{ roleMeta[active.with.role]?.label }} · {{ active.with.email }}</p>
@@ -60,7 +60,7 @@ function preview(chat: ChatDTO) {
         class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-elevated/60"
         @click="dm.select(chat)"
       >
-        <UAvatar :text="initials(chat.with.name)" size="sm" />
+        <UserAvatar :user="chat.with" size="sm" />
         <div class="min-w-0 flex-1">
           <div class="flex items-baseline justify-between gap-2">
             <p class="truncate text-sm font-medium text-highlighted">{{ chat.with.name }}</p>

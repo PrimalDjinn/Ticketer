@@ -80,8 +80,11 @@ if (password !== undefined) {
 }
 
 if (existing) {
+  // This is the way back in, so it also lifts a suspension (on databases that have suspensions).
+  const columns = (await client.execute('PRAGMA table_info(users)')).rows.map((row) => row.name)
+  const unsuspend = columns.includes('suspended_at') ? ', suspended_at = NULL, suspended_by_id = NULL' : ''
   await client.execute({
-    sql: `UPDATE users SET role = 'admin', is_guest = 0${passwordHash ? ', password_hash = ?' : ''} WHERE id = ?`,
+    sql: `UPDATE users SET role = 'admin', is_guest = 0${unsuspend}${passwordHash ? ', password_hash = ?' : ''} WHERE id = ?`,
     args: passwordHash ? [passwordHash, existing.id] : [existing.id],
   })
   console.log(`✔ ${email} (${existing.name}) is now an admin${passwordHash ? ' with a new password' : ''}.`)

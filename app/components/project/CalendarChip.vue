@@ -43,6 +43,6 @@ const label = computed(() => {
     <UIcon v-if="ghostDay" name="i-lucide-repeat" class="size-3 shrink-0 text-dimmed" />
     <UIcon v-else-if="task.priority !== 'none'" :name="priority.icon" class="size-3.5 shrink-0" :class="priority.class" />
     <span class="min-w-0 flex-1 truncate" :class="done && 'line-through decoration-muted'">{{ task.title }}</span>
-    <UAvatar v-if="assignee" :alt="assignee.name" size="3xs" class="hidden shrink-0 group-hover/chip:inline-flex group-focus-visible/chip:inline-flex" />
+    <UserAvatar v-if="assignee" :user="assignee" size="3xs" class="hidden shrink-0 group-hover/chip:inline-flex group-focus-visible/chip:inline-flex" />
   </button>
 </template>

@@ -40,7 +40,10 @@ function takeIt() {
 defineShortcuts({ i: takeIt })
 const assigneeItems = computed(() => [
   { label: 'Unassigned', value: UNASSIGNED, avatar: undefined },
-  ...props.members.filter((m) => !m.agent || m.agent.assignable).map((m) => ({ label: m.name, value: m.id, avatar: m.agent ? { icon: 'i-lucide-bot' } : { text: initials(m.name) } })),
+  // Suspended people can't be given work; the current assignee stays listed so the field still shows them.
+  ...props.members
+    .filter((m) => (!m.agent || m.agent.assignable) && (!m.suspended || m.id === props.task.assigneeId))
+    .map((m) => ({ label: m.suspended ? `${m.name} (suspended)` : m.name, value: m.id, avatar: m.agent ? { icon: 'i-lucide-bot' } : avatarFor(m) })),
 ])
 const labelItems = computed(() => props.labels.map((l) => ({ label: l.name, value: l.id, color: l.color })))
 const selectedLabels = computed(() => props.task.labelIds.map((id) => props.labels.find((l) => l.id === id)).filter((l): l is LabelDTO => !!l))
@@ -123,7 +126,7 @@ function setDate(field: 'startDate' | 'dueDate', event: Event) {
         @update:model-value="(v) => (v || null) !== task.assigneeId && emit('patch', { assigneeId: v || null })"
       >
         <span class="flex min-w-0 items-center gap-2">
-          <UAvatar v-if="assignee" :text="initials(assignee.name)" size="3xs" />
+          <UserAvatar v-if="assignee" :user="assignee" size="3xs" />
           <UIcon v-else name="i-lucide-circle-user-round" class="size-4 shrink-0 text-dimmed" />
           <span class="truncate" :class="!assignee && 'text-muted'">{{ assignee?.name ?? 'Unassigned' }}</span>
         </span>

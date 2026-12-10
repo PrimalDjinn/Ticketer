@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, asc, desc, eq, inArray, notInArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
@@ -65,7 +65,7 @@ async function loadSessionDTO(id: string) {
   if (!row) throw createError({ status: 404, message: 'Agent session not found' })
   const app = await db.query.apps.findFirst({ where: eq(schema.apps.id, row.appId), columns: { name: true } })
   const activities = await db
-    .select({ activity: schema.agentActivities, authorName: schema.users.name })
+    .select({ activity: schema.agentActivities, authorName: sql<string | null>`coalesce(${schema.users.displayName}, ${schema.users.name})` })
     .from(schema.agentActivities)
     .leftJoin(schema.users, eq(schema.users.id, schema.agentActivities.authorId))
     .where(eq(schema.agentActivities.sessionId, id))

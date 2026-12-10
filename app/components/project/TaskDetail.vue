@@ -30,7 +30,7 @@ const statuses = computed(() => [...(board.value?.project.statuses ?? [])].sort(
 const labels = computed(() => board.value?.labels ?? [])
 const members = computed(() => board.value?.members ?? [])
 /** Agents only where their app allows: some can be assigned, some @mentioned. */
-const mentionable = computed(() => members.value.filter((m) => !m.agent || m.agent.mentionable))
+const mentionable = computed(() => members.value.filter((m) => !m.suspended && (!m.agent || m.agent.mentionable)))
 const status = computed(() => statuses.value.find((s) => s.id === task.value?.statusId))
 const projectColor = computed(() => board.value?.project.color ?? task.value?.project.color)
 const fullLink = computed(() => (task.value ? `/projects/${task.value.project.key}/${task.value.number}` : ''))
@@ -679,7 +679,7 @@ function openInPlace(event: MouseEvent, id: number) {
       <dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-xs" :class="compact && 'px-2 pb-1 sm:grid-cols-[6.5rem_minmax(0,1fr)_6.5rem_minmax(0,1fr)]'">
         <dt class="text-muted">Created by</dt>
         <dd class="flex min-w-0 items-center gap-1.5 text-default">
-          <UAvatar :text="initials(task.creatorName ?? '?')" size="3xs" />
+          <UserAvatar :user="{ name: task.creatorName ?? '?', avatarUrl: members.find((m) => m.id === task!.creatorId)?.avatarUrl }" size="3xs" />
           <span class="truncate">{{ task.creatorName ?? 'Unknown' }}</span>
         </dd>
         <dt class="text-muted">Followers</dt>
@@ -687,7 +687,7 @@ function openInPlace(event: MouseEvent, id: number) {
           <UTooltip v-if="task.followers.length" :text="task.followers.map((f) => f.name).join(', ')">
             <span class="flex min-w-0 items-center gap-1.5" tabindex="0">
               <UAvatarGroup size="3xs" :max="4">
-                <UAvatar v-for="f in task.followers" :key="f.id" :text="initials(f.name)" :alt="f.name" />
+                <UserAvatar v-for="f in task.followers" :key="f.id" :user="f" />
               </UAvatarGroup>
               <span class="truncate">{{ following ? (task.followers.length === 1 ? 'You' : `You and ${task.followers.length - 1} more`) : task.followers.length }}</span>
             </span>

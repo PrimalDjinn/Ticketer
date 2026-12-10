@@ -10,15 +10,51 @@ export type TicketVisibility = (typeof TICKET_VISIBILITIES)[number]
 
 export interface PublicUser {
   id: string
+  /** The name to show: the display name, else the username ("Guest 1a2b3c" for guests). */
   name: string
+  /** The unique handle used for `@mentions` and sign-up. Null for guests. */
+  username: string | null
   email: string | null
   role: UserRole
   isAdmin: boolean
   isGuest: boolean
   /** admin, member or viewer (not a guest). */
   isInternal: boolean
+  /** Profile picture URL, or null for initials. */
+  avatarUrl: string | null
+  /** Suspended by an admin: can't sign in, be assigned or be mentioned; their history stays. */
+  suspended: boolean
   /** Set on an app's account that can be assigned work or @mentioned (an agent). */
   agent?: { assignable: boolean; mentionable: boolean }
+}
+
+/** A signed-in browser, on the Account page. */
+export interface DeviceDTO {
+  id: string
+  /** "Firefox on Windows". */
+  label: string
+  browser: string
+  os: string | null
+  mobile: boolean
+  ip: string | null
+  createdAt: string | number | Date
+  lastSeenAt: string | number | Date
+  /** The browser making the request. */
+  current: boolean
+}
+
+/** GET /api/account */
+export interface AccountDTO {
+  user: PublicUser
+  /** The display name as set (null: the username is shown). */
+  displayName: string | null
+  timeZone: string | null
+  createdAt: string | number | Date
+  /** Accounts without a password (single sign-on, app-created) can't change their email or password here. */
+  hasPassword: boolean
+  /** A change waiting for the link sent to the new address. */
+  pendingEmail: string | null
+  deletion: { blocker: string | null; privateTickets: number; publicTickets: number; conversations: number; directChats: number }
 }
 
 export type UserRole = (typeof USER_ROLES)[number]
@@ -90,6 +126,7 @@ export interface CommentDTO {
   parentId: number | null
   authorId: string | null
   authorName: string
+  authorAvatarUrl?: string | null
   /** The author is on the team (shown with a "Team" badge to people outside it). */
   authorIsInternal: boolean
   /** Internal note: only internal people ever receive these. */
@@ -372,6 +409,7 @@ export interface TaskDetailDTO extends TaskDTO {
 export interface TaskFollowerDTO {
   id: string
   name: string
+  avatarUrl: string | null
 }
 
 /** Board payload: everything needed to render a project without further requests. */

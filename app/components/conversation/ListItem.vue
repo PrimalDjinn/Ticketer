@@ -12,7 +12,7 @@ defineProps<{ conversation: ConversationDTO; selected?: boolean }>()
     :aria-current="selected ? 'true' : undefined"
   >
     <div class="relative shrink-0">
-      <UAvatar :text="initials(conversation.customer.name)" size="md" />
+      <UserAvatar :user="conversation.customer" size="md" />
       <span v-if="conversation.unread" class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-primary ring-2 ring-default" aria-label="Unread" />
     </div>
     <div class="min-w-0 flex-1">

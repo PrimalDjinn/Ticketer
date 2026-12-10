@@ -61,7 +61,7 @@ async function revoke(token: AdminTokenView) {
       <p v-if="!data.tokens.length" class="text-sm text-muted">Nobody has created a token yet.</p>
       <ul v-else class="divide-y divide-default rounded-lg border border-default">
         <li v-for="t in data.tokens" :key="t.id" class="flex flex-wrap items-center gap-3 px-4 py-3">
-          <UAvatar :text="initials(t.owner.name)" size="sm" />
+          <UserAvatar :user="t.owner" size="sm" />
           <div class="min-w-0 flex-1">
             <p class="text-sm font-medium text-highlighted">{{ t.name }} <span class="font-normal text-muted">· {{ t.owner.name }}</span></p>
             <p class="text-xs text-dimmed">

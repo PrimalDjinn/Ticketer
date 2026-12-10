@@ -78,7 +78,7 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...INTERNAL_ROLES])))
   for (const person of team) readers.add(person.id)
   if (!internal && ticket.creatorId) readers.add(ticket.creatorId)
-  const mentioned = [...new Set(input.mentions)].filter((uid) => readers.has(uid) && uid !== user.id)
+  const mentioned = await withoutSuspended([...new Set(input.mentions)].filter((uid) => readers.has(uid) && uid !== user.id))
 
   const link = ticketLink(ticket, comment!.id)
   const title = quotedTitle(ticket)

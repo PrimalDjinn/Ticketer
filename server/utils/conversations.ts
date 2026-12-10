@@ -101,7 +101,7 @@ export async function toConversationDTOs(rows: ConversationRow[], viewer: { id: 
   const asCustomer = viewer?.asCustomer ?? false
   const [people, latest, unread] = await Promise.all([
     db
-      .select({ id: schema.users.id, name: schema.users.name, email: schema.users.email, isGuest: schema.users.isGuest })
+      .select({ id: schema.users.id, name: schema.users.name, displayName: schema.users.displayName, avatarKey: schema.users.avatarKey, email: schema.users.email, isGuest: schema.users.isGuest })
       .from(schema.users)
       .where(inArray(schema.users.id, [...new Set(rows.flatMap((r) => [r.customerId, r.assigneeId]).filter((id): id is string => !!id))])),
     latestMessages(ids, !asCustomer),
@@ -120,12 +120,13 @@ export async function toConversationDTOs(rows: ConversationRow[], viewer: { id: 
       subject: r.subject,
       customer: {
         id: r.customerId,
-        name: displayName(customer ? { id: r.customerId, name: customer.name } : null),
+        name: displayName(customer ? { ...customer, id: r.customerId } : null),
         email: customer?.email ?? null,
         isGuest: customer?.isGuest ?? true,
+        avatarUrl: customer ? avatarUrl(customer) : null,
       },
       assigneeId: r.assigneeId,
-      assigneeName: assignee ? displayName({ id: assignee.id, name: assignee.name }) : null,
+      assigneeName: assignee ? displayName(assignee) : null,
       ticketId: r.ticketId,
       createdAt: r.createdAt,
       lastMessageAt: r.lastMessageAt,
@@ -209,8 +210,9 @@ export async function staffIds() {
 
 /** Checks that `id` belongs to an admin or member; conversations can only be assigned to them. */
 export async function assertStaff(id: string) {
-  const row = await db.query.users.findFirst({ where: eq(schema.users.id, id), columns: { role: true, isGuest: true } })
+  const row = await db.query.users.findFirst({ where: eq(schema.users.id, id), columns: { role: true, isGuest: true, suspendedAt: true } })
   if (!row || !isStaff(row)) throw createError({ status: 400, message: 'Conversations can only be assigned to admins and members' })
+  if (row.suspendedAt) throw createError({ status: 400, message: 'This person is suspended and can’t be assigned work' })
 }
 
 /** Inserts a message (with files) and bumps the conversation. Returns the DTO; the caller broadcasts. */

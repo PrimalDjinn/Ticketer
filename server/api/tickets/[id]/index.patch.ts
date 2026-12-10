@@ -33,9 +33,10 @@ export default defineEventHandler(async (event) => {
     if (input.assigneeId) {
       const person = await db.query.users.findFirst({
         where: and(eq(schema.users.id, input.assigneeId), eq(schema.users.isGuest, false), inArray(schema.users.role, [...STAFF_ROLES])),
-        columns: { id: true },
+        columns: { id: true, suspendedAt: true },
       })
       if (!person) throw createError({ status: 400, message: 'Tickets can only be assigned to admins and members' })
+      if (person.suspendedAt) throw createError({ status: 400, message: 'This person is suspended and can’t be assigned work' })
       await ensureAgentAssignable(input.assigneeId)
     }
     patch.assigneeId = input.assigneeId

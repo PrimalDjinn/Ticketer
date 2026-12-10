@@ -155,6 +155,13 @@
       "when": 1796382141487,
       "tag": "0021_github_assignee_identities",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796906241230,
+      "tag": "0022_profiles_sessions",
+      "breakpoints": true
     }
   ]
 }

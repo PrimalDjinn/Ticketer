@@ -1,18 +1,11 @@
 <script setup lang="ts">
-/** Your account: who you are here, and deleting your account and data. */
+/** Your account: your profile, notifications, devices, password, and deleting your account and data. */
 definePageMeta({ middleware: 'auth' })
 useSeoMeta({ title: 'Account' })
 
-interface AccountView {
-  user: PublicUser
-  createdAt: string | number
-  hasPassword: boolean
-  deletion: { blocker: string | null; privateTickets: number; publicTickets: number; conversations: number; directChats: number }
-}
-
 const toast = useToast()
 const { clear } = useUserSession()
-const { data } = await useFetch<AccountView>('/api/account')
+const { data, refresh } = await useFetch<AccountDTO & { emailChange: { blocker: string | null } }>('/api/account')
 
 const confirmOpen = ref(false)
 const deleteTickets = ref(false)
@@ -21,7 +14,7 @@ const confirmText = ref('')
 const deleting = ref(false)
 const error = ref('')
 
-const confirmTarget = computed(() => data.value?.user.email ?? data.value?.user.name ?? '')
+const confirmTarget = computed(() => data.value?.user.email ?? data.value?.user.username ?? '')
 const canConfirm = computed(() =>
   data.value?.hasPassword ? password.value.length > 0 : confirmText.value.trim().toLowerCase() === confirmTarget.value.toLowerCase(),
 )
@@ -108,24 +101,23 @@ async function testPush() {
   }
 }
 function browserName(userAgent: string | null) {
-  if (!userAgent) return 'A browser'
-  const browser = /Edg\//.test(userAgent) ? 'Edge' : /Firefox\//.test(userAgent) ? 'Firefox' : /Chrome\//.test(userAgent) ? 'Chrome' : /Safari\//.test(userAgent) ? 'Safari' : 'A browser'
-  const os = /Android/.test(userAgent) ? 'Android' : /iPhone|iPad/.test(userAgent) ? 'iOS' : /Mac OS X/.test(userAgent) ? 'macOS' : /Windows/.test(userAgent) ? 'Windows' : /Linux/.test(userAgent) ? 'Linux' : ''
-  return os ? `${browser} on ${os}` : browser
+  return userAgent ? deviceLabel(userAgent) : 'A browser'
 }
 
 // Change password
 const pw = reactive({ current: '', next: '', confirm: '' })
 const pwSaving = ref(false)
+const devices = ref<{ refresh: () => Promise<void> }>()
 const pwError = ref('')
 const pwReady = computed(() => !!pw.current && pw.next.length >= 8 && pw.next === pw.confirm)
 async function changePassword() {
   pwSaving.value = true
   pwError.value = ''
   try {
-    await $fetch('/api/account/password', { method: 'PUT', body: { current: pw.current, password: pw.next } })
+    const { signedOut } = await $fetch<{ signedOut: number }>('/api/account/password', { method: 'PUT', body: { current: pw.current, password: pw.next } })
     Object.assign(pw, { current: '', next: '', confirm: '' })
-    toast.add({ title: 'Password changed', color: 'success' })
+    toast.add({ title: 'Password changed', description: signedOut ? `Your other ${signedOut === 1 ? 'device was' : `${signedOut} devices were`} signed out.` : undefined, color: 'success' })
+    devices.value?.refresh()
   } catch (e) {
     pwError.value = errorMessage(e, 'Could not change the password')
   } finally {
@@ -163,30 +155,7 @@ async function remove() {
     </template>
     <template #body>
       <div v-if="data" class="mx-auto w-full max-w-2xl space-y-10">
-        <section class="space-y-4">
-          <h1 class="text-lg font-semibold text-highlighted">Your account</h1>
-          <dl class="divide-y divide-default rounded-lg border border-default text-sm">
-            <div class="flex gap-4 px-4 py-3">
-              <dt class="w-28 shrink-0 text-muted">Username</dt>
-              <dd class="text-highlighted">{{ data.user.name }}</dd>
-            </div>
-            <div class="flex gap-4 px-4 py-3">
-              <dt class="w-28 shrink-0 text-muted">Email</dt>
-              <dd class="min-w-0 truncate text-highlighted">{{ data.user.email }}</dd>
-            </div>
-            <div class="flex gap-4 px-4 py-3">
-              <dt class="w-28 shrink-0 text-muted">Role</dt>
-              <dd class="text-highlighted">
-                {{ roleMeta[data.user.role].label }}
-                <span class="text-muted"> — {{ roleMeta[data.user.role].description }}</span>
-              </dd>
-            </div>
-            <div class="flex gap-4 px-4 py-3">
-              <dt class="w-28 shrink-0 text-muted">Member since</dt>
-              <dd class="text-highlighted">{{ formatDate(data.createdAt) }}</dd>
-            </div>
-          </dl>
-        </section>
+        <AccountProfile :account="data" @changed="refresh" />
 
         <section v-if="notif" class="space-y-4">
           <div>
@@ -241,12 +210,15 @@ async function remove() {
           </div>
         </section>
 
+        <AccountDevices ref="devices" />
+
         <AccountAccessTokens v-if="data.user.isInternal" />
 
         <section class="space-y-4">
           <div>
             <h2 class="font-semibold text-highlighted">Password</h2>
             <p v-if="!data.hasPassword" class="mt-1 text-sm text-muted">You sign in without a password here (single sign-on or a link from another app).</p>
+            <p v-else class="mt-1 text-sm text-muted">Changing it signs you out on your other devices.</p>
           </div>
           <form v-if="data.hasPassword" class="space-y-4" @submit.prevent="changePassword">
             <UFormField label="Current password">

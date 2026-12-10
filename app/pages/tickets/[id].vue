@@ -102,7 +102,9 @@ async function saveTitle() {
 const { data: staffPeople } = await useFetch<PublicUser[]>('/api/members', { key: 'members-assignable', getCachedData: keepAcrossPages, query: { agents: 'assignable' }, default: () => [], immediate: staff.value })
 const staffItems = computed(() => [
   { label: 'Unassigned', value: null, icon: 'i-lucide-user-x' },
-  ...staffPeople.value.map((p) => ({ label: p.id === user.value?.id ? `${p.name} (you)` : p.name, value: p.id, avatar: p.agent ? { icon: 'i-lucide-bot' } : { text: initials(p.name) } })),
+  ...staffPeople.value
+    .filter((p) => !p.suspended || p.id === ticket.value?.assigneeId)
+    .map((p) => ({ label: p.id === user.value?.id ? `${p.name} (you)` : p.suspended ? `${p.name} (suspended)` : p.name, value: p.id, avatar: p.agent ? { icon: 'i-lucide-bot' } : avatarFor(p) })),
 ])
 const assigning = ref(false)
 async function assign(assigneeId: string | null) {
@@ -409,7 +411,7 @@ async function copyReference() {
                       @update:model-value="(v: string | null) => assign(v)"
                     />
                     <span v-else class="flex items-center gap-2 text-highlighted">
-                      <UAvatar v-if="ticket.assigneeName" :text="initials(ticket.assigneeName)" size="2xs" />
+                      <UserAvatar v-if="ticket.assigneeName" :user="{ name: ticket.assigneeName, avatarUrl: staffPeople.find((p) => p.id === ticket!.assigneeId)?.avatarUrl }" size="2xs" />
                       {{ ticket.assigneeName ?? 'Not picked up yet' }}
                     </span>
                   </dd>

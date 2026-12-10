@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const inviter = alias(schema.users, 'inviter')
   const rows = await db
-    .select({ invite: schema.invites, inviter: { id: inviter.id, name: inviter.name, isGuest: inviter.isGuest } })
+    .select({ invite: schema.invites, inviter: { id: inviter.id, name: inviter.name, displayName: inviter.displayName, isGuest: inviter.isGuest } })
     .from(schema.invites)
     .leftJoin(inviter, eq(inviter.id, schema.invites.invitedById))
     .where(isNull(schema.invites.acceptedAt))

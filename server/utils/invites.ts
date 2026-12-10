@@ -44,7 +44,7 @@ export async function findInvite(token: string): Promise<FoundInvite> {
   if (invite.acceptedAt) return { ok: false, error: 'This invitation has already been used. Sign in instead.' }
   if (invite.expiresAt.getTime() <= Date.now()) return { ok: false, error: 'This invitation has expired. Ask for a new one.' }
   const inviter = invite.invitedById
-    ? await db.query.users.findFirst({ where: eq(schema.users.id, invite.invitedById), columns: { id: true, name: true, isGuest: true } })
+    ? await db.query.users.findFirst({ where: eq(schema.users.id, invite.invitedById), columns: { id: true, name: true, displayName: true, isGuest: true } })
     : undefined
   return { ok: true, invite, invitedBy: inviter ? displayName(inviter) : null }
 }

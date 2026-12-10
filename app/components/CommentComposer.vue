@@ -82,7 +82,9 @@ const highlighted = ref(0)
 const matches = computed(() => {
   if (query.value === null) return []
   const q = query.value.toLowerCase()
-  return props.people.filter((p) => (!internal.value || p.isInternal) && p.name.toLowerCase().includes(q)).slice(0, 6)
+  return props.people
+    .filter((p) => !p.suspended && (!internal.value || p.isInternal) && (p.name.toLowerCase().includes(q) || mentionHandle(p).toLowerCase().includes(q)))
+    .slice(0, 6)
 })
 
 function updateQuery() {
@@ -98,7 +100,7 @@ function pick(person: PublicUser) {
   const el = textarea.value?.textareaRef
   if (!el) return
   const caret = el.selectionStart
-  const before = body.value.slice(0, caret).replace(/@[\w]*$/, `@${person.name} `)
+  const before = body.value.slice(0, caret).replace(/@[\w]*$/, `@${mentionHandle(person)} `)
   body.value = before + body.value.slice(caret)
   mentioned.value.set(person.id, person)
   query.value = null
@@ -138,10 +140,10 @@ async function submit() {
     form.set('body', body.value.trim())
     if (props.parentId) form.set('parentId', String(props.parentId))
     if (internal.value) form.set('internal', 'true')
-    // Only people whose @name is still in the text count as mentioned.
+    // Only people whose @username is still in the text count as mentioned.
     for (const person of mentioned.value.values()) {
       if (internal.value && !person.isInternal) continue
-      if (body.value.includes(`@${person.name}`)) form.append('mentions', person.id)
+      if (body.value.includes(`@${mentionHandle(person)}`)) form.append('mentions', person.id)
     }
     for (const file of files.value) form.append('files', file)
     const comment = await $fetch<CommentDTO>(props.endpoint, { method: 'POST', body: form })
@@ -232,8 +234,9 @@ function onPaste(event: ClipboardEvent) {
           @mousedown.prevent="pick(person)"
           @mouseenter="highlighted = index"
         >
-          <UAvatar :text="initials(person.name)" size="2xs" />
+          <UserAvatar :user="person" size="2xs" />
           <span class="truncate">{{ person.name }}</span>
+          <span v-if="person.username && person.username !== person.name" class="truncate text-xs text-muted">@{{ person.username }}</span>
           <UBadge v-if="mixed && person.isInternal" label="Team" size="sm" variant="soft" class="ml-auto" />
         </button>
       </li>

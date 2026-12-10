@@ -17,6 +17,7 @@ export default defineEventHandler(async (event) => {
     ),
   })
   if (!reset) throw createError({ status: 400, message: 'This reset link is invalid or has expired' })
+  if (await isSuspended(reset.userId)) throw suspendedError()
 
   const [user] = await db
     .update(schema.users)
@@ -24,6 +25,8 @@ export default defineEventHandler(async (event) => {
     .where(eq(schema.users.id, reset.userId))
     .returning()
   await db.update(schema.passwordResets).set({ usedAt: new Date() }).where(eq(schema.passwordResets.userId, reset.userId))
+  // Whoever knew the old password is signed out everywhere.
+  await revokeSessions(reset.userId)
 
   await startSession(event, user!)
   return toPublicUser(user!)
