@@ -64,7 +64,9 @@ People outside the team never receive internal notes, other people's user IDs, o
 
 | Action | Admin | Member | Viewer | External | Guest |
 | --- | --- | --- | --- | --- | --- |
-| **Members**: list people, change roles | Yes | No | No | No | No |
+| **Members**: list people, see when they were last active, change roles | Yes | No | No | No | No |
+| **Members**: change someone's display name, send them a password reset link | Yes | No | No | No | No |
+| **Members**: suspend and reactivate accounts (not your own, not the last admin) | Yes | No | No | No | No |
 | **Members**: map GitHub accounts for assignee sync | Yes | No | No | No | No |
 | Invite people, manage invitations | Yes | No | No | No | No |
 | Change **Who can sign up** | Yes | No | No | No | No |
@@ -84,14 +86,23 @@ People outside the team never receive internal notes, other people's user IDs, o
 
 | Action | Admin | Member | Viewer | External | Guest |
 | --- | --- | --- | --- | --- | --- |
+| Change own picture, display name, username and time zone (**Account** page) | Yes | Yes | Yes | Yes | No |
+| Change own email (**Account** page, confirmed by link) | Yes | Yes | Yes | Yes, if the account has a password | No |
 | Change own password (**Account** page) | Yes | Yes | Yes | Yes, if the account has a password | No |
+| See signed-in devices and sign them out (**Account** page) | Yes | Yes | Yes | Yes | No |
 | Delete own account (**Account** page) | Yes, unless the last admin | Yes | Yes | Yes | No |
 | Push notifications and email copies (**Account** page) | Yes | Yes | Yes | Yes | No |
 | Create access tokens for the API (**Account** page) | Yes | Yes | Yes | No | No |
 | Connect an AI assistant by signing in | Yes | Yes | Yes | No | No |
 | Delete other people's accounts (**Members**) | Yes | No | No | No | No |
 
-See [Delete accounts and personal data](/admin/delete-accounts).
+See [Manage your account](/use/account) and [Delete accounts and personal data](/admin/delete-accounts).
+
+A suspended account keeps its role but can do nothing: it can't sign in, its access tokens are refused, and it can't
+be assigned work or @mentioned. See [Manage members' accounts](/admin/members#suspend-an-account).
+
+People see each other's profile pictures only where they already see each other's names. People outside the team never
+receive anyone else's email address.
 
 An access token acts as its owner, within its scopes: it can never do more than the owner's role allows. A viewer's
 token reads only. See [Use the API](/integrate/api).

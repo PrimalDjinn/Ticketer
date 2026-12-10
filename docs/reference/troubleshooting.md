@@ -112,6 +112,7 @@ for example `[oidc] single sign-on refused (unverified_email): …` or `[oidc] s
 | `oidc_unverified_email` | Your email is not verified | An account with that email exists, but the provider didn't send `email_verified: true`. | Make the provider send a verified email, or have the person sign in with their password. |
 | `oidc_no_email` | No email address was shared | The provider sent no email address. | Add the `email` scope, and make sure the user has an email at the provider. |
 | `oidc_no_access` | You do not have access yet | **Role for new people** is **Nobody**, and the person has no invitation and no mapped group. | Invite them, or add them to a mapped group. |
+| `oidc_suspended` | Your account is suspended | An admin suspended the account. | Reactivate it under **Members**; see [Manage members' accounts](/admin/members#reactivate-an-account). |
 | `oidc_invite_used` | Your invitation was already used | Two sign-ins used the same invitation at once. | Sign in again. |
 
 Common log messages behind `oidc_failed`:

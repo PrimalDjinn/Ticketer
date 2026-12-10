@@ -9,7 +9,9 @@ recorded. Use it to handle a person's request to erase their data.
 | An admin | **Members** | Keep tickets, or also delete every ticket they opened |
 | A connected app | `DELETE /api/integrations/v1/users` | Keep tickets, or also delete every ticket they opened |
 
-Deletion can't be undone. The last admin can't be deleted by any of these paths; make someone else an admin first.
+Deletion can't be undone. The last admin who can sign in can't be deleted by any of these paths; make someone else an
+admin first. To stop someone's access but keep their account and history, [suspend it](/admin/members#suspend-an-account)
+instead.
 
 ## Delete your own account
 
@@ -27,13 +29,13 @@ Anyone with a registered account can delete it. Guests have no **Account** page.
 
 You're signed out, and sessions on your other devices stop working.
 
-If you're the only admin, the page shows `This is the only admin. Make someone else an admin first.` instead of the
-button.
+If you're the only admin who can sign in, the page shows
+`This is the only admin who can sign in. Make someone else an admin first.` instead of the button.
 
 ## Delete someone's account as an admin
 
 1. In the sidebar, select **Members**.
-2. In the person's row, select **Delete account**.
+2. In the person's row, select **…** > **Delete account…**.
 3. Optional: select **Also delete every ticket they opened**. This includes public issues.
 4. Type the person's username to confirm, and select **Delete account**.
 
@@ -49,8 +51,9 @@ data. An admin must turn on **Can delete people** for the app first. See
 
 **Always deleted:**
 
-- The account: profile, email, password and links to single sign-on or app identities.
-- Pending invitations for their email, login links, password reset links, notifications, push notification
+- The account: profile, profile picture, email, password, signed-in devices and links to single sign-on or app
+  identities.
+- Pending invitations for their email, login links, password reset links, pending email changes, notifications, push notification
   subscriptions and ticket follows.
 - Support conversations they started, with every message in them (the team's replies and internal notes too) and their
   files.

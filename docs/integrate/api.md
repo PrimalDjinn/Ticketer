@@ -127,6 +127,20 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 
 Answers have the same shape as what Ticketer's own pages show, so a ticket from the API looks like a ticket on screen.
 
+People (`GET /me`, `GET /people`, board `members`) look like this:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | string | User ID, for `assigneeId` and `mentions`. |
+| `name` | string | The name to show: their display name, else their username. |
+| `username` | string or `null` | Their unique handle. Write `@username` in a comment to mention them, and send their `id` in `mentions`. |
+| `email` | string or `null` | Only with `people:read`. |
+| `role`, `isAdmin`, `isGuest`, `isInternal` | | Their role. |
+| `avatarUrl` | string or `null` | Path of their profile picture, such as `/avatars/3f…9a.png`, relative to your Ticketer address. `null`: show initials. |
+| `suspended` | boolean | An admin suspended them. `/people` still lists them, so names on old work resolve, but they can't be assigned or mentioned. |
+
+Comments also carry `authorAvatarUrl`.
+
 ## Conventions
 
 - **JSON in and out.** Endpoints that take files (opening a ticket, replies, chat messages, task comments) also accept
@@ -150,6 +164,7 @@ Answers have the same shape as what Ticketer's own pages show, so a ticket from 
 | `401` | `invalid_token` | The token is wrong, revoked, or its owner was deleted. |
 | `401` | `token_expired` | Create a new token. |
 | `403` | `tokens_disabled` | An admin turned access tokens off. |
+| `403` | `account_suspended` | An admin suspended the token's owner. The token works again if they're reactivated. |
 | `403` | `app_disabled` | An app's token: an admin turned the app off or uninstalled it. |
 | `403` | `app_only` | Agent sessions: use the app's own token. |
 | `403` | `insufficient_scope` | The token lacks the scope named in `message`. |

@@ -28,6 +28,7 @@ JSON-encoded list of problems, each with a `path` and a `message`.
 | `401` | `Unknown API key` | The key is wrong, or was rotated. | Use the current key. |
 | `403` | `This integration is disabled` | An admin turned the app off. | Ask an admin to turn it on. |
 | `403` | `No account uses this email, and this integration may not create accounts` | The app may not create accounts. | Ask an admin to allow it, or invite the person first. |
+| `403` | `This person’s account is suspended` | `POST` or `GET /sessions` for someone an admin suspended. | Don't sign them in; an admin can reactivate them under **Members**. |
 | `403` | `This integration may not delete people. An admin can allow it in Settings → Integrations.` | `DELETE /users` without **Can delete people**. | Ask an admin to turn it on for the app. |
 | `403` | `This person did not come through this integration; an admin can delete them from Members` | `DELETE /users` for someone the app didn't create, link or issue a login link for. | An admin deletes them from **Members**. |
 | `404` | `Ticket not found for this person` | `ticketId` isn't the person's ticket, and isn't public. | Send one of their tickets. |
@@ -51,6 +52,7 @@ sign-in page with an `error` parameter and shows an explanation, such as `/auth/
 | `launch_disabled` | This integration is turned off | An admin turned the app off. |
 | `launch_team` | You are on the team | The person is an admin, member or viewer, or has a pending team invitation. |
 | `launch_no_account` | You need an account first | No account uses the email, and the app may not create accounts. |
+| `launch_suspended` | Your account is suspended | An admin suspended the person after the link was made, or before a signed launch. |
 
 ### Debug a signature mismatch
 
