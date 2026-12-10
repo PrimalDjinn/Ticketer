@@ -261,6 +261,11 @@ APK can use their own FCM project instead.
 What a push may contain follows the rules for people outside the team, and admins choose how much ticket text goes into
 pushes at all (title only, or title and first line).
 
+The relay is `apps/push-relay`, a Cloudflare Worker. APNs only speaks HTTP/2, which the Workers runtime doesn't: a
+deployed Worker's requests go through Cloudflare's network, which is reported to reach APNs, but `wrangler dev` can't,
+and this is unverified until the Apple account exists. The same relay runs on Node with `node:http2` as the fallback
+for iOS.
+
 ### Distribution
 
 Every platform is built from the start, ready for its store. Publishing waits for the paid accounts; until then the
