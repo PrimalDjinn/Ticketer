@@ -383,7 +383,7 @@ export async function issueLoginLink(event: H3Event, app: AppRow, user: UserRow,
   const expiresAt = new Date(Date.now() + LOGIN_LINK_TTL_SECONDS * 1000)
   await db.insert(schema.loginLinks).values({ tokenHash: await sha256(token), userId: user.id, appId: app.id, target, returnUrl, expiresAt })
   await pruneExpired()
-  return { url: `${siteOrigin(event)}/launch/${token}`, expiresAt }
+  return { url: publicUrl(event, `/launch/${token}`), expiresAt }
 }
 
 type Redeemed = { ok: true; user: UserRow; app: AppRow | null; target: string; returnUrl: string | null } | { ok: false; reason: 'invalid' | 'used' | 'expired' | 'disabled' | 'team' | 'suspended' }
@@ -419,7 +419,7 @@ export const BACK_COOKIE = 'ticketer-back'
 export function setBackLink(event: H3Event, app: Pick<AppRow, 'name'>, returnUrl: string | null) {
   if (!returnUrl) return
   setCookie(event, BACK_COOKIE, JSON.stringify({ name: app.name, url: returnUrl }), {
-    path: '/',
+    path: cookiePathFor(basePath()),
     sameSite: 'lax',
     maxAge: 60 * 60 * 12,
     secure: siteOrigin(event).startsWith('https:'),
@@ -504,12 +504,11 @@ export async function startIntegrationSession(event: H3Event, app: AppRow, input
   if (input.returnUrl && !returnUrl) log.warn('ignoring a returnUrl outside the allowed origins', { appId: app.id })
   const link = await issueLoginLink(event, app, user, target, returnUrl)
   log.info('login link issued', { appId: app.id, userId: user.id, target, created })
-  const origin = siteOrigin(event)
   return {
     url: link.url,
     expiresAt: link.expiresAt,
     userId: user.id,
     created,
-    ...(ticket && { ticket: { id: ticket.id, reference: ticket.reference, url: `${origin}/tickets/${ticket.id}` } }),
+    ...(ticket && { ticket: { id: ticket.id, reference: ticket.reference, url: publicUrl(event, `/tickets/${ticket.id}`) } }),
   }
 }

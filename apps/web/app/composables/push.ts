@@ -8,6 +8,8 @@ export function usePush() {
   const subscribed = useState('push-subscribed', () => false)
   const busy = useState('push-busy', () => false)
   const checked = useState('push-checked', () => false)
+  // The worker and its scope sit at the site's base path, so sites sharing a host each have their own.
+  const base = normalizeBasePath(useRuntimeConfig().app.baseURL)
 
   const toBytes = (base64url: string) => {
     const padded = base64url.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (base64url.length % 4)) % 4)
@@ -16,7 +18,7 @@ export function usePush() {
 
   /** The service worker registration once it has an active worker (Firefox can be slow to activate a new one). */
   async function registration() {
-    const reg = await withTimeout(navigator.serviceWorker.register('/sw.js', { scope: '/' }), 30_000, 'The notification service worker did not start')
+    const reg = await withTimeout(navigator.serviceWorker.register(joinBasePath(base, '/sw.js'), { scope: base }), 30_000, 'The notification service worker did not start')
     if (reg.active) return reg
     const worker = reg.installing ?? reg.waiting
     if (worker) {
@@ -45,7 +47,7 @@ export function usePush() {
     supported.value = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
     permission.value = supported.value ? Notification.permission : 'unsupported'
     if (!supported.value) return (checked.value = true)
-    const reg = await navigator.serviceWorker.getRegistration('/')
+    const reg = await navigator.serviceWorker.getRegistration(base)
     let sub = await reg?.pushManager.getSubscription()
     if (reg && sub) {
       // The server's key can change (it is recreated if NUXT_APP_SECRET changes). A subscription made for the old key
@@ -94,7 +96,7 @@ export function usePush() {
   async function disable() {
     busy.value = true
     try {
-      const reg = await navigator.serviceWorker.getRegistration('/')
+      const reg = await navigator.serviceWorker.getRegistration(base)
       const sub = await reg?.pushManager.getSubscription()
       if (sub) {
         await $fetch('/api/push/subscriptions', { method: 'DELETE', body: { endpoint: sub.endpoint } }).catch(() => {})

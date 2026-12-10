@@ -194,7 +194,7 @@ export async function addActivity(event: H3Event, row: SessionRow, input: z.outp
   if (input.type === 'response' || input.type === 'elicitation') {
     const path = row.subjectType === 'ticket' ? `/api/v1/tickets/${row.subjectId}/comments` : `/api/v1/tasks/${row.subjectId}/comments`
     const cf = event.context.cloudflare as { context?: { waitUntil(p: Promise<unknown>): void } } | undefined
-    const response = await useNitroApp().localFetch(path, {
+    const response = await useNitroApp().localFetch(sitePath(path), {
       method: 'POST',
       headers: { authorization: getRequestHeader(event, 'authorization') ?? '', 'content-type': 'application/json' },
       body: JSON.stringify(row.subjectType === 'ticket' ? { body: input.body, internal: input.internal } : { body: input.body }),

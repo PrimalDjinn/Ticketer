@@ -229,7 +229,7 @@ export async function testChannel(event: H3Event, id: number) {
   const config = await loadConfig(row)
   if (!config) throw createError({ status: 400, message: 'The channel’s settings can’t be read' })
   try {
-    await send(event, config, { kind: 'test', monitor: { id: 0, name: 'Example service', url: 'https://example.com' }, error: null, status: 200, since: new Date().toISOString(), downFor: 0, link: `${(await knownSiteOrigin()) ?? ''}/monitoring` })
+    await send(event, config, { kind: 'test', monitor: { id: 0, name: 'Example service', url: 'https://example.com' }, error: null, status: 200, since: new Date().toISOString(), downFor: 0, link: (await knownPublicUrl('/monitoring')) ?? sitePath('/monitoring') })
     await db.update(schema.alertChannels).set({ lastSentAt: new Date(), lastError: null }).where(eq(schema.alertChannels.id, id))
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)

@@ -42,6 +42,8 @@ async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$i
       .from(schema.users)
       .where(inList(schema.users.id, userIds)),
   ])
+  // The push sender's contact (VAPID subject). Push messages carry the app path, which the service worker opens within
+  // its own scope (the base path); emails carry a full link.
   const origin = siteOrigin(event)
   const appName = brandName(await readBranding(), event)
 
@@ -79,8 +81,8 @@ async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$i
       })
       if (recent) continue
     }
-    const url = `${origin}${row.link ?? '/'}`
-    const sent = await sendMail(event, { to: person.email, subject: row.message.slice(0, 120), ...(await notificationMail(row.message, url, `${origin}/account`)) }).catch(() => false)
+    const url = publicUrl(event, row.link ?? '/')
+    const sent = await sendMail(event, { to: person.email, subject: row.message.slice(0, 120), ...(await notificationMail(row.message, url, publicUrl(event, '/account'))) }).catch(() => false)
     if (sent) await db.update(schema.notifications).set({ emailedAt: new Date() }).where(eq(schema.notifications.id, row.id))
   }
 }

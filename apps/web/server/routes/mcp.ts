@@ -66,7 +66,8 @@ async function callEndpoint(event: H3Event, endpoint: Endpoint, args: Record<str
   const url = `/api/v1${path}${query.size ? `?${query}` : ''}`
 
   const cf = event.context.cloudflare as { env?: unknown; context?: { waitUntil(p: Promise<unknown>): void } } | undefined
-  const response = await useNitroApp().localFetch(url, {
+  // In-process, so the path carries the base the server is mounted at.
+  const response = await useNitroApp().localFetch(sitePath(url), {
     method: endpoint.method,
     headers: { authorization: getRequestHeader(event, 'authorization') ?? '', ...(withBody ? { 'content-type': 'application/json' } : {}) },
     body: withBody ? JSON.stringify(rest) : undefined,
@@ -114,7 +115,7 @@ function buildServer(event: H3Event, scopes: Set<string>) {
 
 export default defineEventHandler(async (event) => {
   if (event.method === 'GET' && !getRequestHeader(event, 'accept')?.includes('text/event-stream')) {
-    return { name: 'Ticketer MCP server', docs: 'https://chiballc.github.io/Ticketer/integrate/mcp', transport: 'streamable-http', endpoint: '/mcp' }
+    return { name: 'Ticketer MCP server', docs: 'https://chiballc.github.io/Ticketer/integrate/mcp', transport: 'streamable-http', endpoint: requestSiteUrl(event, '/mcp') }
   }
   let auth: Awaited<ReturnType<typeof authenticateToken>>
   try {
@@ -123,7 +124,7 @@ export default defineEventHandler(async (event) => {
     const status = (error as { statusCode?: number }).statusCode ?? 401
     setResponseStatus(event, status)
     // Points OAuth-capable clients (Claude and ChatGPT connectors…) at the authorization server (RFC 9728).
-    if (status === 401) setHeader(event, 'WWW-Authenticate', `Bearer resource_metadata="${siteOrigin(event)}/.well-known/oauth-protected-resource/mcp"`)
+    if (status === 401) setHeader(event, 'WWW-Authenticate', `Bearer resource_metadata="${requestSiteUrl(event, '/.well-known/oauth-protected-resource/mcp')}"`)
     return { error: (error as Error).message }
   }
   const scopes = event.context.apiScopes as Set<string>

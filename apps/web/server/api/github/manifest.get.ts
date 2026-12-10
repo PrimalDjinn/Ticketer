@@ -34,5 +34,5 @@ export default defineEventHandler(async (event) => {
   await setSetting('github', next)
   await audit(event, 'settings.github.created', { type: 'settings', id: 'github', name: 'GitHub' }, auditChanges(previous, next))
   useLogger('github').info('GitHub App created', { appId: app.data.id, slug: app.data.slug })
-  return sendRedirect(event, '/settings/github?created=1')
+  return sendRedirect(event, sitePath('/settings/github?created=1'))
 })

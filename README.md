@@ -96,6 +96,11 @@ docker compose -f docker-compose.prod.yml --profile tunnel up -d   # + Cloudflar
 `NUXT_TRUST_PROXY` says what's in front of the server (`none`, `1` for one reverse proxy, `cloudflare` for the
 tunnel), so sign-in limits count each visitor's address instead of the proxy's. The container won't start without it.
 
+To serve Ticketer under a path of a shared host, such as `https://example.com/support/`, set
+`NUXT_APP_BASE_URL=/support/` and `NUXT_SITE_URL=https://example.com` when the server starts (no rebuild), and have
+the proxy pass the path on unchanged. The sign-in cookie is then named after the path and limited to it. See
+[Serve Ticketer under a path](https://chiballc.github.io/Ticketer/guide/docker#serve-ticketer-under-a-path).
+
 Without Docker: `pnpm build:node`, then in `apps/web`
 `LIBSQL_URL=file:.data/db/sqlite.db NUXT_APP_SECRET=… node .output/server/index.mjs` (or `bun`).
 
@@ -171,7 +176,8 @@ field with environment variables, which win over Settings and show there as read
 | `NUXT_OIDC_ONLY` | `true` hides the password form, password sign-up and reset |
 | `NUXT_OIDC_REDIRECT_URL` | Only behind a proxy that hides the public origin: the full callback URL |
 
-Register `https://<your site>/auth/oidc/callback` as the redirect URI. The sign-in button goes to
+Register `https://<your site>/auth/oidc/callback` as the redirect URI (with the base path first, if any:
+`https://<your site>/support/auth/oidc/callback`). The sign-in button goes to
 `/auth/oidc/login?redirect=/path`. The client secret entered in Settings is stored encrypted with a key derived from
 `NUXT_APP_SECRET` (changing that secret means entering it again).
 

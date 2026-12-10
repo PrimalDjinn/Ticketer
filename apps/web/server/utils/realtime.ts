@@ -152,7 +152,7 @@ export function publish(event: H3Event, targets: Channel | Channel[], payload: R
   if (cf?.durable) return deliver(list, data, cf.durable)
 
   if (cf?.durableFetch) {
-    const request = new Request('https://realtime.internal/_realtime/publish', {
+    const request = new Request(`https://realtime.internal${sitePath('/_realtime/publish')}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ channels: list, data }),

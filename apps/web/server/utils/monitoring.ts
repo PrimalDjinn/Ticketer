@@ -271,7 +271,7 @@ async function applyCheck(event: H3Event, m: MonitorRow, r: CheckResult) {
       status: r.status,
       since: (kind === 'up' ? since : (stateSince ?? now)).toISOString(),
       downFor: kind === 'up' ? Math.round((now.getTime() - since.getTime()) / 60_000) : kind === 'reminder' ? Math.round((now.getTime() - since.getTime()) / 60_000) : 0,
-      link: `${(await knownSiteOrigin()) ?? ''}/monitoring`,
+      link: (await knownPublicUrl('/monitoring')) ?? sitePath('/monitoring'),
     }
     if (change) {
       await recordEvent(event, `monitor.${change}`, { type: 'monitor', id: String(m.id) }, { id: m.id, name: m.name, public: m.public, error: r.error, status: r.status, since: alert.since, downMinutes: alert.downFor }, { type: 'system', id: null, name: 'Monitoring' })

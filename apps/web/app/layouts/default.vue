@@ -145,10 +145,13 @@ async function signOut() {
 
 // A toast whenever an issue is made public.
 useNewPublicIssueToasts()
+
+// The sidebar's size and state are kept in a cookie: keep it with this site when others share the host.
+const sidebarCookie = { path: useSitePaths().cookiePath, sameSite: 'lax' as const }
 </script>
 
 <template>
-  <UDashboardGroup unit="rem">
+  <UDashboardGroup unit="rem" :storage-options="sidebarCookie">
     <UDashboardSidebar collapsible resizable class="bg-muted" :ui="{ footer: 'lg:border-t lg:border-default' }">
       <template #header="{ collapsed }">
         <NuxtLink to="/" class="flex min-w-0 items-center px-1 font-semibold text-highlighted">

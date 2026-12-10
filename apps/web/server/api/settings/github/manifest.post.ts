@@ -19,14 +19,14 @@ export default defineEventHandler(async (event) => {
   const admin = await requireAdmin(event)
   const input = await readValidatedBody(event, body.parse)
   const config = await githubConfig(event, { decrypt: false })
-  const origin = siteOrigin(event)
   const manifest = {
     name: input.name,
-    url: origin,
+    url: publicUrl(event, '/'),
     description: 'Two-way sync between GitHub issues and project tasks.',
-    hook_attributes: { url: `${origin}/api/github/webhook`, active: true },
-    redirect_url: `${origin}/api/github/manifest`,
-    setup_url: `${origin}/api/github/setup`,
+    hook_attributes: { url: publicUrl(event, '/api/github/webhook'), active: true },
+    // One trip back to this browser, so the host it is on now (its session cookie lives there).
+    redirect_url: requestSiteUrl(event, '/api/github/manifest'),
+    setup_url: publicUrl(event, '/api/github/setup'),
     setup_on_update: true,
     public: false,
     default_permissions: { issues: 'write', metadata: 'read' },

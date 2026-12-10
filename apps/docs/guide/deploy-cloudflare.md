@@ -135,6 +135,22 @@ The domain's zone must be on the same Cloudflare account as the Worker.
    pnpm exec wrangler deploy
    ```
 
+## Serve under a path
+
+The Worker can serve Ticketer at a path of a host, such as `https://example.com/support/`. The same build works at `/`
+and under a path; the path is read when the Worker starts.
+
+1. In the Cloudflare dashboard, open the Worker and go to **Settings** > **Variables and Secrets**. Add the variables
+   `NUXT_APP_BASE_URL` with the value `/support/` and `NUXT_SITE_URL` with the value `https://example.com`.
+2. Route the path to the Worker: in **Settings** > **Domains & Routes**, add the route `example.com/support*`. The zone
+   must be on the same account.
+3. Open `https://example.com/support/`.
+
+Ticketer then answers only under the path, and its sign-in cookie is named after it. The Worker serves the build's
+files under the path itself. See [Serve Ticketer under a path](/guide/docker#serve-ticketer-under-a-path) for the
+addresses that move with it, and [Environment variables](/reference/environment-variables#under-a-path) for the
+cookies.
+
 ## Send email
 
 Until email is set up, Ticketer writes invitation and password reset links to the Worker logs instead of sending them. To send

@@ -6,7 +6,6 @@ export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const config = await githubConfig(event, { decrypt: false })
   const installations = await db.select().from(schema.githubInstallations).orderBy(asc(schema.githubInstallations.accountLogin))
-  const origin = siteOrigin(event)
   return {
     configured: !config.problem,
     problem: config.problem,
@@ -19,7 +18,7 @@ export default defineEventHandler(async (event) => {
     webhookSecretSet: !!config.webhookSecret,
     sources: config.sources,
     webUrl: config.webUrl,
-    webhookUrl: `${origin}/api/github/webhook`,
+    webhookUrl: publicUrl(event, '/api/github/webhook'),
     installations: installations.map((i) => ({ id: i.id, account: i.accountLogin, type: i.accountType, suspended: i.suspended })),
   }
 })

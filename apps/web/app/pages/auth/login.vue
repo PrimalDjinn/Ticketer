@@ -28,7 +28,9 @@ const redirect = computed(() => {
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/'
 })
 const sso = computed(() => providers.value.oidc)
-const ssoHref = computed(() => `/auth/oidc/login${redirect.value !== '/' ? `?redirect=${encodeURIComponent(redirect.value)}` : ''}`)
+// A server route (it redirects to the identity provider), so an external link: the base path isn't added for us.
+const sitePaths = useSitePaths()
+const ssoHref = computed(() => sitePaths.path(`/auth/oidc/login${redirect.value !== '/' ? `?redirect=${encodeURIComponent(redirect.value)}` : ''}`))
 /** SSO-only: the password form is a break-glass for admins, behind `?password`. */
 const showPassword = computed(() => providers.value.password || 'password' in route.query)
 const canRegister = computed(() => providers.value.password && !!signup.value && (signup.value.firstAccount || signup.value.mode !== 'invite'))

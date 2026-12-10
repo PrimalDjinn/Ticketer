@@ -38,8 +38,9 @@ function parse(data: unknown): RealtimeEvent | null {
   }
 }
 
-function openWebSocket(cb: TransportCallbacks): Transport {
-  const url = new URL('/_realtime/ws', location.href)
+/** `base` is the path the site is served at (`/` or e.g. `/acme/`): the realtime routes live under it. */
+function openWebSocket(cb: TransportCallbacks, base: string): Transport {
+  const url = new URL(joinBasePath(base, '/_realtime/ws'), location.href)
   url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
   const ws = new WebSocket(url)
   let keepalive: ReturnType<typeof setInterval> | undefined
@@ -68,8 +69,8 @@ function openWebSocket(cb: TransportCallbacks): Transport {
   }
 }
 
-function openEventSource(cb: TransportCallbacks): Transport {
-  const source = new EventSource('/_realtime/sse', { withCredentials: true })
+function openEventSource(cb: TransportCallbacks, base: string): Transport {
+  const source = new EventSource(joinBasePath(base, '/_realtime/sse'), { withCredentials: true })
   let closed = false
   source.onmessage = (message) => {
     const event = parse(message.data)
@@ -91,7 +92,7 @@ function openEventSource(cb: TransportCallbacks): Transport {
   }
 }
 
-function openLongPoll(cb: TransportCallbacks): Transport {
+function openLongPoll(cb: TransportCallbacks, base: string): Transport {
   const controller = new AbortController()
   let clientId: string | undefined
   let closed = false
@@ -100,7 +101,9 @@ function openLongPoll(cb: TransportCallbacks): Transport {
     // oxlint-disable-next-line no-unmodified-loop-condition -- close() sets it while the request is awaited
     while (!closed) {
       try {
-        const events = await $fetch<string[]>('/_realtime/poll', {
+        // A complete path, so it doesn't depend on the base Nuxt's $fetch adds by itself.
+        const events = await $fetch<string[]>(joinBasePath(base, '/_realtime/poll'), {
+          baseURL: '/',
           query: clientId ? { client: clientId } : {},
           signal: controller.signal,
           timeout: 40_000,
@@ -130,7 +133,7 @@ function openLongPoll(cb: TransportCallbacks): Transport {
   }
 }
 
-const OPENERS: Record<RealtimeTransport, (cb: TransportCallbacks) => Transport> = {
+const OPENERS: Record<RealtimeTransport, (cb: TransportCallbacks, base: string) => Transport> = {
   websocket: openWebSocket,
   sse: openEventSource,
   poll: openLongPoll,
@@ -151,7 +154,8 @@ export class RealTime {
   private upgradeTimer?: ReturnType<typeof setTimeout>
   private stopped = true
 
-  constructor() {
+  /** `base`: the path the site is served at (NUXT_APP_BASE_URL), `/` by default. */
+  constructor(private readonly base = '/') {
     if (typeof window === 'undefined') return
     window.addEventListener('online', () => this.reconnectSoon())
     document.addEventListener('visibilitychange', () => {
@@ -223,7 +227,7 @@ export class RealTime {
         // A transport that never opened is unusable here (proxy, firewall): step down the ladder.
         this.fail(!opened)
       },
-    })
+    }, this.base)
     this.current = transport
     this.openTimer = setTimeout(() => {
       if (!opened && this.current === transport) {
@@ -264,7 +268,7 @@ export class RealTime {
         },
         onEvent: () => {},
         onDrop: () => this.scheduleUpgrade(),
-      })
+      }, this.base)
       setTimeout(() => {
         if (answered) return
         probe.close()

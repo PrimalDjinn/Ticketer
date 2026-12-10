@@ -25,5 +25,5 @@ export default defineEventHandler(async (event) => {
       .values({ id: found.data.id, accountLogin: found.data.account?.login ?? 'unknown', accountType: found.data.account?.type ?? 'User', suspended: !!found.data.suspended_at })
       .onConflictDoUpdate({ target: schema.githubInstallations.id, set: { accountLogin: found.data.account?.login ?? 'unknown', suspended: !!found.data.suspended_at } })
   }
-  return sendRedirect(event, `${back}${back.includes('?') ? '&' : '?'}github=installed`)
+  return sendRedirect(event, sitePath(`${back}${back.includes('?') ? '&' : '?'}github=installed`))
 })

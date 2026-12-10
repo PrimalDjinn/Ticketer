@@ -9,6 +9,8 @@ const query = z.object({ download: z.stringbool().optional() })
 // Types a browser may render inline. Everything else downloads, so an uploaded HTML/SVG file can never run script
 // on this origin.
 const INLINE = /^(image\/(png|jpe?g|gif|webp|avif)|application\/pdf|video\/(mp4|webm|ogg)|audio\/(mpeg|ogg|wav|webm|mp4)|text\/plain)$/
+// Types a page could load as code: scripts, modules, style sheets, WebAssembly, and documents that carry script.
+const ACTIVE = /^\s*([\w.+-]+\/[\w.+-]*script[\w.+-]*|text\/(css|html|xml)|application\/(json|wasm|xml)|[\w.+-]+\/[\w.-]+\+(json|xml))\s*(;|$)/i
 
 /**
  * Serves an attachment after checking the viewer may see what it is attached to. Blobs are never public: R2 and the
@@ -63,12 +65,19 @@ export default defineEventHandler(async (event) => {
 
   const inline = !download && INLINE.test(file.contentType)
   setHeaders(event, {
-    'content-type': file.contentType,
+    // An upload can claim any type. One a browser could run as a script or style sheet is sent as plain bytes, so with
+    // nosniff no page on this host can load it as code (the Content-Security-Policy allows this host's scripts).
+    'content-type': ACTIVE.test(file.contentType) ? 'application/octet-stream' : file.contentType,
     'content-disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
     'x-content-type-options': 'nosniff',
     'cache-control': 'private, max-age=3600',
   })
-  return blob.serve(event, file.pathname)
+  // Not blob.serve(): it sets the stored type over the one chosen above.
+  const data = await blob.get(file.pathname)
+  if (!data) throw notFound()
+  const bytes = new Uint8Array(await data.arrayBuffer())
+  setHeader(event, 'content-length', bytes.byteLength)
+  return bytes
 })
 
 function notFound() {
