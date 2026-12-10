@@ -1,18 +1,23 @@
 # Node/Bun self-hosted image (preset node-server): SQLite + uploaded files live on the /app/.data volume.
+# Build from the repository root (`docker build .`); the app itself is in apps/web.
 ARG NODE_VERSION=24
 
 FROM node:${NODE_VERSION}-slim AS installer
 RUN corepack enable
 WORKDIR /app
-# Manifests only, so dependency layers stay cached until they change.
+# Manifests only, so dependency layers stay cached until they change. Every workspace manifest is copied so the
+# lockfile check passes; only the app's dependencies are installed.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json ./apps/web/
+COPY apps/docs/package.json ./apps/docs/
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --ignore-scripts
+    pnpm install --frozen-lockfile --ignore-scripts --filter @ticketer/web
 
 FROM installer AS builder
 COPY . .
 ENV NITRO_PRESET=node-server
-RUN pnpm nuxt prepare && pnpm build
+WORKDIR /app/apps/web
+RUN pnpm exec nuxt prepare && pnpm run build
 
 FROM node:${NODE_VERSION}-slim AS runner
 WORKDIR /app
@@ -24,9 +29,9 @@ ENV NODE_ENV=production \
     PORT=3000 \
     LIBSQL_URL=file:/app/.data/db/sqlite.db
 # The server bundle is self-contained (Nitro traces its own node_modules).
-COPY --from=builder --chown=node:node /app/.output ./.output
+COPY --from=builder --chown=node:node /app/apps/web/.output ./.output
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-COPY --chown=node:node scripts/admin.mjs ./scripts/admin.mjs
+COPY --chown=node:node apps/web/scripts/admin.mjs ./scripts/admin.mjs
 RUN mkdir -p /app/.data/db /app/.data/blob && chown -R node:node /app/.data
 USER node
 VOLUME ["/app/.data"]

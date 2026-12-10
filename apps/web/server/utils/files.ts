@@ -1,0 +1,105 @@
+import type { H3Event } from 'h3'
+import { blob } from 'hub:blob'
+import { db, schema } from 'hub:db'
+import type { SQL } from 'drizzle-orm'
+import { ulid } from 'ulid'
+
+type Owner = { ticketId: number } | { commentId: number } | { messageId: number } | { taskId: number } | { taskCommentId: number } | { conversationMessageId: number }
+
+/** Reads every `File` sent under `field` in a multipart body, plus the plain text fields. */
+export async function readMultipart(event: H3Event, field = 'files') {
+  const form = (getRequestHeader(event, 'content-type') ?? '').includes('application/json') ? await jsonAsForm(event) : await readFormData(event)
+  const files = form.getAll(field).filter((v): v is File => typeof v !== 'string' && v.size > 0)
+  if (files.length > UPLOAD_LIMITS.maxFiles) {
+    throw createError({ status: 400, message: `Attach at most ${UPLOAD_LIMITS.maxFiles} files` })
+  }
+  for (const file of files) {
+    ensureBlob(file, { maxSize: UPLOAD_LIMITS.maxSize })
+  }
+  const text = (name: string) => {
+    const value = form.get(name)
+    return typeof value === 'string' ? value : undefined
+  }
+  return { files, text, form }
+}
+
+/**
+ * A JSON body as form fields, for API callers (`/api/v1`) of handlers that take uploads: strings as they are, numbers
+ * and booleans as text, arrays as repeated fields (`mentions: ["a", "b"]`). No files.
+ */
+async function jsonAsForm(event: H3Event) {
+  const body = await readBody<unknown>(event)
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw createError({ status: 400, message: 'Send a JSON object' })
+  const form = new FormData()
+  for (const [name, value] of Object.entries(body)) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item === null || item === undefined) continue
+      form.append(name, typeof item === 'object' ? JSON.stringify(item) : String(item))
+    }
+  }
+  return form
+}
+
+function safeName(name: string) {
+  const cleaned = name.normalize('NFKC').replace(/[^\w.\- ]+/g, '_').replace(/\s+/g, '_').slice(-120)
+  return cleaned || 'file'
+}
+
+/**
+ * Stores files in blob storage under `folder/` and records them as attachments of `owner`. Blobs are written first;
+ * if recording fails they are removed again so storage never holds orphans the database does not know about.
+ */
+export async function storeAttachments(folder: string, files: File[], owner: Owner, uploaderId: string) {
+  if (!files.length) return []
+  const stored: (typeof schema.attachments.$inferInsert)[] = []
+  try {
+    for (const file of files) {
+      const contentType = file.type || 'application/octet-stream'
+      const pathname = `${folder}/${ulid()}-${safeName(file.name)}`
+      await blob.put(pathname, file, { contentType })
+      stored.push({ pathname, name: file.name || 'file', contentType, size: file.size, uploaderId, ...owner })
+    }
+    return await inChunks(stored, rowsPerInsert(schema.attachments), (part) => db.insert(schema.attachments).values(part).returning())
+  } catch (error) {
+    await blob.del(stored.map((s) => s.pathname)).catch(() => {})
+    throw error
+  }
+}
+
+/**
+ * Removes attachment rows matching `where` and returns their stored paths, so the caller can delete the files once the
+ * owning rows are gone. Explicit on purpose: some attachment foreign keys were added by `ALTER TABLE` migrations, which
+ * created them without ON DELETE CASCADE on existing databases, so the parent's delete would otherwise be refused.
+ */
+export async function takeAttachments(where: SQL | undefined) {
+  if (!where) return []
+  const rows = await db.delete(schema.attachments).where(where).returning({ pathname: schema.attachments.pathname })
+  return rows.map((r) => r.pathname)
+}
+
+export async function deleteBlobs(pathnames: string[]) {
+  if (pathnames.length) await blob.del(pathnames).catch((error) => useLogger('files').error('blob delete failed', error))
+}
+
+export function toAttachmentDTO(a: typeof schema.attachments.$inferSelect): AttachmentDTO {
+  return {
+    id: a.id,
+    name: a.name,
+    contentType: a.contentType,
+    size: a.size,
+    url: `/files/${a.id}/${encodeURIComponent(a.name)}`,
+    createdAt: a.createdAt,
+  }
+}
+
+export async function attachmentsFor(column: 'ticketId' | 'commentId' | 'messageId' | 'taskId' | 'taskCommentId' | 'conversationMessageId', ids: number[]) {
+  const map = new Map<number, AttachmentDTO[]>()
+  if (!ids.length) return map
+  const rows = await db.select().from(schema.attachments).where(inList(schema.attachments[column], ids))
+  for (const row of rows) {
+    const key = row[column]!
+    if (!map.has(key)) map.set(key, [])
+    map.get(key)!.push(toAttachmentDTO(row))
+  }
+  return map
+}

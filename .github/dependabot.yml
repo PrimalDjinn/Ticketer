@@ -1,9 +1,11 @@
 # Keeps dependencies current: one grouped pull request a week for minor and patch updates, a pull request per major
-# update, and security fixes as soon as GitHub knows about them. CI runs on each one; review and merge as usual.
+# update, and security fixes as soon as GitHub knows about them. They target staging, like every pull request.
 version: 2
 updates:
   - package-ecosystem: npm # reads pnpm-lock.yaml
-    directory: /
+    # The workspace root and each app (pnpm workspace; one lockfile at the root).
+    directories: ["/", "/apps/*"]
+    target-branch: staging
     schedule:
       interval: weekly
       day: monday
@@ -30,6 +32,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: staging
     schedule:
       interval: weekly
       day: monday

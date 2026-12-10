@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y curl ca-certificates \
     && corepack enable \
     && rm -rf /var/lib/apt/lists/*
 
-# Tooling: git/gh for the repo, sqlite3 to inspect the local database in .data/db/sqlite.db.
+# Tooling: git/gh for the repo, sqlite3 to inspect the local database in apps/web/.data/db/sqlite.db.
 RUN apt-get update && apt-get install -y \
     git \
     openssh-client \

@@ -13,7 +13,7 @@ every field and limit, is OpenAPI 3.1 at `<TICKETER_URL>/api/v1/openapi.json` (n
 
 ## Authentication and scopes
 
-`Authorization: Bearer tkp_<40 hex>` (personal), `tko_…` (granted by OAuth sign-in) or `tka_…` (an app's own account; see https://primaldjinn.github.io/Ticketer/integrate/apps). Someone on the team (admin, member or viewer) creates the token under
+`Authorization: Bearer tkp_<40 hex>` (personal), `tko_…` (granted by OAuth sign-in) or `tka_…` (an app's own account; see https://chiballc.github.io/Ticketer/integrate/apps). Someone on the team (admin, member or viewer) creates the token under
 **Account > Access tokens**; it's shown once. Browser cookies are never accepted on `/api/v1`.
 
 A call needs the endpoint's scope **and** a role that allows the action: a viewer's token can't change anything.
@@ -21,7 +21,7 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | Scope | Allows |
 | --- | --- |
 | `tickets:read`, `tickets:write` | Tickets, replies, files |
-| `notes:read`, `notes:write` | Internal notes on tickets and chats (left out of answers without `notes:read`) |
+| `notes:read`, `notes:write` | Internal notes on tickets and chats, internal task comments (left out of answers without `notes:read`) |
 | `conversations:read`, `conversations:write` | Support chats |
 | `projects:read` | Projects and boards |
 | `tasks:read`, `tasks:write` | Tasks and task comments |
@@ -34,12 +34,12 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | Method | Path | Does | Scope |
 | --- | --- | --- | --- |
 | `GET` | `/me` | Who the token acts as, and its scopes | Any |
-| `GET` | `/tickets` | List: `status` (a status, or `active` for open and pending; absent for all), `q`, `assignee` (`me`, `none` or a user ID), `visibility`, `label` (a label ID), `from`, `to`, `page`, `pageSize` | `tickets:read` |
+| `GET` | `/tickets` | List, latest activity first: `status` (a status, or `active` for open and pending; absent for all), `q`, `assignee` (`me`, `none` or a user ID), `visibility`, `label` (a label ID), `from`, `to`, `page`, `pageSize` | `tickets:read` |
 | `POST` | `/tickets` | Open: `title` (≤140), `info` (≤10,000), `urgency` (`Default`, `Urgent`, `Emergency`), `visibility` (`private`, `public`; team only) | `tickets:write` |
 | `GET` | `/tickets/{id}` | One ticket with `comments`, `attachments`, `tasks` | `tickets:read` |
 | `PATCH` | `/tickets/{id}` | `status` (`Open`, `Pending`, `Resolved`, `Closed`), `assigneeId`, `title`, `visibility`, `urgency`, `labelIds` (replaces the labels) | `tickets:write` |
 | `DELETE` | `/tickets/{id}` | Delete (admins only) | `tickets:write` |
-| `POST` | `/tickets/{id}/comments` | `body`, `internal` (needs `notes:write`), `parentId`, `mentions` (user IDs) | `tickets:write` |
+| `POST` | `/tickets/{id}/comments` | `body`, `internal` (needs `notes:write`), `parentId`, `mentions` (user IDs), `toConversation` (also post in the ticket's support chat; needs `conversations:write`), `toTasks` (also post on its tasks; needs `tasks:write`) | `tickets:write` |
 | `GET` | `/conversations` | Support chats: `status`, `assignee`, `q`, `page`, `pageSize` | `conversations:read` |
 | `GET` | `/conversations/{id}` | One chat with `messages` | `conversations:read` |
 | `PATCH` | `/conversations/{id}` | Assign, close, reopen | `conversations:write` |
@@ -49,7 +49,7 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | `POST` | `/projects/{key}/tasks` | Create: `title`, plus optional `description`, `statusId`, `assigneeId`, `priority`, dates, `labelIds`… | `tasks:write` |
 | `GET` | `/tasks/search?q=` | Find tasks by reference (`WEB-12`) or title | `tasks:read` |
 | `GET` | `/tasks/mine` | Tasks assigned to the token's owner | `tasks:read` |
-| `GET` | `/tasks/{id}` | One task with comments, subtasks, activity | `tasks:read` |
+| `GET` | `/tasks/{id}` | One task with comments (each with `internal`), subtasks, activity, and `support` (its ticket and conversation) | `tasks:read` |
 | `PATCH` | `/tasks/{id}` | Change fields, e.g. `statusId`, `assigneeId`, `priority` (`urgent`, `high`, `medium`, `low`, `none`) | `tasks:write` |
 | `DELETE` | `/tasks/{id}` | Delete with subtasks | `tasks:write` |
 | `POST` | `/tasks/{id}/comments` | `body`, `parentId`, `mentions` | `tasks:write` |
@@ -63,6 +63,11 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 
 Ticket and task IDs are numbers; user IDs are strings. Status IDs come from `GET /projects/{key}`.
 
+People (`/me`, `/people`, board `members`): `id`, `name` (display name, else username: show this), `username` (the
+`@handle`: write `@username` in a comment body and send the `id` in `mentions`), `email` (needs `people:read`), `role`,
+`isAdmin`, `isGuest`, `isInternal`, `avatarUrl` (path relative to the site, or `null`), `suspended`. Skip people with
+`suspended: true` when picking an assignee or someone to mention: the API refuses them (`400`).
+
 ## Conventions
 
 - JSON bodies. Endpoints that take files also accept `multipart/form-data` with the same fields plus up to 10 `files`.
@@ -70,7 +75,8 @@ Ticket and task IDs are numbers; user IDs are strings. Status IDs come from `GET
 - `Idempotency-Key: <unique text>` on a JSON POST: the same key and body within 24 hours replays the first answer
   (`Idempotent-Replayed: true`) instead of acting twice. Generate one key per logical action and reuse it on retries.
 - About 600 requests per minute per token; `RateLimit-Remaining` and `RateLimit-Reset` headers; `429` with
-  `Retry-After` when over.
+  `Retry-After` when over. 30 calls with unknown tokens in 15 minutes also get `429` from that address; valid tokens
+  keep working.
 - `/api/v1` only grows; fields are never removed.
 
 ## Errors
@@ -81,6 +87,7 @@ JSON: `{ statusCode, message, data: { code } }`. `message` says how to fix it.
 | --- | --- | --- |
 | `401` | `unauthenticated`, `invalid_token`, `token_expired` | Send a valid `tkp_` token; create a new one if expired |
 | `403` | `tokens_disabled` | An admin turned tokens off (Settings > API) |
+| `403` | `account_suspended` | An admin suspended the token's owner; it works again if they're reactivated |
 | `403` | `insufficient_scope` | Create a token with the scope named in `message` |
 | `403` | none | The owner's role can't do it (viewers can't change anything) |
 | `404` | `not_found` or none | Wrong path, or the ticket or task doesn't exist or isn't visible |

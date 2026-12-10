@@ -36,12 +36,29 @@ Built with Nuxt 4, Nuxt UI (Tailwind v4), Drizzle ORM through NuxtHub, and runs 
 | **Cloudflare** (`cloudflare-durable` preset) | D1 | R2 | WebSocket / SSE / long-poll, fanned out by one Durable Object |
 | **Node or Bun** (`node-server` preset, Docker) | SQLite file (libsql) | `.data/blob` on disk | Same transports, in process |
 
+## Repository layout
+
+A pnpm workspace; [Turborepo](https://turborepo.com) runs and caches the tasks. Run the commands below from the root.
+
+| Path | Contents |
+| --- | --- |
+| `apps/web/` | The app: pages, API, realtime, database schema and migrations, `nuxt.config.ts` |
+| `apps/docs/` | The documentation site (VitePress) |
+| `packages/` | Shared packages (none yet) |
+| `rfcs/` | Design proposals |
+| `skills/` | The AI skill for integrators |
+
+`Dockerfile`, the compose files and `wrangler.jsonc` stay at the root, so `docker build .` and the Deploy to Cloudflare
+button work on the whole repository.
+
 ## Development
 
 ```bash
 pnpm install
-cp .env.example .env   # optional in dev: Nuxt generates a development NUXT_APP_SECRET
-pnpm dev               # http://localhost:3000, data in .data/
+cp apps/web/.env.example apps/web/.env   # optional in dev: Nuxt generates a development NUXT_APP_SECRET
+pnpm dev                                 # http://localhost:3000, data in apps/web/.data/
+pnpm typecheck && pnpm test
+pnpm docs:dev                            # the docs, from apps/docs
 ```
 
 The first account you register becomes an admin; admins invite people and change roles on **Members**. To set up the admin up front,
@@ -53,9 +70,9 @@ pnpm admin --email you@example.com                     # prompts for a password;
 docker compose -f docker-compose.prod.yml exec ticketer node scripts/admin.mjs --email you@example.com
 ```
 
-Schema changes: edit `server/db/schema.ts`, then `pnpm db:generate` to write a migration in
-`server/db/migrations/sqlite`. Migrations apply automatically in dev, on boot in Docker, and in CI before a Cloudflare
-deploy.
+Schema changes: edit `apps/web/server/db/schema.ts`, then `pnpm db:generate` to write a migration in
+`apps/web/server/db/migrations/sqlite`. Migrations apply automatically in dev, on boot in Docker, and in CI before a
+Cloudflare deploy.
 
 ## Self-host with Docker
 
@@ -65,24 +82,27 @@ The image runs the Node build. The SQLite database and uploads live on one volum
 export NUXT_APP_SECRET=$(openssl rand -base64 32)
 docker compose up --build                                   # build from this checkout
 
-# or run the published image (ghcr.io/primaldjinn/ticketer:latest by default)
+# or run the published image (ghcr.io/chiballc/ticketer:latest by default)
 docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml --profile tunnel up -d   # + Cloudflare Tunnel (CLOUDFLARE_TUNNEL_TOKEN)
 ```
 
-Without Docker: `pnpm build:node`, then
+Behind a reverse proxy or the tunnel, set `NUXT_TRUST_PROXY` (`1` for one proxy, `cloudflare` for the tunnel) so
+sign-in limits count each visitor's address instead of the proxy's.
+
+Without Docker: `pnpm build:node`, then in `apps/web`
 `LIBSQL_URL=file:.data/db/sqlite.db NUXT_APP_SECRET=… node .output/server/index.mjs` (or `bun`).
 
 Mail for password resets: set `NUXT_MAIL_FROM`, plus `NUXT_MAIL_SMTP_URL` on Node. Without them, reset links are
 written to the server log.
 
 Branding (name, logo, colour), bot protection (Cloudflare Turnstile or Google reCAPTCHA) and due-date reminder times
-are set in **Settings**; `NUXT_PUBLIC_APP_NAME` and `NUXT_CAPTCHA_*` pin them from the environment. See `.env.example`
-and the [docs](https://primaldjinn.github.io/Ticketer/).
+are set in **Settings**; `NUXT_PUBLIC_APP_NAME` and `NUXT_CAPTCHA_*` pin them from the environment. See
+`apps/web/.env.example` and the [docs](https://chiballc.github.io/Ticketer/) (source in `apps/docs`).
 
 ## Deploy to Cloudflare
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/PrimalDjinn/Ticketer)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ChibaLLC/Ticketer)
 
 The button copies this repository to your GitHub account, creates the Worker, a D1 database, an R2 bucket and the
 Durable Object, and asks for `NUXT_APP_SECRET` (and optionally the first admin's email and password). The Worker sets
@@ -96,19 +116,31 @@ wrangler deploy                                    # creates the D1 database and
 wrangler secret put NUXT_APP_SECRET
 ```
 
-To use resources you already have, set `CF_D1_DATABASE_ID` and `CF_R2_BUCKET` before building (see `.env.example`).
+To use resources you already have, set `CF_D1_DATABASE_ID` and `CF_R2_BUCKET` before building (see
+`apps/web/.env.example`).
 Mail on Cloudflare goes through the `EMAIL` send_email binding: onboard your domain to Cloudflare Email Sending, build
 with `CF_SEND_EMAIL=true`, and set the sender in **Settings → Email** (or `NUXT_MAIL_FROM`).
 
 ### CI
 
-`.github/workflows/ci.yml` typechecks and builds both targets on every push, publishes the Docker image to GHCR, and
-deploys to Cloudflare from `main` **only when the repository is configured for it**; otherwise that job is skipped
-with a notice. To enable it in your fork, add:
+Pull requests go to `staging`; only `staging` is merged into `main` (`.github/workflows/branch-policy.yml`).
+
+| Event | `.github/workflows/ci.yml` does |
+| --- | --- |
+| Pull request to `staging` | Typecheck, tests, both builds, docs, Cloudflare dry run, D1 migrations, smoke tests of the built server and the Docker image (built, not published), and an upgrade from the base branch's database |
+| Push to `staging` | The same, then publishes `ghcr.io/<owner>/ticketer:staging` and deploys the `staging` environment |
+| Pull request to `main` | Typecheck, tests, builds, docs (and the branch check) |
+| Push to `main` | Publishes `:latest` and deploys the `production` environment |
+
+Deploys run **only when the environment is configured**; otherwise they're skipped with a notice. To enable
+production in your fork, add these to the repository or to a `production` environment:
 
 - secrets: `CLOUDFLARE_API_TOKEN` (Workers, D1, R2 edit), `NUXT_APP_SECRET`
 - variables: `CLOUDFLARE_ACCOUNT_ID`, `CF_D1_DATABASE_ID`, optionally `CF_R2_BUCKET`, `CF_WORKER_NAME`,
   `CF_CUSTOM_DOMAIN`, `CF_SEND_EMAIL`, `NUXT_MAIL_FROM`, `NUXT_ADMIN_EMAIL` (and the secret `NUXT_ADMIN_PASSWORD`)
+
+For staging, create a `staging` environment with its own Worker name, database and bucket, plus the variable
+`DEPLOY_ENVIRONMENT=staging`.
 
 ## Single sign-on
 
@@ -211,9 +243,10 @@ Every key use is logged (`[integrations]`), and apps can be turned off or delete
 
 ## How realtime works
 
-`app/utils/realtime.ts` connects over WebSocket, falls back to Server-Sent Events, then long polling, reconnects with
-backoff, and periodically retries WebSocket after a fallback. After any gap it emits `resync` so screens refetch.
+`apps/web/app/utils/realtime.ts` connects over WebSocket, falls back to Server-Sent Events, then long polling,
+reconnects with backoff, and periodically retries WebSocket after a fallback. After any gap it emits `resync` so
+screens refetch.
 
-`server/utils/realtime.ts` holds the connections. On Node that is the process; on Cloudflare every realtime request
-is routed into a single Durable Object (`server/middleware/realtime.ts`), and API routes hand events to it with
-`durableFetch`. WebSockets there use hibernation, so idle connections cost nothing.
+`apps/web/server/utils/realtime.ts` holds the connections. On Node that is the process; on Cloudflare every realtime
+request is routed into a single Durable Object (`apps/web/server/middleware/realtime.ts`), and API routes hand events
+to it with `durableFetch`. WebSockets there use hibernation, so idle connections cost nothing.
