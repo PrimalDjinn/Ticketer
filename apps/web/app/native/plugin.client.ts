@@ -33,7 +33,10 @@ export default defineNuxtPlugin({
 async function start(nuxtApp: NuxtApp, list: ServerList) {
   const router = useRouter()
   const sessionState = useState('nuxt-session')
-  const server = useState<SavedServer | null>('native-server', () => list.servers.find((s) => s.id === list.active) ?? null)
+  const server = useState<SavedServer | null>(
+    'native-server',
+    () => list.servers.find((s) => s.id === list.active) ?? null,
+  )
   const signedIn = computed(() => !!server.value?.signedIn)
   const base = server.value?.base ?? null
   const origin = base ? new URL(base).origin : null
@@ -101,10 +104,16 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
     },
     async onResponse({ request, options, response }) {
       if (!response.ok || !server.value || !toServer(request)) return
-      const path = new URL(typeof request === 'string' ? request : request instanceof URL ? request.toString() : request.url, base ?? 'http://server.invalid').pathname
+      const path = new URL(
+        typeof request === 'string' ? request : request instanceof URL ? request.toString() : request.url,
+        base ?? 'http://server.invalid',
+      ).pathname
       const method = (options.method ?? 'GET').toUpperCase()
       // Signing out (app/layouts/default.vue): the server ended the grant; forget the tokens here too.
-      if ((method === 'POST' && path.endsWith('/api/auth/logout')) || (method === 'DELETE' && path.endsWith('/api/_auth/session'))) {
+      if (
+        (method === 'POST' && path.endsWith('/api/auth/logout')) ||
+        (method === 'DELETE' && path.endsWith('/api/_auth/session'))
+      ) {
         cached = null
         await native.signOut(server.value.id).catch(() => {})
         server.value = { ...server.value, signedIn: false }
@@ -143,23 +152,36 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
   // Links and server files.
   // -----------------------------------------------------------------------------------------------------------------
   if (base) {
+    // The server hands out paths with its base path (`/acme/files/1/a.png`); older servers and Markdown may not.
+    const serverPath = new URL(base).pathname
+    const appPath = (value: string) => {
+      const path = value.startsWith(serverPath) ? `/${value.slice(serverPath.length)}` : value
+      return SERVER_FILES.test(path) ? path : null
+    }
     const rewrite = (element: Element) => {
       for (const attribute of ['src', 'href', 'poster']) {
         const value = element.getAttribute(attribute)
-        if (!value || !SERVER_FILES.test(value)) continue
+        const path = value && appPath(value)
+        if (!path) continue
         // Pictures and logos are public; attachments need the token and load through the shell.
-        const url = value.startsWith('/files/') ? proxiedUrl(value) : new URL(value.slice(1), base).toString()
+        const url = path.startsWith('/files/') ? proxiedUrl(path) : new URL(path.slice(1), base).toString()
         element.setAttribute(attribute, url)
-        if (attribute === 'href' && value.startsWith('/files/')) element.setAttribute('data-native-file', value)
+        if (attribute === 'href' && path.startsWith('/files/')) element.setAttribute('data-native-file', path)
       }
     }
-    const scan = (root: ParentNode) => root.querySelectorAll?.('[src^="/"], [href^="/"], [poster^="/"]').forEach(rewrite)
+    const scan = (root: ParentNode) =>
+      root.querySelectorAll?.('[src^="/"], [href^="/"], [poster^="/"]').forEach(rewrite)
     new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         if (mutation.type === 'attributes') rewrite(mutation.target as Element)
         else mutation.addedNodes.forEach((node) => node instanceof Element && (rewrite(node), scan(node)))
       }
-    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'href', 'poster'] })
+    }).observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['src', 'href', 'poster'],
+    })
     scan(document)
   }
 
@@ -176,7 +198,10 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
       }
       const url = new URL(anchor.href, location.href)
       // Other sites, and server pages the app doesn't show, open in the browser.
-      if ((url.protocol === 'http:' || url.protocol === 'https:' || url.protocol === 'mailto:') && url.origin !== location.origin) {
+      if (
+        (url.protocol === 'http:' || url.protocol === 'https:' || url.protocol === 'mailto:') &&
+        url.origin !== location.origin
+      ) {
         event.preventDefault()
         native.openExternal(url.toString()).catch(() => {})
       }
@@ -196,7 +221,13 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
   // Phones draw under the status and navigation bars: keep the pages inside the safe area.
   useHead({
     meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }],
-    style: [{ key: 'native-safe-area', textContent: 'body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}' }],
+    style: [
+      {
+        key: 'native-safe-area',
+        textContent:
+          'body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}',
+      },
+    ],
   })
 
   // -----------------------------------------------------------------------------------------------------------------
@@ -207,14 +238,16 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
       const { realtime } = useRealtime()
       const { site } = useSite()
       realtime?.on('notification', (event) => {
-        if (document.visibilityState === 'hidden' || !document.hasFocus()) native.notify(site.value.name, event.body.message).catch(() => {})
+        if (document.visibilityState === 'hidden' || !document.hasFocus())
+          native.notify(site.value.name, event.body.message).catch(() => {})
       })
       const { user } = useUserSession()
       watch(
         user,
         (value) => {
           const current = server.value
-          if (!value || !current || (current.account?.name === value.name && current.account?.email === value.email)) return
+          if (!value || !current || (current.account?.name === value.name && current.account?.email === value.email))
+            return
           const account = { name: value.name, email: value.email ?? null }
           server.value = { ...current, account }
           native.setAccount(current.id, account).catch(() => {})

@@ -5,6 +5,17 @@
  * people copy.
  */
 export function useSitePaths() {
+  // The desktop and mobile apps: their pages are local, the site is the server they're connected to
+  // (app/native/plugin.client.ts). Links to it are absolute; cookies stay the app's own.
+  if (__NATIVE__) {
+    const server = useState<{ base: string } | null>('native-server').value
+    if (server) {
+      const root = new URL(server.base)
+      const remoteBase = normalizeBasePath(root.pathname)
+      const link = (path: string) => absoluteSiteUrl(root.origin, remoteBase, path)
+      return { base: '/', cookiePath: '/', path: link, url: link }
+    }
+  }
   const base = normalizeBasePath(useRuntimeConfig().app.baseURL)
   const origin = useRequestURL().origin
   return {
