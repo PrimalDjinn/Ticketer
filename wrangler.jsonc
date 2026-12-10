@@ -24,7 +24,7 @@
   // Realtime: every WebSocket/SSE/long-poll connection is held by one Durable Object.
   "durable_objects": { "bindings": [{ "name": "$DurableObject", "class_name": "$DurableObject" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["$DurableObject"] }],
-  // Scheduled jobs (due-date reminders). Must match `nitro.scheduledTasks` in apps/web/nuxt.config.ts.
+  // Scheduled jobs. Must list the crons of apps/web/shared/utils/scheduled-tasks.ts (a test checks).
   "triggers": { "crons": ["0 * * * *", "* * * * *"] }
   // Email: add `"send_email": [{ "name": "EMAIL" }]` (or build with CF_SEND_EMAIL=true) once your domain is onboarded to
   // Cloudflare Email Sending. Without it, invitation and reset links are written to the Worker logs.
