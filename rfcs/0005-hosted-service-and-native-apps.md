@@ -1,0 +1,284 @@
+# RFC 0005: A hosted service, a monorepo and native apps
+
+| | |
+| --- | --- |
+| Status | Draft |
+| Date | 2026-12-10 |
+| Scope | What changes in the open-source app so it can run as a hosted service as well as self-hosted, ship as desktop and mobile apps, and grow in one repository |
+
+## Summary
+
+Ticketer stays open source (Apache-2.0) and self-hostable. It will also be sold as a hosted service, with apps for
+Windows, macOS, Linux, Android and iOS in the stores.
+
+- **One workspace per team.** The hosted service gives each team its own isolated Ticketer: its own Worker, database,
+  file storage and Durable Objects, created by a private control plane through Cloudflare Workers for Platforms. The
+  app keeps its single-tenant design, so hosted and self-hosted teams run the same code.
+- **A monorepo.** The repository becomes a pnpm + Turborepo workspace: the app, the native shell, the docs and shared
+  packages, with one lint, test and release setup.
+- **Native apps.** A Tauri 2 shell wraps a client-only build of the app. It connects to any Ticketer, hosted or
+  self-hosted, signs in with the OAuth server Ticketer already has, and receives push notifications through a relay.
+- **Managed mode.** When the control plane runs a workspace, some settings (email, AI keys, sign-up, limits) come from
+  the platform instead of the admin. Self-hosted instances are unaffected.
+
+The control plane itself (sign-up, billing, provisioning, the marketing site and the operator console) is private and
+is described in its own repository. This RFC covers only what the public app needs.
+
+## Goals
+
+- Hosted and self-hosted teams get the same features from the same code. Nothing in this repository depends on the
+  private control plane.
+- A team's data never shares a database with another team's.
+- The desktop and mobile apps work with any Ticketer server, not only the hosted one.
+- One command each to lint, typecheck, test and build everything, locally and in CI.
+
+## Non-goals
+
+- Billing, pricing, plans, the marketing site and the operator console: private repository.
+- Postgres. It's planned (see [Database](#database)) but needs its own RFC.
+- Calls. Cloudflare Realtime fits well, but it gets its own RFC once the apps exist.
+- Paging and two-way chat channels: RFC 0004 (urgent paging, in review).
+
+## Repository and organisation
+
+The repository moved to [`ChibaLLC/Ticketer`](https://github.com/ChibaLLC/Ticketer) on 10 December 2026. GitHub
+redirects the old URL, but these still need updating by hand:
+
+- the Git remotes on every machine;
+- the GitHub App installation used for issue sync, if it was installed on the personal account;
+- repository secrets and variables (Cloudflare, signing keys), which don't move with a transfer;
+- the container image name: `ghcr.io/<owner>/ticketer` follows the owner, so self-hosters' compose files change;
+- links in the docs and the README.
+
+### Layout
+
+```text
+apps/
+  web/          The Nuxt app: pages, API, realtime, migrations (today's repository root)
+  native/       Tauri 2 shell for desktop, Android and iOS; builds apps/web as a client-only bundle
+  docs/         The VitePress docs (today's docs/)
+packages/
+  schemas/      Zod schemas shared by the server, the web client and the native shell
+  tsconfig/     Shared TypeScript base config for scripts and packages
+  tauri-plugins/  Our own Tauri plugins, when the official ones aren't enough (none at first)
+tooling/
+  structure/    Naming rules for files and folders (borrowed from hello-finueva's structure lint)
+rfcs/
+skills/
+```
+
+- **Why `apps/web` stays one app.** The pages, the API and the realtime Durable Object share types, utilities and
+  the database schema. Splitting the server out would add a package boundary through every feature for no gain. The
+  native shell reuses the app by building it with `ssr: false`, instead of copying the pages.
+- **Shared schemas move gradually.** Request schemas live next to their handlers today. A schema moves to
+  `packages/schemas` when a second place needs it, starting with the ones the native shell calls.
+- **Root scripts.** `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm docs:build` run
+  through Turborepo, with caching for lint, typecheck, test and build.
+
+The move happens after the open pull requests are merged, in one pull request that only moves files and fixes paths,
+so it's easy to review and to rebase against.
+
+### Quality tooling
+
+| Tool | Use |
+| --- | --- |
+| **oxlint** | Linting, in place of ESLint: fast enough to run on every save and in the pre-commit hook. Rules: correctness, suspicious, the Vue and TypeScript plugins, and a few of our own conventions (no `v-html`, no Node-only imports in server code). |
+| **Prettier** | Formatting, with the current style (no semicolons, single quotes, 120 columns). We switch to oxfmt once it formats Vue files. |
+| **Structure lint** | Flags sibling files that should be a folder (`ticket-labels.ts`, `ticket-links.ts`, `ticket-duplicates.ts` → `ticket/`). Starts with a baseline of today's files so it only checks new and moved ones. |
+| **Vitest** | Unit tests and Nuxt runtime tests (`@nuxt/test-utils`), replacing `node --test`. Server tests run against both libsql and D1 (Miniflare). |
+| **Playwright** | End-to-end tests of the main journeys: report a problem, reply, hand off to a project, chat, sign in with SSO. Runs against the Node build in CI. |
+| **simple-git-hooks + lint-staged** | Pre-commit: format and lint the staged files. Commit-msg: conventional commits, which the changelog relies on. |
+| **syncpack** | Keeps dependency versions the same across workspace packages. |
+| **knip** | Finds unused files, exports and dependencies, in CI on a weekly schedule. |
+
+Validation keeps zod everywhere and borrows three habits from hello-finueva:
+
+- `.strict()` request objects, so unknown fields are refused instead of ignored;
+- error messages written for people, with a stable code in `data.code` (`ticket_not_found`) for programs;
+- bounded body readers (a size limit and a timeout) for webhooks and uploads.
+
+## Hosted workspaces
+
+### Isolation
+
+The control plane creates a workspace with the Cloudflare API:
+
+1. A **D1 database**, with the app's migrations applied.
+2. A **user Worker** in a Workers for Platforms dispatch namespace: the same bundle self-hosters deploy, with the
+   workspace's D1, the shared R2 bucket, its Durable Object namespace and its settings bound to it.
+3. A **hostname**: `acme.<product-domain>` on the dispatch Worker, or the team's own domain through Cloudflare for
+   SaaS custom hostnames.
+
+Every request reaches the workspace's own Worker, which only has its own database bound. A bug in a query can't read
+another team's rows, because they aren't in that database.
+
+**Files.** R2's bucket limit is too low for one bucket per workspace, so workspaces share a bucket and every path
+starts with the workspace id. The prefix is added in the storage driver, not in feature code, so no feature can forget
+it.
+
+**Updates.** A release uploads the new bundle to each workspace in waves (internal workspaces, then 5%, then the
+rest), applying D1 migrations before switching the Worker. A failed migration stops the rollout for that wave. This
+means **every migration must work with the previous release's code** (add columns before using them, drop them a
+release later). This rule applies to self-hosting too.
+
+### Managed mode
+
+The control plane sets `NUXT_MANAGED=true` and a signed **entitlements** document (plan, limits, features) on each
+workspace. In managed mode:
+
+| Area | Self-hosted | Managed |
+| --- | --- | --- |
+| Email | Admin sets SMTP or Cloudflare Email | Platform email, with the workspace's own sending domain as an option |
+| AI | Admin brings provider keys | Included credits, plus bring-your-own key on higher plans |
+| Sign-up and first admin | First account becomes admin | The person who created the workspace is the admin; there is no "first account" step |
+| Sign-in | Passwords, OIDC | Also "Sign in with <product>" (central accounts, below) |
+| Limits | None | Seats, monitors, AI credits, storage and channels from the entitlements, enforced by the server with clear messages |
+| Danger zone | Delete everything | Export, transfer ownership and delete the workspace, handled by the control plane |
+
+Settings managed by the platform show as read-only with a short explanation, not hidden.
+
+Entitlements are checked in one place (`server/utils/entitlements.ts`). Self-hosted instances have no limits, and no
+feature is held back from them. Hosting is what's sold, not features.
+
+### Central accounts
+
+A person can belong to several workspaces. The control plane is an **OIDC provider**, and every managed workspace
+trusts it as a sign-in option, using the OIDC sign-in Ticketer already has. Each workspace still has its own users
+table (roles, follows, notifications). The central account is only the identity, linked through `user_identities`.
+
+People outside the team (customers and guests) aren't central accounts. They belong to one workspace, as today.
+
+## Native apps
+
+### Shell
+
+`apps/native` holds a Tauri 2 project:
+
+- **Identifier:** `llc.chiba.ticketer` for now. Store identifiers can't change after release, so the final name is
+  chosen before the first store submission.
+- **Frontend:** `apps/web` built with `ssr: false` (`nuxt generate`) into the shell, with a splash screen.
+- **Desktop:** one window, tray icon, close-to-tray, single instance (a second launch focuses the first and passes on
+  deep links), autostart off by default, and an in-app updater with signed updates.
+- **Mobile:** edge-to-edge layout, the share sheet (share a screenshot into a new ticket), haptics and badges.
+
+The build wrapper follows hello-finueva's `scripts/tauri.js`: one entry point for dev, device-over-USB dev and release
+builds that sets up signing from the environment. One difference: per-build settings (updater key, deep-link domains)
+go in a generated, untracked overlay passed with `tauri --config`, instead of rewriting the tracked `tauri.conf.json`.
+
+### Connecting to a server
+
+Unlike an app with one fixed backend, the native app works with any Ticketer:
+
+1. On first launch: **Sign in to <product>** (hosted), or **Connect to a server** and type an address.
+2. For a hosted account, the app lists the person's workspaces from the control plane; a self-hosted address is used
+   directly after checking that it answers `/api/public/site`.
+3. The app keeps a list of servers and accounts and can switch between them, like a mail app with several accounts.
+
+The chosen origin is the API base for every request. The server allows the native origins (`tauri://localhost`,
+`http://tauri.localhost`) in CORS for the API only.
+
+### Signing in
+
+Cookies in a WebView talking to another origin are unreliable, especially on iOS. The native app uses **bearer
+tokens**, from the OAuth 2.1 server Ticketer already has (authorization code + PKCE, refresh tokens):
+
+1. The app registers as a public client (no secret) with redirect `llc.chiba.ticketer://oauth` and, where the
+   platform allows it, an `https` app link on the server.
+2. Sign-in opens the system browser (not the WebView) at the server's `/oauth/authorize`, so passwords, SSO and
+   passkeys work exactly as on the web.
+3. The browser returns the code to the app via the deep link; the app exchanges it with the PKCE verifier.
+4. Tokens are kept in the OS keychain (Keychain, Android Keystore, Windows Credential Manager, Secret Service), never
+   in local storage.
+5. Realtime connects with the access token. Refresh happens before expiry and on a 401.
+
+The app gets a token scope that matches a person's session (not an app's limited scopes). Signing out revokes the
+refresh token on the server. **Settings** > **Account** lists signed-in devices with **Sign out** for each, which the
+web needs anyway.
+
+### Push notifications
+
+Phones only receive pushes through Apple (APNs) and Google (FCM), using credentials that belong to whoever publishes
+the app. A self-hosted server can't hold our keys, so pushes go through a **push relay** that we run:
+
+1. The app registers its device token with the server it signed in to (`POST /api/push/devices`).
+2. When the server notifies someone, it sends the relay a minimal payload: the device token, a title, a short body
+   and a link. Nothing else from the ticket.
+3. The relay authenticates the server (managed workspaces: built in; self-hosted: a free relay key from the control
+   plane, rate-limited), then delivers through APNs or FCM.
+
+Self-hosters who publish their own build of the app can point it at their own FCM/APNs credentials instead. Desktop
+apps use the OS notification centre directly while running, and the existing web push otherwise.
+
+What a push may contain follows the rules for people outside the team, and admins choose how much ticket text goes into
+pushes at all (title only, or title and first line).
+
+### Stores
+
+| Store | What it needs |
+| --- | --- |
+| Apple App Store | Organisation developer account (D-U-N-S number for the LLC); privacy labels; in-app account deletion (exists); Sign in with Apple if we offer other third-party sign-ins in the app; review notes with a demo workspace |
+| Google Play | Organisation account (D-U-N-S); data safety form; a 14-day closed test with 12 testers before the first production release for new personal accounts (organisation accounts are exempt, which is another reason to use one) |
+| Microsoft Store, Mac App Store | Optional; direct downloads with signed installers and the updater come first |
+| Direct downloads | Signed and notarised macOS builds, signed Windows installer (code-signing certificate), AppImage, deb and rpm |
+
+**Purchases in the apps.** Apple and Google require in-app purchase for digital subscriptions bought inside the app,
+and forbid pointing people to the web to pay (with regional exceptions). The apps therefore **don't sell anything**:
+they sign in to workspaces created on the web, like Slack and Linear. Store builds hide pricing and upgrade buttons,
+following a single store-policy module like hello-finueva's.
+
+### CI for the apps
+
+- On every pull request: Rust format, clippy and tests; the shell builds on Linux.
+- On a version tag: desktop bundles on macOS (arm64 and x64), Windows and Linux via `tauri-action`, an Android AAB
+  uploaded to the Play internal track, and an iOS build uploaded to TestFlight. Store promotion stays manual.
+- Signing keys, the updater key and store API keys live in GitHub environment secrets, never in the repository.
+
+## Database
+
+D1 limits each database to 10 GB, which is per workspace in the hosted design, so it isn't a near-term limit. The
+cost of a later move to Postgres is kept low by:
+
+- keeping SQL portable: Drizzle query builders, no SQLite-only functions in new code, and `sql` fragments isolated in
+  a few helpers;
+- keeping IDs, timestamps and JSON columns in forms both databases support;
+- batching `IN (…)` lists (needed for D1's 100-parameter limit anyway).
+
+A Postgres RFC will decide between dual schemas, a schema generator or a clean switch, once a workspace actually
+needs more than D1 gives.
+
+## User management
+
+The hosted service needs more than today's roles and invitations. In this repository:
+
+| Feature | Notes |
+| --- | --- |
+| Profiles | Display name separate from the unique username, avatar upload, time zone, language |
+| Account security | TOTP two-factor and passkeys; signed-in devices with remote sign-out; sign-in history |
+| Admin controls | Suspend instead of delete; resend invitations; admin-triggered password reset; last active; filters and paging |
+| Groups | Named groups of team members (Billing, Mobile) to route tickets, mention many people and page on call |
+| Audit log | Admin actions (roles, settings, tokens, apps, deletions) recorded with who and when, under **Settings** > **Audit log** |
+| SCIM | Provisioning from an identity provider for larger customers, after the above |
+
+## Phases
+
+| Phase | Work | Size |
+| --- | --- | --- |
+| 0 | Merge the open pull requests; finish the move to `ChibaLLC` (secrets, GitHub App, image name, links). | S |
+| 1 | Monorepo move; oxlint, Prettier, structure lint, Vitest, Playwright, hooks; CI on the new layout | M |
+| 2 | Native shell for desktop: server picker, OAuth sign-in with PKCE, keychain, realtime with tokens, tray, updater | L |
+| 3 | User management: profiles, avatars, devices, two-factor, suspend, audit log | L |
+| 4 | Managed mode and entitlements; storage prefix; migration rules in CI | M |
+| 5 | Mobile apps; push relay; store submissions (after the name is final) | L |
+| 6 | Groups, SCIM, Postgres RFC, calls RFC | — |
+
+Phases 2 and 3 can run in parallel once the monorepo exists. The private control plane is built alongside phase 4.
+
+## Open questions
+
+1. **Product name.** Needed before store submissions, the identifier and the hosted domain.
+2. **Push relay for self-hosters.** Free with a rate limit (proposed), paid, or not offered (self-hosters build their
+   own app)?
+3. **Minimum supported versions.** Proposed: Windows 10, macOS 12, Ubuntu 22.04, Android 8 (API 26), iOS 16.
+4. **Sign in with Apple.** Only needed if the app offers Google or other third-party sign-in. Do we want Google
+   sign-in on the hosted service?
+5. **Prettier or oxfmt.** Start with Prettier (proposed) or try oxfmt now and accept gaps in Vue formatting?
