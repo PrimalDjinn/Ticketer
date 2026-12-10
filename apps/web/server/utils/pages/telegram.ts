@@ -90,7 +90,8 @@ export async function telegramCall<T = unknown>(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(TIMEOUT_MS),
-    redirect: 'error',
+    // Workers don't support redirect: 'error'; a redirect is refused below like any other answer.
+    redirect: 'manual',
   })
   const answer = (await response
     .json()

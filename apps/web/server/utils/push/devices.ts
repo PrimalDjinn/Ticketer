@@ -106,7 +106,7 @@ async function sendUnifiedPush(device: DeviceRow, content: PushContent, subject:
       method: 'POST',
       headers: { 'content-type': 'application/json', TTL: '86400', Urgency: 'high' },
       body: JSON.stringify(content),
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(15_000),
     })
     if (response.ok) return 'sent'
