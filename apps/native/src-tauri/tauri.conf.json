@@ -1,0 +1,77 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Tenzi",
+  "version": "../package.json",
+  "identifier": "llc.chiba.tenzi",
+  "build": {
+    "frontendDist": "../../web/.output-native/public",
+    "beforeDevCommand": "pnpm run frontend",
+    "beforeBuildCommand": "pnpm run frontend"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Tenzi",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 360,
+        "minHeight": 520,
+        "useHttpsScheme": true
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob: https: http: server: https://server.localhost http://server.localhost",
+        "media-src": "'self' data: blob: https: http: server: https://server.localhost http://server.localhost",
+        "font-src": "'self' data:",
+        "connect-src": "'self' ipc: http://ipc.localhost https: wss: http: ws:",
+        "frame-src": "'none'",
+        "object-src": "'none'",
+        "base-uri": "'self'",
+        "form-action": "'none'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "Chiba LLC",
+    "copyright": "© Chiba LLC. MIT licensed.",
+    "category": "Productivity",
+    "shortDescription": "Tickets, chats and projects for your team",
+    "longDescription": "Tenzi is the app for Ticketer workspaces: support tickets, customer chats, projects and tasks, with notifications. Sign in to a workspace on the hosted service or connect to your own Ticketer server.",
+    "homepage": "https://github.com/ChibaLLC/Ticketer",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "createUpdaterArtifacts": false,
+    "linux": {
+      "deb": { "section": "net" },
+      "rpm": { "release": "1" }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "nsis": { "installMode": "currentUser" }
+    },
+    "android": {
+      "minSdkVersion": 26
+    },
+    "iOS": {
+      "minimumSystemVersion": "16.0"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["llc.chiba.tenzi"] },
+      "mobile": [{ "scheme": ["llc.chiba.tenzi"], "appLink": false }]
+    },
+    "updater": {
+      "pubkey": "",
+      "endpoints": []
+    }
+  }
+}

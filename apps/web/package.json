@@ -20,7 +20,8 @@
     "db:generate": "nuxt db generate",
     "db:migrate": "nuxt db migrate",
     "db:studio": "drizzle-kit studio",
-    "admin": "node scripts/admin.mjs"
+    "admin": "node scripts/admin.mjs",
+    "generate:native": "NUXT_TARGET=native nuxt generate"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.115",
@@ -33,6 +34,7 @@
     "@nuxtjs/mdc": "^0.23.4",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.0",
+    "@tauri-apps/api": "^2.13.0",
     "@vue-email/body": "0.0.3",
     "@vue-email/button": "0.0.3",
     "@vue-email/container": "0.0.3",

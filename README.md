@@ -44,6 +44,7 @@ A pnpm workspace; [Turborepo](https://turborepo.com) runs and caches the tasks. 
 | --- | --- |
 | `apps/web/` | The app: pages, API, realtime, database schema and migrations, `nuxt.config.ts` |
 | `apps/docs/` | The documentation site (VitePress) |
+| `apps/native/` | Tenzi, the desktop and mobile app (Tauri 2): Windows, macOS, Linux, Android, iOS |
 | `packages/` | Shared packages (none yet) |
 | `rfcs/` | Design proposals |
 | `skills/` | The AI skill for integrators |
@@ -78,6 +79,21 @@ adds; `pnpm install` also sets up Git hooks for both and for Conventional Commit
 Schema changes: edit `apps/web/server/db/schema.ts`, then `pnpm db:generate` to write a migration in
 `apps/web/server/db/migrations/sqlite`. Migrations apply automatically in dev, on boot in Docker, and in CI before a
 Cloudflare deploy.
+
+### Desktop and mobile apps
+
+`apps/native` wraps the web app's pages, built client-only (`NUXT_TARGET=native`), in a Tauri shell that connects to
+any Ticketer server chosen at runtime and signs in through the system browser (OAuth with PKCE; tokens in the OS
+keychain). It needs Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+```bash
+pnpm native:dev                          # build the pages and run the desktop app
+pnpm native:build                        # installers for this computer
+```
+
+A `v*` tag builds every platform into a draft GitHub release (`.github/workflows/native.yml`). Signing secrets, Android
+and iOS: see [Build the apps](apps/docs/guide/build-apps.md); installing: [Install the desktop and mobile
+apps](apps/docs/guide/apps.md).
 
 ## Self-host with Docker
 

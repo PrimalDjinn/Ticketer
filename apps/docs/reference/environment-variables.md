@@ -177,6 +177,7 @@ Read by `pnpm build:cloudflare` (and by `pnpm build` in Cloudflare Workers Build
 | `CF_CUSTOM_DOMAIN` | None | Hostname to serve the Worker on. Its zone must be on the same account. |
 | `CF_SEND_EMAIL` | None | `true` adds the `EMAIL` send_email binding for Cloudflare Email Sending. |
 | `NITRO_PRESET` | `node-server`, or `cloudflare-durable` in Workers Builds | Build target. The `build:node` and `build:cloudflare` scripts set it. |
+| `NUXT_TARGET` | Unset | `native` builds the pages client-only for the desktop and mobile apps (`pnpm native:frontend`). See [Build the apps](/guide/build-apps). |
 
 ## GitHub Actions
 

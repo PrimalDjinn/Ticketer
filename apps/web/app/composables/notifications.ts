@@ -41,7 +41,8 @@ export function useNotificationFeed() {
     if (document.visibilityState === 'hidden') {
       new Audio('/notification.mp3').play().catch(() => {})
       // With push on, the service worker shows it (also when the tab is closed); otherwise show it from the page.
-      if (!usePush().subscribed.value && 'Notification' in window && Notification.permission === 'granted') {
+      // The desktop and mobile apps show their own (app/native/plugin.client.ts).
+      if (!__NATIVE__ && !usePush().subscribed.value && 'Notification' in window && Notification.permission === 'granted') {
         new Notification(site.value.name, { body: notification.message })
       }
     }

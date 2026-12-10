@@ -27,6 +27,8 @@ export default defineConfig({
           { text: 'Run with Docker', link: '/guide/docker' },
           { text: 'Local development', link: '/guide/local-development' },
           { text: 'Run as a hosted service', link: '/guide/managed-mode' },
+          { text: 'Install the desktop and mobile apps', link: '/guide/apps' },
+          { text: 'Build the apps', link: '/guide/build-apps' },
         ],
       },
       {
@@ -64,6 +66,7 @@ export default defineConfig({
           { text: 'Plan work in projects', link: '/use/projects' },
           { text: 'Get notifications', link: '/use/notifications' },
           { text: 'Manage your account', link: '/use/account' },
+          { text: 'Use the desktop and mobile apps', link: '/use/apps' },
         ],
       },
       {

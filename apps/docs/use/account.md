@@ -190,10 +190,13 @@ Some changes sign out your other devices for you:
 | You reset your password with a reset link | Every device is signed out; the browser you reset in is signed in (after the second factor, if two-factor sign-in is on). |
 | An admin suspends your account | Every device is signed out. |
 
-Access tokens (under **Access tokens**) aren't devices: they keep working until you revoke them.
+Access tokens (under **Access tokens**) aren't devices: they keep working until you revoke them. The same goes for the
+desktop and mobile app: it stays signed in until you sign out in the app, or revoke **Tenzi app** under
+**Access tokens**. See [Use the desktop and mobile apps](/use/apps#sign-out).
 
 ## What's next
 
+- [Use the desktop and mobile apps](/use/apps)
 - [Get notifications](/use/notifications)
 - [Require two-factor sign-in](/admin/two-factor) (admins)
 - [Delete accounts and personal data](/admin/delete-accounts#delete-your-own-account)

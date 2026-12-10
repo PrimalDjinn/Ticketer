@@ -10,8 +10,13 @@
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   /* Only for one accent word on the public pages. */
   --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+}
 
-  /* Default accent (Settings → Branding can pick any Tailwind palette instead). */
+/*
+ * Default accent (Settings → Branding can pick any Tailwind palette instead). `static`: nothing in the source uses these
+ * directly (the accent is applied at runtime as --ui-color-primary-*), so Tailwind would otherwise leave them out.
+ */
+@theme static {
   --color-cobalt-50: #f1f7ff;
   --color-cobalt-100: #e0eeff;
   --color-cobalt-200: #c3ddff;

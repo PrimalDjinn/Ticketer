@@ -11,6 +11,9 @@ import { db, schema } from 'hub:db'
  *    `client_id` is an https URL serving JSON with `client_id` and `redirect_uris`) or register dynamically (RFC 7591).
  *  - Shared apps: the `client_id` is the app's manifest URL. An admin approves, which installs the app, and the app
  *    gets a token for its bot account plus, once, its signing secret.
+ *  - The desktop and mobile apps (`NATIVE_APP`, shared/utils/native-app.ts): a built-in public client with a
+ *    private-use redirect scheme. Its token acts as the person in the whole app, like a browser session
+ *    (server/utils/native-app.ts), and is not an API token: /api/v1 and /mcp refuse it for lack of scopes.
  * Discovery: /.well-known/oauth-authorization-server and /.well-known/oauth-protected-resource (RFC 8414, RFC 9728).
  */
 const log = useLogger('oauth')
@@ -20,7 +23,7 @@ const REFRESH_TTL_MS = 90 * 86_400_000
 const CODE_TTL_MS = 10 * 60_000
 
 export interface OAuthClient {
-  type: 'client' | 'app'
+  type: 'client' | 'app' | 'native'
   id: string
   name: string
   redirectUris: string[]
@@ -57,6 +60,9 @@ const cache = new Map<string, { at: number; client: OAuthClient }>()
 
 /** Who `clientId` is: a metadata document URL, an app manifest URL, or a dynamically registered client. */
 export async function resolveClient(clientId: string): Promise<OAuthClient> {
+  if (clientId === NATIVE_APP.clientId) {
+    return { type: 'native', id: clientId, name: NATIVE_APP.name, redirectUris: [...NATIVE_APP.redirectUris], homepage: null, icon: null, manifest: null }
+  }
   const hit = cache.get(clientId)
   if (hit && Date.now() - hit.at < 5 * 60_000) return hit.client
   let client: OAuthClient
@@ -114,7 +120,9 @@ export type AuthorizeRequest = z.output<typeof authorizeQuery>
 /** Checks an authorization request: the client, its redirect URI, and which requested scopes exist. */
 export async function checkAuthorizeRequest(input: AuthorizeRequest) {
   const client = await resolveClient(input.client_id)
-  if (!client.redirectUris.includes(input.redirect_uri) || !allowedRedirectUri(input.redirect_uri)) {
+  // The app's private-use scheme is fixed in code; every other client needs https or a loopback address.
+  const allowed = client.type === 'native' || allowedRedirectUri(input.redirect_uri)
+  if (!client.redirectUris.includes(input.redirect_uri) || !allowed) {
     throw oauthError(400, 'invalid_request', 'redirect_uri is not one of the client’s registered addresses')
   }
   const requested = (input.scope ?? '').split(/\s+/).filter((s): s is ApiScope => (API_SCOPES as readonly string[]).includes(s))
@@ -203,7 +211,8 @@ export async function refreshTokens(input: { refresh_token: string; client_id?: 
   const row = await db.query.apiTokens.findFirst({ where: and(eq(schema.apiTokens.refreshHash, hash), gt(schema.apiTokens.refreshExpiresAt, new Date())) })
   if (!row) throw oauthError(400, 'invalid_grant', 'The refresh token is invalid, used or expired')
   if (input.client_id && row.clientId && input.client_id !== row.clientId) throw oauthError(400, 'invalid_grant', 'The refresh token was issued to another client')
-  if (!(await apiTokensEnabled())) throw oauthError(400, 'invalid_grant', 'An admin has turned off access tokens')
+  // The apps sign in like a browser does, so turning off access tokens doesn't sign them out.
+  if (row.clientId !== NATIVE_APP.clientId && !(await apiTokensEnabled())) throw oauthError(400, 'invalid_grant', 'An admin has turned off access tokens')
   if (await isSuspended(row.userId)) throw oauthError(400, 'invalid_grant', 'This account is suspended')
   let scopes = row.scopes
   if (row.appId) {

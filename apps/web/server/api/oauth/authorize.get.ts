@@ -20,9 +20,10 @@ export default defineEventHandler(async (event) => {
           installed: !!installed,
         }
       : null,
-    requested,
+    requested: client.type === 'native' ? [] : requested,
     allScopes: API_SCOPES,
-    // Assistants act as someone on the team; installing an app is an admin's call.
-    allowed: client.type === 'app' ? role === 'admin' : !!role && role !== 'external',
+    // The desktop and mobile apps: anyone with an account. Assistants act as someone on the team; installing an app
+    // is an admin's call.
+    allowed: client.type === 'native' ? !!role : client.type === 'app' ? role === 'admin' : !!role && role !== 'external',
   }
 })
