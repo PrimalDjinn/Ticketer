@@ -158,7 +158,7 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Smoke test the container
         run: |
-          docker run -d --name ticketer -p 127.0.0.1:3000:3000 -e NUXT_APP_SECRET ticketer:test
+          docker run -d --name ticketer -p 127.0.0.1:3000:3000 -e NUXT_APP_SECRET -e NUXT_TRUST_PROXY=none ticketer:test
           node scripts/ci/smoke.mjs http://localhost:3000 || { docker logs ticketer; exit 1; }
       - name: Image name
         if: github.event_name == 'push'
@@ -188,7 +188,7 @@ jobs:
           cache-from: type=gha
 
   deploy:
-    name: Deploy to Cloudflare (${{ github.ref_name == 'main' && 'production' || 'staging' }})
+    name: Deploy to Cloudflare
     needs: [check, smoke, upgrade, image]
     # smoke and upgrade only run for staging; on main they're skipped, which mustn't block the deploy.
     if: github.event_name == 'push' && !failure() && !cancelled()

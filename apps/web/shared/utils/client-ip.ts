@@ -17,6 +17,7 @@ export function parseTrustProxy(value: unknown): TrustProxy {
   if (typeof value !== 'string') return { mode: 'none' }
   const text = value.trim().toLowerCase()
   if (text === 'cloudflare') return { mode: 'cloudflare' }
+  // `none` (also 0, false, no, off) is the explicit "nothing in front" the Docker image asks for.
   if (['true', 'yes', 'on'].includes(text)) return { mode: 'hops', hops: 1 }
   if (/^\d+$/.test(text)) return parseTrustProxy(Number(text))
   return { mode: 'none' }
