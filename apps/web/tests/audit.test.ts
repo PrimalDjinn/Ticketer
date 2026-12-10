@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import { AUDIT_ACTIONS, AUDIT_AREAS, auditActionsIn, auditChanges, redactAuditData } from '../shared/utils/audit.ts'
 
 test('keeps changed field names but never the values of fields outside the allowlist', () => {

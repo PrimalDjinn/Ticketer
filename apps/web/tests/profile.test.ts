@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import { cleanDisplayName, deviceLabel, displayNameProblem, isTimeZone, parseUserAgent, USERNAME_PATTERN } from '../shared/utils/profile.ts'
 
 const UA = {
