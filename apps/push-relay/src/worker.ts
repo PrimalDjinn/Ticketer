@@ -3,16 +3,21 @@
  * doesn't speak; deployed Workers reach origins through Cloudflare's network, which is reported to negotiate it, but
  * this isn't verified here. If APNs requests fail from your Worker, run the Node server (src/node.ts) for iOS.
  */
-import { createRelay, type RelayEnv } from './relay.ts'
+import type { DenylistCache } from './control-plane.ts'
+import { createRelay, type RelayContext, type RelayEnv } from './relay.ts'
 
-let cached: { env: RelayEnv; handle: (request: Request) => Promise<Response> } | null = null
+let cached: { env: RelayEnv; handle: ReturnType<typeof createRelay> } | null = null
+
+/** The Cache API's default cache: shares the control plane's denylist between this location's isolates. */
+const cache = (globalThis as { caches?: { default?: DenylistCache } }).caches?.default ?? null
 
 export default {
-  async fetch(request: Request, env: RelayEnv): Promise<Response> {
-    // The same env object comes back while the Worker instance lives; clients and token caches are kept with it.
-    if (cached?.env !== env) cached = { env, handle: createRelay(env) }
+  async fetch(request: Request, env: RelayEnv, ctx: RelayContext): Promise<Response> {
+    // The same env object comes back while the Worker instance lives; clients, token caches, the denylist and the
+    // usage counts are kept with it. Usage is reported in ctx.waitUntil after a request, about once a minute.
+    if (cached?.env !== env) cached = { env, handle: createRelay(env, { cache }) }
     try {
-      return await cached.handle(request)
+      return await cached.handle(request, ctx)
     } catch (error) {
       console.error(
         JSON.stringify({ message: 'relay error', error: error instanceof Error ? error.message : String(error) }),

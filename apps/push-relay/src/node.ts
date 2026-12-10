@@ -8,9 +8,18 @@ import { http2Fetch } from './http2-fetch.ts'
 import { createRelay, type RelayEnv } from './relay.ts'
 
 const env = process.env as RelayEnv
-// Plain http(s) mocks (APNS_BASE_URL=http://…) use fetch; Apple's servers get HTTP/2.
+// Plain http(s) mocks (APNS_BASE_URL=http://…) use fetch; Apple's servers get HTTP/2. The control plane's denylist is
+// kept in memory.
 const handle = createRelay(env, { apnsFetch: env.APNS_BASE_URL?.startsWith('http://') ? undefined : http2Fetch })
 const port = Number(process.env.PORT) || 8787
+
+// Pushes per key go to the control plane once a minute, and once more on the way out.
+const reporting = setInterval(() => void handle.reportUsage(), 60_000)
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.once(signal, () => {
+    clearInterval(reporting)
+    void handle.reportUsage().finally(() => process.exit(0))
+  })
 
 createServer(async (req, res) => {
   const chunks: Buffer[] = []
