@@ -211,7 +211,7 @@ async function page(event: H3Event, ticket: TicketRow, options: { previous: Tick
   log.info('ticket page', { ticket: ticket.id, urgency, source, outcome })
   if (outcome === 'guest') return
 
-  const origin = siteOrigin(event)
+  const ticketsLink = publicUrl(event, '/tickets')
   if (outcome === 'capped') {
     // One summary an hour per channel, however many tickets are held back.
     const recent = await db
@@ -219,7 +219,7 @@ async function page(event: H3Event, ticket: TicketRow, options: { previous: Tick
       .from(schema.alertDeliveries)
       .where(and(inList(schema.alertDeliveries.channelId, channels.map((c) => c.id)), eq(schema.alertDeliveries.kind, 'summary'), eq(schema.alertDeliveries.subject, 'capped'), gt(schema.alertDeliveries.createdAt, new Date(now - HOUR))))
     const told = new Set(recent.map((r) => r.channelId))
-    const alert: SummaryAlert = { kind: 'summary', reason: 'capped', count: 1, until: null, link: `${origin}/tickets` }
+    const alert: SummaryAlert = { kind: 'summary', reason: 'capped', count: 1, until: null, link: ticketsLink }
     const rows = await queueDeliveries(channels.filter((c) => !told.has(c.id)).map((c) => ({ channelId: c.id, kind: 'summary' as const, subject: 'capped', alert })))
     sendInBackground(event, rows, 'a summary of urgent tickets')
     return
@@ -248,14 +248,14 @@ async function page(event: H3Event, ticket: TicketRow, options: { previous: Tick
       .groupBy(schema.alertDeliveries.channelId),
   ])
   const reporter = creator ? displayName(creator) : null
-  const link = `${origin}${ticketLink(ticket)}`
+  const link = publicUrl(event, ticketLink(ticket))
   const queue: NewDelivery[] = []
   for (const c of channels) {
     const pausedAt = pauses.find((p) => p.channelId === c.id)?.at
     const decision = channelPageDecision({ recentPages: recent.find((r) => r.channelId === c.id)?.n ?? 0, pausedAt: pausedAt ? new Date(pausedAt).getTime() : null, now })
     const alert = ticketAlertFor(c.contentLevel, { ...ticket, reporter }, urgency, options.previous !== null, link)
     if (decision === 'pause') {
-      const summary: SummaryAlert = { kind: 'summary', reason: 'pause', count: 1, until: new Date(now + CHANNEL_WINDOW_MS).toISOString(), link: `${origin}/tickets` }
+      const summary: SummaryAlert = { kind: 'summary', reason: 'pause', count: 1, until: new Date(now + CHANNEL_WINDOW_MS).toISOString(), link: ticketsLink }
       queue.push({ channelId: c.id, kind: 'summary', subject: 'pause', alert: summary })
     }
     // The page that starts a pause is the summary's "1 more"; later ones are held for the summary when it ends.
