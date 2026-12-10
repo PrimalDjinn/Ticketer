@@ -66,3 +66,4 @@ For what each role can do, see [Roles and permissions](/reference/roles). To rem
 - [Control who can sign up](/admin/sign-up)
 - [Roles and permissions](/reference/roles)
 - [Set up single sign-on](/admin/single-sign-on)
+- [Review the audit log](/admin/audit-log)

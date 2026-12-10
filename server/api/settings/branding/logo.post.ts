@@ -18,5 +18,6 @@ export default defineEventHandler(async (event) => {
   const current = await readBranding()
   await setSetting('branding', { ...current, logo: pathname })
   if (current.logo) await blob.del(current.logo).catch(() => {})
+  await audit(event, 'settings.branding.logo_changed', { type: 'settings', id: 'branding', name: 'Branding' })
   return siteInfo(event)
 })

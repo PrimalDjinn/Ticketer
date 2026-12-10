@@ -355,3 +355,12 @@ export async function publicServices(): Promise<PublicServiceDTO[]> {
     }
   })
 }
+
+/**
+ * A monitor's settings for the audit log: compared to find what changed. The address, headers and keyword are compared
+ * but their values aren't kept (the allowlist in shared/utils/audit.ts leaves them out): they can carry credentials.
+ */
+export function monitorAuditView(row: typeof schema.monitors.$inferSelect) {
+  const { name, publicName, group, type, url, method, headers, statusMin, statusMax, keyword, keywordAbsent, timeoutMs, intervalSec, confirmAfter, degradedMs, public: isPublic, enabled, channelIds, remindMinutes } = row
+  return { name, publicName, group, type, url, method, headers, statusMin, statusMax, keyword, keywordAbsent, timeoutMs, intervalSec, confirmAfter, degradedMs, public: isPublic, enabled, channelIds, remindMinutes }
+}

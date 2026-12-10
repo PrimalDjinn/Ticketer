@@ -6,6 +6,7 @@ export default defineEventHandler(async (event) => {
   if (current.logo) {
     await setSetting('branding', { ...current, logo: null })
     await blob.del(current.logo).catch(() => {})
+    await audit(event, 'settings.branding.logo_removed', { type: 'settings', id: 'branding', name: 'Branding' })
   }
   return siteInfo(event)
 })

@@ -9,5 +9,7 @@ export default defineEventHandler(async (event) => {
   const [row] = await db.delete(schema.apiTokens).where(eq(schema.apiTokens.id, id)).returning()
   if (!row) throw createError({ status: 404, message: 'Token not found' })
   useLogger('api').info('token revoked by an admin', { prefix: row.keyPrefix, owner: row.userId, by: admin.id })
+  const owner = await db.query.users.findFirst({ where: eq(schema.users.id, row.userId), columns: { id: true, name: true, isGuest: true } })
+  await audit(event, 'token.revoked', { type: 'token', id: row.id, name: row.name }, { name: row.name, prefix: row.keyPrefix, scopes: row.scopes, owner: { id: row.userId, name: displayName(owner) } })
   return { ok: true }
 })

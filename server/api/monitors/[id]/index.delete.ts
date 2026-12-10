@@ -5,6 +5,7 @@ import { db, schema } from 'hub:db'
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const { id } = await getValidatedRouterParams(event, monitorParams.parse)
-  await db.delete(schema.monitors).where(eq(schema.monitors.id, id))
+  const [row] = await db.delete(schema.monitors).where(eq(schema.monitors.id, id)).returning({ name: schema.monitors.name })
+  if (row) await audit(event, 'monitor.deleted', { type: 'monitor', id, name: row.name })
   return { ok: true }
 })

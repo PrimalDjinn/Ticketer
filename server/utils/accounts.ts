@@ -124,6 +124,8 @@ export async function deleteAccount(event: H3Event, userId: string, options: Del
   // Their name inside other people's records: notification texts ("dana opened a ticket") and task history
   // ("assigned to dana"). Replaced as a whole word only, so other words that contain it are left alone.
   if (user.name) await scrubName(user.name)
+  // The audit log keeps what they did and what was done to them, but no longer who they were.
+  await forgetPersonInAuditLog(user)
 
   // tickets.assignee_id was added by ALTER TABLE, so older databases lack its ON DELETE SET NULL: clear it here.
   await db.update(schema.tickets).set({ assigneeId: null }).where(eq(schema.tickets.assigneeId, userId))

@@ -39,5 +39,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const summary = await deleteAccount(event, user.id, { tickets: input.tickets, via: 'app', actorId: app.id })
+  // No name or email: the account was deleted to erase them (see forgetPersonInAuditLog).
+  await audit(event, 'user.deleted', { type: 'user', id: user.id }, { tickets: input.tickets, summary, role: user.isGuest ? 'guest' : user.role })
   return { deleted: true, summary }
 })

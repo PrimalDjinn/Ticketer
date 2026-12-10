@@ -9,5 +9,6 @@ export default defineEventHandler(async (event) => {
   const secret = newWebhookSecret()
   const [row] = await db.update(schema.webhooks).set({ secret: await encryptSecret(secret) }).where(eq(schema.webhooks.id, id)).returning()
   if (!row) throw createError({ status: 404, message: 'Webhook not found' })
+  await audit(event, 'webhook.secret_rotated', { type: 'webhook', id, name: row.name })
   return { secret }
 })

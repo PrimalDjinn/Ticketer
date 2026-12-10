@@ -16,6 +16,7 @@ export default defineEventHandler(async (event): Promise<IntegrationAppCredentia
     .returning()
   if (!row) throw createError({ status: 404, message: 'Integration not found' })
   useLogger('integrations').info('app credentials rotated', { appId: id, by: admin.id })
+  await audit(event, 'integration.credentials_rotated', { type: 'integration', id, name: row.name })
   const [app] = await appDTOs([row])
   return { app: app!, apiKey: credentials.apiKey, signingSecret: credentials.signingSecret }
 })

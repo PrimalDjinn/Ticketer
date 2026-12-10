@@ -32,14 +32,21 @@ export const OUTSIDE_LIMITS = {
 } as const
 
 /**
+ * The visitor's network address. On Cloudflare the connecting address can't be forged; elsewhere trust the proxy's
+ * X-Forwarded-For (Docker setups).
+ */
+export function clientIp(event: H3Event) {
+  return (event.context.cloudflare ? getRequestHeader(event, 'cf-connecting-ip') : null) ?? getRequestIP(event, { xForwardedFor: true }) ?? null
+}
+
+/**
  * Stops people outside the team (and guests) posting faster than anyone would by hand. The team is never limited.
  * Counts both the account and the network address, so new guest accounts from one address don't get around it.
  */
 export async function limitOutsidePosting(event: H3Event, user: { id: string; role: string; isGuest: boolean }, kind: keyof typeof OUTSIDE_LIMITS) {
   if (!user.isGuest && INTERNAL_ROLES.includes(user.role as (typeof INTERNAL_ROLES)[number])) return
   const rule = OUTSIDE_LIMITS[kind]
-  // On Cloudflare the connecting address can't be forged; elsewhere trust the proxy's X-Forwarded-For (Docker setups).
-  const ip = (event.context.cloudflare ? getRequestHeader(event, 'cf-connecting-ip') : null) ?? getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'
+  const ip = clientIp(event) ?? 'unknown'
   for (const key of [`${kind}:user:${user.id}`, `${kind}:ip:${ip}`]) {
     const { allowed, retryAfter } = await hitRateLimit(key, rule.limit, rule.windowMs)
     if (!allowed) {

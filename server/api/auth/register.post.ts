@@ -67,5 +67,6 @@ export default defineEventHandler(async (event) => {
 
   if (inviteId !== undefined) await markInviteAccepted(inviteId, user!.id)
   await startSession(event, user!)
+  await audit(event, 'user.registered', { type: 'user', id: user!.id, name: user!.email }, { role, via: inviteId !== undefined ? 'invite' : role === 'admin' && !input.invite ? 'first_account' : 'open_sign_up' }, { actor: personActor(user!) })
   return toPublicUser(user!)
 })

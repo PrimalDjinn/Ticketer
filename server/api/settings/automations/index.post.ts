@@ -9,5 +9,6 @@ export default defineEventHandler(async (event) => {
     .insert(schema.automations)
     .values({ id: `au_${ulid().toLowerCase()}`, ...input, createdById: admin.id })
     .returning()
+  await audit(event, 'automation.created', { type: 'automation', id: row!.id, name: row!.name }, { name: row!.name, enabled: row!.enabled, trigger: row!.trigger })
   return toAutomationDTO(row!)
 })

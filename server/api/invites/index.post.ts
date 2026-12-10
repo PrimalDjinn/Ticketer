@@ -19,6 +19,8 @@ export default defineEventHandler(async (event) => {
   if (existing) throw createError({ status: 409, message: 'That person already has an account' })
 
   await db.delete(schema.invites).where(and(eq(schema.invites.email, email), isNull(schema.invites.acceptedAt)))
+  const issued = await issueInvite(event, { email, role }, admin)
+  await audit(event, 'invite.created', { type: 'invite', id: issued.invite.id, name: email }, { role })
   setResponseStatus(event, 201)
-  return issueInvite(event, { email, role }, admin)
+  return issued
 })

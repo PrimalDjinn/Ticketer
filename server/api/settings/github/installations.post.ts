@@ -14,5 +14,6 @@ export default defineEventHandler(async (event) => {
       list.map((i) => ({ id: i.id, accountLogin: i.account?.login ?? 'unknown', accountType: i.account?.type ?? 'User', suspended: !!i.suspended_at })),
     )
   }
+  await audit(event, 'settings.github.installations_refreshed', { type: 'settings', id: 'github', name: 'GitHub' }, { count: list.length })
   return { count: list.length }
 })

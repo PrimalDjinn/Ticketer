@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
   const admin = await requireAdmin(event)
   const { id } = await getValidatedRouterParams(event, params.parse)
   const input = await readValidatedBody(event, appInputShape.partial().extend({ enabled: z.boolean().optional() }).parse)
+  const before = await db.query.integrationApps.findFirst({ where: eq(schema.integrationApps.id, id) })
   const [row] = await db
     .update(schema.integrationApps)
     .set({
@@ -23,5 +24,9 @@ export default defineEventHandler(async (event) => {
     .returning()
   if (!row) throw createError({ status: 404, message: 'Integration not found' })
   useLogger('integrations').info('app updated', { appId: id, by: admin.id, fields: Object.keys(input) })
+  const fields = ['name', 'allowedOrigins', 'landing', 'canProvision', 'canDelete', 'enabled'] as const
+  const view = (r: typeof before) => (r ? Object.fromEntries(fields.map((f) => [f, r[f]])) : null)
+  const changes = auditChanges(view(before), view(row))
+  if (changes.changed?.length) await audit(event, 'integration.updated', { type: 'integration', id, name: row.name }, changes)
   return (await appDTOs([row]))[0]!
 })

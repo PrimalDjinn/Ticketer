@@ -6,5 +6,7 @@ export default defineEventHandler(async (event) => {
   const { id } = await getValidatedRouterParams(event, z.object({ id: z.string().max(40) }).parse)
   const app = await loadApp(id)
   await revokeAppTokens(app.id)
-  return { token: (await issueAppToken(app)).token }
+  const { token } = await issueAppToken(app)
+  await audit(event, 'app.token_rotated', { type: 'app', id: app.id, name: app.name })
+  return { token }
 })

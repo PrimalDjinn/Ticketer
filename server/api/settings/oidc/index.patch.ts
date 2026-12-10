@@ -70,6 +70,8 @@ export default defineEventHandler(async (event) => {
   }
 
   await setSetting('oidc', next)
+  const changes = auditChanges(current, next)
+  if (changes.changed?.length) await audit(event, 'settings.oidc.updated', { type: 'settings', id: 'oidc', name: 'Single sign-on' }, changes)
   useLogger('settings').info('single sign-on settings changed', {
     by: admin.id,
     fields: touched,

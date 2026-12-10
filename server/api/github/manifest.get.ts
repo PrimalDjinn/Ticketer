@@ -22,14 +22,17 @@ export default defineEventHandler(async (event) => {
   })
   const app = conversion.safeParse(await response.json().catch(() => null))
   if (!response.ok || !app.success) throw createError({ status: 502, message: 'GitHub didn’t return the new app’s keys. Start again from Settings → GitHub.' })
-  await setSetting('github', {
+  const previous = await getSetting('github', githubSettingsShape)
+  const next = {
     appId: String(app.data.id),
     slug: app.data.slug,
     privateKey: await encryptSecret(app.data.pem),
     webhookSecret: app.data.webhook_secret ? await encryptSecret(app.data.webhook_secret) : '',
     owner: app.data.owner?.login ?? '',
     htmlUrl: app.data.html_url,
-  })
+  }
+  await setSetting('github', next)
+  await audit(event, 'settings.github.created', { type: 'settings', id: 'github', name: 'GitHub' }, auditChanges(previous, next))
   useLogger('github').info('GitHub App created', { appId: app.data.id, slug: app.data.slug })
   return sendRedirect(event, '/settings/github?created=1')
 })

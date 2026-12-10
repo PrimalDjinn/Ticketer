@@ -7,5 +7,6 @@ export default defineEventHandler(async (event) => {
   await refuseAppWebhook(id)
   const [row] = await db.delete(schema.webhooks).where(eq(schema.webhooks.id, id)).returning()
   if (!row) throw createError({ status: 404, message: 'Webhook not found' })
+  await audit(event, 'webhook.deleted', { type: 'webhook', id, name: row.name })
   return { ok: true }
 })

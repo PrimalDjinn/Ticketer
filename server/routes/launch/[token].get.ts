@@ -13,10 +13,12 @@ export default defineEventHandler(async (event) => {
   const result = await redeemLoginLink(parsed.data.token)
   if (!result.ok) {
     log.warn('login link refused', { reason: result.reason })
+    await auditFailedSignIn(event, { method: 'login_link', reason: result.reason })
     return sendRedirect(event, `/auth/login?error=launch_${result.reason}`, 302)
   }
   await startSession(event, result.user)
   if (result.app) setBackLink(event, result.app, result.returnUrl)
   log.info('signed in with a login link', { appId: result.app?.id, userId: result.user.id, target: result.target })
+  await audit(event, 'auth.signed_in', { type: 'user', id: result.user.id, name: result.user.email ?? displayName(result.user) }, { method: 'login_link', app: result.app ? { id: result.app.id, name: result.app.name } : undefined }, { actor: personActor(result.user) })
   return sendRedirect(event, result.target, 302)
 })

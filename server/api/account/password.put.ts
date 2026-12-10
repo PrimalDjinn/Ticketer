@@ -18,5 +18,6 @@ export default defineEventHandler(async (event) => {
   // Outstanding reset links would otherwise still work.
   await db.delete(schema.passwordResets).where(eq(schema.passwordResets.userId, user.id))
   useLogger('auth').info('password changed', { userId: user.id })
+  await audit(event, 'account.password_changed', { type: 'user', id: user.id, name: user.email ?? displayName(user) })
   return { ok: true }
 })

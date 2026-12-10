@@ -7,7 +7,10 @@ export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const { id } = await getValidatedRouterParams(event, idParams.parse)
   const input = await readValidatedBody(event, z.object({ name: z.string().trim().min(1).max(80).optional(), enabled: z.boolean().optional() }).parse)
+  const before = await db.query.alertChannels.findFirst({ where: eq(schema.alertChannels.id, id), columns: { name: true, enabled: true } })
   const [row] = await db.update(schema.alertChannels).set(input).where(eq(schema.alertChannels.id, id)).returning()
   if (!row) throw createError({ status: 404, message: 'Channel not found' })
+  const changes = auditChanges(before, { name: row.name, enabled: row.enabled })
+  if (changes.changed?.length) await audit(event, 'alert_channel.updated', { type: 'alert_channel', id, name: row.name }, changes)
   return (await toChannelDTOs([row]))[0]
 })

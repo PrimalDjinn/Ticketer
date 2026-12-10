@@ -10,6 +10,7 @@ export default defineEventHandler(async (event) => {
     .insert(schema.monitors)
     .values({ ...rest, headers: headers && Object.keys(headers).length ? await encryptSecret(JSON.stringify(headers)) : null, nextCheckAt: new Date() })
     .returning()
+  await audit(event, 'monitor.created', { type: 'monitor', id: row!.id, name: row!.name }, monitorAuditView(row!))
   const [dto] = await toMonitorDTOs([(await db.query.monitors.findFirst({ where: eq(schema.monitors.id, row!.id) }))!])
   return dto
 })

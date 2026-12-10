@@ -35,6 +35,7 @@ const groups: { label: string; items: NavigationMenuItem[] }[] = [
       { label: 'API', icon: 'i-lucide-braces', to: '/settings/api' },
     ],
   },
+  { label: 'Activity', items: [{ label: 'Audit log', icon: 'i-lucide-scroll-text', to: '/settings/audit-log' }] },
 ]
 const flat = groups.flatMap((g) => g.items)
 
