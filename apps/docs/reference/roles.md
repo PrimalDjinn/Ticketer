@@ -88,6 +88,11 @@ People outside the team never receive internal notes, other people's user IDs, o
 | See monitors and alert channels | Yes | Yes | Yes | No | No |
 | Add and change monitors and alert channels | Yes | No | No | No | No |
 | Choose which urgent tickets page alert channels, the paging limits and the heartbeat (**Monitoring** > **Paging**) | Yes | No | No | No | No |
+| Set up the Telegram bot, reminders, escalation and personal channel rules; see and unlink people's channels (**Monitoring** > **Paging**) | Yes | No | No | No | No |
+| See pages and their timelines (**Monitoring** > **Pages**, banners on tickets and monitors) | Yes | Yes | Yes | No | No |
+| Acknowledge, resolve, or mark a page not urgent (in Ticketer, Telegram, or a signed link) | Yes | Yes | No | No | No |
+| **Page the team** about a ticket or monitor | Yes | Yes | No | No | No |
+| Follow a monitor | Yes | Yes | Yes | No | No |
 | See AI suggestions and summaries on tickets | Yes | Yes | Yes | No | No |
 | Accept AI suggestions, summarise, use AI writing help | Yes | Yes | Summarise only | No | No |
 | Assign or @mention an agent, and stop its work | Yes | Yes | No | No | No |
@@ -105,6 +110,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Sign in with a passkey alone | Yes | Yes, unless single sign-on is required | Yes, unless single sign-on is required | Yes, unless single sign-on is required | No |
 | Delete own account (**Account** page) | Yes, unless the last admin | Yes | Yes | Yes | No |
 | Push notifications and email copies (**Account** page) | Yes | Yes | Yes | Yes | No |
+| Connect Telegram or ntfy and choose what pages you (**Account** > **Paging**) | Yes | Yes | Yes (pages without buttons) | No | No |
 | Create access tokens for the API (**Account** page) | Yes | Yes | Yes | No | No |
 | Connect an AI assistant by signing in | Yes | Yes | Yes | No | No |
 | Sign in to the desktop and mobile app (Tenzi) | Yes | Yes | Yes | Yes | No |
@@ -146,6 +152,10 @@ copies are on by default for external accounts and off for the team. See [Get no
 | Monitored service goes down or comes back up | Admins and members |
 | An alert channel fails to send a down alert | Admins |
 | An alert channel fails to send an urgent ticket page, or gives up after 5 tries | Admins, at most once an hour per channel |
+| Someone selects **Page the team** | The people the page goes to, except who sent it |
+| A page isn't acknowledged in time and goes to every admin | Admins |
+| A page can't reach someone on one of their channels after every retry | That person and the admins, at most once an hour per channel |
+| Your Telegram chat stops taking pages (bot blocked), or an admin unlinks your channel | You |
 | Issue made public | Everyone with Ticketer open sees a message in the corner; the dashboards update by themselves |
 
 ## What's next

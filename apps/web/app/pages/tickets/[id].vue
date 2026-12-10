@@ -14,6 +14,7 @@ const { data: ticket, error, refresh } = await useFetch<TicketDetailDTO>(() => `
 if (error.value) {
   throw createError({ status: error.value.statusCode ?? 404, message: errorMessage(error.value, 'Ticket not found'), fatal: true })
 }
+const pagingBanner = ref<{ pageTheTeam: () => void } | null>(null)
 const { data: people } = await useFetch<PublicUser[]>(() => `/api/tickets/${id.value}/mentionable`, { default: () => [] })
 
 useSeoMeta({ title: () => (ticket.value ? `${ticket.value.title} · #${shortRef(ticket.value.reference)}` : 'Ticket') })
@@ -301,6 +302,16 @@ async function copyReference() {
             <AttachmentGrid :attachments="ticket.attachments" />
           </section>
 
+          <PagingBanner
+            v-if="internal"
+            ref="pagingBanner"
+            :key="`page-${ticket.id}`"
+            subject-type="ticket"
+            :subject-id="ticket.id"
+            :label="`#${ticket.id} ${ticket.title}`"
+            :urgent="ticket.urgency !== 'Default'"
+          />
+
           <TicketDuplicates :key="`dup-${ticket.id}`" :ticket-id="ticket.id" />
 
           <UAlert
@@ -522,6 +533,11 @@ async function copyReference() {
                   :loading="handingOff"
                 />
               </UDropdownMenu>
+            </section>
+            <section v-if="staff" class="p-5">
+              <p class="mb-1 text-sm font-medium text-highlighted">Paging</p>
+              <p class="mb-3 text-xs text-muted">Reach the team on their phones and chat apps, now.</p>
+              <UButton icon="i-lucide-siren" label="Page the team" color="neutral" variant="outline" size="sm" block @click="pagingBanner?.pageTheTeam()" />
             </section>
             <section v-if="staff" class="p-5">
               <p class="mb-3 text-sm font-medium text-highlighted">Status</p>

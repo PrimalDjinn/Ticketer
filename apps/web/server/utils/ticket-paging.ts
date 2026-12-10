@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
 /**
- * Urgent tickets on alert channels (rfcs/0004-urgent-paging.md, phase 1). A ticket opened as, or raised to, Urgent or
+ * Urgent tickets on alert channels (rfcs/0004-urgent-paging.md, phase 1), and the decision that also opens the
+ * ticket's page for people's own channels (phase 2, utils/pages/). A ticket opened as, or raised to, Urgent or
  * Emergency pages the channels whose rule takes it, once per ticket and level. Urgency chosen by the team always pages;
  * customers' is capped, and guests' pages only when an admin allows it. Each channel takes at most
  * `CHANNEL_PAGE_LIMIT` pages in `CHANNEL_WINDOW_MS`, then one summary. Decisions are in shared/utils/paging.ts.
@@ -18,11 +19,27 @@ const HEARTBEAT_TIMEOUT_MS = 5000
 
 // --- settings --------------------------------------------------------------------------------------------------------
 
+/** Phase 2 (personal pages): reminders, escalation and personal channels. Validated the same way when stored and sent. */
+const pageRules = {
+  remindCriticalMinutes: z.number().int().min(0).max(120).optional(),
+  remindUrgentMinutes: z.number().int().min(0).max(240).optional(),
+  escalation: z.boolean().optional(),
+  escalateMinutes: z.number().int().min(1).max(240).optional(),
+  /** People may choose Standard content for their own channels. */
+  personalStandard: z.boolean().optional(),
+  /** Signed acknowledge and resolve links work without signing in (from a lock screen, an ntfy button). */
+  linksWithoutSignIn: z.boolean().optional(),
+  /** Personal ntfy topics must be on this server (an origin), or anywhere when null. */
+  ntfyServer: z.string().trim().url().max(200).nullable().optional(),
+}
+export const PAGE_RULE_KEYS = Object.keys(pageRules) as (keyof typeof pageRules)[]
+
 const stored = z.object({
   guestTickets: z.boolean().optional(),
   customerPerHour: z.number().int().min(0).max(100).optional(),
   customerPerDay: z.number().int().min(0).max(1000).optional(),
   customersPerHour: z.number().int().min(0).max(1000).optional(),
+  ...pageRules,
   /** The URL is encrypted: ping URLs often hold a token. */
   heartbeat: z
     .object({ url: z.string(), method: z.enum(['GET', 'POST']) })
@@ -36,6 +53,7 @@ export const pagingSettingsBody = z.object({
   customerPerHour: z.number().int().min(0).max(100).optional(),
   customerPerDay: z.number().int().min(0).max(1000).optional(),
   customersPerHour: z.number().int().min(0).max(1000).optional(),
+  ...pageRules,
   /** null removes it; without `url`, keeps the stored address and changes the method. */
   heartbeat: z
     .object({ url: z.string().trim().url().max(2000).optional(), method: z.enum(['GET', 'POST']).default('GET') })
@@ -51,15 +69,37 @@ export async function readPagingSettings() {
     customerPerDay: s.customerPerDay ?? DEFAULT_PAGING_CAPS.customerPerDay,
     customersPerHour: s.customersPerHour ?? DEFAULT_PAGING_CAPS.customersPerHour,
   }
-  return { caps, heartbeat: s.heartbeat ?? null }
+  return { caps, heartbeat: s.heartbeat ?? null, timing: pageTimingOf(s), personal: personalRulesOf(s) }
+}
+
+type StoredPaging = z.output<typeof stored>
+
+function pageTimingOf(s: StoredPaging): PageTiming {
+  return {
+    remindCriticalMinutes: s.remindCriticalMinutes ?? DEFAULT_PAGE_TIMING.remindCriticalMinutes,
+    remindUrgentMinutes: s.remindUrgentMinutes ?? DEFAULT_PAGE_TIMING.remindUrgentMinutes,
+    escalation: s.escalation ?? DEFAULT_PAGE_TIMING.escalation,
+    escalateMinutes: s.escalateMinutes ?? DEFAULT_PAGE_TIMING.escalateMinutes,
+  }
+}
+
+function personalRulesOf(s: StoredPaging) {
+  return {
+    personalStandard: s.personalStandard ?? true,
+    linksWithoutSignIn: s.linksWithoutSignIn ?? true,
+    ntfyServer: s.ntfyServer ?? null,
+  }
 }
 
 /** For Monitoring > Paging: never the heartbeat address itself, only its host. */
 export async function pagingSettingsDTO() {
-  const { caps, heartbeat } = await readPagingSettings()
+  const { caps, heartbeat, timing, personal } = await readPagingSettings()
   const url = heartbeat ? await decryptSecret(heartbeat.url) : null
   return {
     ...caps,
+    ...timing,
+    ...personal,
+    telegram: await telegramStatus(),
     heartbeat: heartbeat && url ? { host: hostOf(url), method: heartbeat.method } : null,
     heartbeatStatus: heartbeat ? ((await getSetting('paging_heartbeat', heartbeatStatus)) ?? null) : null,
   }
@@ -77,7 +117,13 @@ function hostOf(url: string) {
 export async function savePagingSettings(input: z.output<typeof pagingSettingsBody>) {
   const before = (await getSetting('paging', stored)) ?? {}
   const next = { ...before }
-  for (const key of ['guestTickets', 'customerPerHour', 'customerPerDay', 'customersPerHour'] as const) {
+  for (const key of [
+    'guestTickets',
+    'customerPerHour',
+    'customerPerDay',
+    'customersPerHour',
+    ...PAGE_RULE_KEYS,
+  ] as const) {
     if (input[key] !== undefined) (next as Record<string, unknown>)[key] = input[key]
   }
   if (input.heartbeat === null) next.heartbeat = null
@@ -96,6 +142,8 @@ export async function savePagingSettings(input: z.output<typeof pagingSettingsBo
     customerPerHour: s.customerPerHour ?? DEFAULT_PAGING_CAPS.customerPerHour,
     customerPerDay: s.customerPerDay ?? DEFAULT_PAGING_CAPS.customerPerDay,
     customersPerHour: s.customersPerHour ?? DEFAULT_PAGING_CAPS.customersPerHour,
+    ...pageTimingOf(s),
+    ...personalRulesOf(s),
     heartbeat: !!s.heartbeat,
     heartbeatMethod: s.heartbeat?.method ?? null,
     // Compared encrypted: a new address shows as changed, its value is never kept.
@@ -186,8 +234,6 @@ async function page(
       .from(schema.alertChannels)
       .where(and(eq(schema.alertChannels.enabled, true), ne(schema.alertChannels.tickets, 'off')))
   ).filter((c) => channelTakesTicket(c.tickets, urgency))
-  // Nothing recorded: a channel added later still pages the next ticket at this level.
-  if (!channels.length) return
 
   const creator = ticket.creatorId
     ? await db.query.users.findFirst({
@@ -250,7 +296,9 @@ async function page(
     .returning()
   if (!recorded) return
   log.info('ticket page', { ticket: ticket.id, urgency, source, outcome })
-  if (outcome === 'guest') return
+  // People's own channels (utils/pages/): the ticket's page, or a held one for Page the team.
+  await pageTicketPeople(event, ticket, { outcome, source, raisedFrom: options.previous })
+  if (outcome === 'guest' || !channels.length) return
 
   const ticketsLink = publicUrl(event, '/tickets')
   if (outcome === 'capped') {

@@ -4,6 +4,10 @@ This page shows how to make Ticketer check that your websites and APIs are up, s
 and alert people when one goes down or when an urgent ticket comes in. It covers adding monitors, alert channels,
 paging for urgent tickets, the heartbeat that watches Ticketer itself, the status page, and how long history is kept.
 
+Alert channels are shared places, such as a Slack channel or a Telegram group. People on the team can also be paged on
+their own Telegram, ntfy, browser and phone, with **Acknowledge** and escalation: see [Get paged](/use/paging) and
+[Set up paging](/admin/paging).
+
 ## Before you begin
 
 - To add or change monitors and alert channels, you're signed in as an admin. Everyone on the team can see
@@ -28,13 +32,20 @@ paging for urgent tickets, the heartbeat that watches Ticketer itself, the statu
    | **Request headers** | None | For example `Authorization: Bearer …`. Stored encrypted; leave empty when editing to keep them. |
 
 4. Under **Alerts**, choose the channels to alert, and optionally **Remind every** so many minutes while it stays
-   down. With no channel that's on, the form warns **Nobody outside Ticketer will be told**: only the in-app
-   notification goes out, which nobody sees unless they're looking at Ticketer.
-5. To show it to the public, select **Show on the public status page**, and optionally give a **Public name**.
-6. Select **Try it** to run one check now, then **Add monitor**. The first scheduled check runs within a minute.
+   down. With no channel that's on, the form warns **No alert channel**: only the in-app notification and people's
+   own pages go out.
+5. Choose the **Severity** of its pages to people's own channels: **Critical** (default) goes through their quiet
+   hours, **Urgent** waits for them to end.
+6. To show it to the public, select **Show on the public status page**, and optionally give a **Public name**.
+7. Select **Try it** to run one check now, then **Add monitor**. The first scheduled check runs within a minute.
 
 Select a monitor to see its response times over the last day and its outages. **Edit** and **Delete** are there too;
 deleting removes its history.
+
+Everyone on the team can select **Follow** on a monitor: its outages then page them if their paging preferences say
+**Ones I follow**. Admins and members can select **Page the team** there. While a monitor's page is open, a banner
+shows who has it, with **Acknowledge**, **Resolve** and **Timeline**. When the monitor comes back up, its page
+resolves. **Monitoring** > **Pages** lists every page that isn't resolved. See [Get paged](/use/paging).
 
 ## Add an alert channel
 
@@ -127,7 +138,8 @@ The in-app notification to every admin and member goes out whatever the channels
 
 ### Limits
 
-Select **Monitoring** > **Paging** to change the limits for people outside the team:
+Select **Monitoring** > **Paging** to change the limits for people outside the team. They apply to pages to people's
+own channels too ([Set up paging](/admin/paging)):
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -170,7 +182,8 @@ was answered. A failed call is logged and shown there, but alerts nobody: the se
 ## Notifications in the app
 
 Alert channels are optional. When a monitor goes down or comes back up, Ticketer also notifies every admin and member
-in the app, and as push notifications and email copies for people who turned those on. See
+in the app, and as push notifications and email copies for people who turned those on. People who take monitor pages
+are also paged on their own channels; see [Get paged](/use/paging). See
 [Get notifications](/use/notifications). Reminders while a monitor stays down go to the alert channels only.
 
 If a channel fails to send a down alert, admins get one notification for that outage, with the channel's name and the
@@ -215,6 +228,8 @@ plan's interval. See [Run Ticketer as a hosted service](/guide/managed-mode).
 
 ## What's next
 
+- [Set up paging](/admin/paging)
+- [Get paged](/use/paging)
 - [Work with tickets](/use/tickets)
 - [Send events to other tools](/admin/webhooks)
 - [Set up email](/admin/email)

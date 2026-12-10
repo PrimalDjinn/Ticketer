@@ -1253,6 +1253,8 @@ export const monitors = sqliteTable('monitors', {
    * pending at upgrade onto the queue; drop the column a release later.
    */
   alertRetry: text('alert_retry', { mode: 'json' }).$type<MonitorAlertRetry | null>(),
+  /** How loud its outage pages are (rfcs/0004-urgent-paging.md): `critical` wakes people in quiet hours, `urgent` doesn't. */
+  severity: text('severity', { enum: ['urgent', 'critical'] }).notNull().default('critical'),
   createdAt: createdAt(),
 })
 
@@ -1399,6 +1401,226 @@ export const ticketPages = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.ticketId, t.urgency] }), index('ticket_pages_requester_idx').on(t.requester, t.createdAt), index('ticket_pages_source_idx').on(t.source, t.createdAt)],
+)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Pages and personal channels (rfcs/0004-urgent-paging.md, phase 2; server/utils/pages/)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * A person's own place to be paged: a Telegram chat with the instance's bot, or an ntfy topic. Browser and phone push
+ * aren't rows here: they use `push_subscriptions` and `push_devices`, with the person's preferences. `config` is
+ * encrypted JSON (ntfy: the topic URL and token).
+ */
+export const userChannels = sqliteTable(
+  'user_channels',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider', { enum: ['telegram', 'ntfy'] }).notNull(),
+    /** Telegram: the person's user id (not the username, which can change). Null for ntfy. */
+    externalUserId: text('external_user_id'),
+    /** Telegram: the private chat's id. */
+    externalChatId: text('external_chat_id'),
+    /** What the person sees: `@jane_d`, or the ntfy topic's host and name. */
+    displayName: text('display_name').notNull(),
+    config: text('config'),
+    /** `critical`: Critical pages only; `urgent`: Urgent and Critical. */
+    severities: text('severities', { enum: ['critical', 'urgent'] })
+      .notNull()
+      .default('urgent'),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    /** `pending`: an ntfy topic waiting for its confirmation code; `disconnected`: the provider refused (blocked bot). */
+    state: text('state', { enum: ['pending', 'connected', 'disconnected'] })
+      .notNull()
+      .default('connected'),
+    lastSentAt: integer('last_sent_at', { mode: 'timestamp_ms' }),
+    lastError: text('last_error'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('user_channels_user_idx').on(t.userId), uniqueIndex('user_channels_external_idx').on(t.provider, t.externalUserId)],
+)
+
+/** One-time codes that link a chat account to a person: 10 minutes, single use, only the hash kept. */
+export const channelLinkCodes = sqliteTable(
+  'channel_link_codes',
+  {
+    codeHash: text('code_hash').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider', { enum: ['telegram', 'ntfy'] }).notNull(),
+    /** ntfy: the channel the code confirms. */
+    channelId: integer('channel_id'),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('channel_link_codes_user_idx').on(t.userId), index('channel_link_codes_expires_idx').on(t.expiresAt)],
+)
+
+/** What pages a person, and when. No row: the defaults for their role (shared/utils/pages.ts). */
+export const pagingPreferences = sqliteTable('paging_preferences', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  tickets: text('tickets', { enum: ['off', 'emergency', 'urgent'] }).notNull(),
+  ticketScope: text('ticket_scope', { enum: ['mine', 'mine_or_unassigned', 'all'] }).notNull(),
+  monitors: text('monitors', { enum: ['off', 'following', 'all'] }).notNull(),
+  /** Quiet hours as `HH:MM` in `time_zone`; both null: none. */
+  quietStart: text('quiet_start'),
+  quietEnd: text('quiet_end'),
+  timeZone: text('time_zone'),
+  /** Still send Critical pages during quiet hours. */
+  quietCritical: integer('quiet_critical', { mode: 'boolean' }).notNull().default(true),
+  onCall: integer('on_call', { mode: 'boolean' }).notNull().default(false),
+  /** How much a page to this person's own channels says: `minimal` or, when admins allow it, `standard`. */
+  contentLevel: text('content_level', { enum: ['minimal', 'standard'] })
+    .notNull()
+    .default('minimal'),
+  /** Pages as browser and phone pushes: off, Critical only, or Urgent and Critical. */
+  browserPush: text('browser_push', { enum: ['off', 'critical', 'urgent'] })
+    .notNull()
+    .default('urgent'),
+  appPush: text('app_push', { enum: ['off', 'critical', 'urgent'] })
+    .notNull()
+    .default('urgent'),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
+})
+
+/** People who follow a monitor: its outages page them when their preferences say **Ones I follow**. */
+export const monitorFollowers = sqliteTable(
+  'monitor_followers',
+  {
+    monitorId: integer('monitor_id')
+      .notNull()
+      .references(() => monitors.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.monitorId, t.userId] }), index('monitor_followers_user_idx').on(t.userId)],
+)
+
+/**
+ * A page: something that needs a person now, with a state. One open page per `dedupe_key` (`ticket:<id>`,
+ * `monitor:<id>:outage:<outageId>`, `manual:<type>:<id>`). `held` pages weren't sent (past the customer limits, or a
+ * guest's) and wait for someone to press **Page the team**.
+ */
+export const pages = sqliteTable(
+  'pages',
+  {
+    /** `pg_` + lowercase ULID. */
+    id: text('id').primaryKey(),
+    dedupeKey: text('dedupe_key').notNull(),
+    source: text('source', { enum: ['ticket', 'monitor', 'manual'] }).notNull(),
+    subjectType: text('subject_type', { enum: ['ticket', 'monitor'] }).notNull(),
+    subjectId: text('subject_id').notNull(),
+    severity: text('severity', { enum: ['urgent', 'critical'] }).notNull(),
+    state: text('state', { enum: ['held', 'open', 'acknowledged', 'resolved'] }).notNull(),
+    /** Why it opened or was held, for the timeline: `PageDecision` in shared/utils/pages.ts. Never message text. */
+    decision: text('decision', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+    /** Page the team: the reason the person gave (team text; leaves Ticketer at the Standard level only). */
+    reason: text('reason'),
+    /** 1: as routed; 2: escalated to every admin. */
+    step: integer('step').notNull().default(1),
+    nextEscalationAt: integer('next_escalation_at', { mode: 'timestamp_ms' }),
+    nextReminderAt: integer('next_reminder_at', { mode: 'timestamp_ms' }),
+    reminders: integer('reminders').notNull().default(0),
+    openedById: text('opened_by_id').references(() => users.id, { onDelete: 'set null' }),
+    acknowledgedById: text('acknowledged_by_id').references(() => users.id, { onDelete: 'set null' }),
+    acknowledgedAt: integer('acknowledged_at', { mode: 'timestamp_ms' }),
+    /** `app`, `telegram`, `link`. */
+    acknowledgedVia: text('acknowledged_via'),
+    resolvedById: text('resolved_by_id').references(() => users.id, { onDelete: 'set null' }),
+    resolvedAt: integer('resolved_at', { mode: 'timestamp_ms' }),
+    resolvedVia: text('resolved_via'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [
+    uniqueIndex('pages_open_dedupe_idx').on(t.dedupeKey).where(sql`${t.state} <> 'resolved'`),
+    index('pages_subject_idx').on(t.subjectType, t.subjectId, t.createdAt),
+    index('pages_state_idx').on(t.state, t.createdAt),
+  ],
+)
+
+/**
+ * A page on its way to one person through one channel: a Telegram chat or ntfy topic (`user_channel_id`), their
+ * browsers (`webpush`) or their phones (`app`). Sent at once, retried by the every-minute job 1, 2, 5, 10 and 20 minutes
+ * later; `held` rows wait for quiet hours to end. Kept 90 days with their page.
+ */
+export const pageDeliveries = sqliteTable(
+  'page_deliveries',
+  {
+    /** ULID: sorts by time. */
+    id: text('id').primaryKey(),
+    pageId: text('page_id')
+      .notNull()
+      .references(() => pages.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    channel: text('channel', { enum: ['telegram', 'ntfy', 'webpush', 'app'] }).notNull(),
+    userChannelId: integer('user_channel_id').references(() => userChannels.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['page', 'reminder', 'escalation', 'update', 'acknowledged', 'resolved', 'summary'] }).notNull(),
+    /** Why this person: `assignee`, `on_call`, `preferences`, `follows`, `escalation`… */
+    reason: text('reason').notNull(),
+    status: text('status', { enum: ['pending', 'sent', 'failed', 'held', 'skipped'] })
+      .notNull()
+      .default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: integer('next_attempt_at', { mode: 'timestamp_ms' }),
+    /** Telegram: `chat_id:message_id`, so later phases can reply in the thread. */
+    providerMessageKey: text('provider_message_key'),
+    error: text('error'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    sentAt: integer('sent_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [
+    index('page_deliveries_due_idx').on(t.status, t.nextAttemptAt),
+    index('page_deliveries_page_idx').on(t.pageId, t.createdAt),
+    index('page_deliveries_user_idx').on(t.userId, t.channel, t.createdAt),
+  ],
+)
+
+/** A page's timeline besides its deliveries: opened, raised, escalated, acknowledged, resolved, by whom and how. */
+export const pageLog = sqliteTable(
+  'page_log',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    pageId: text('page_id')
+      .notNull()
+      .references(() => pages.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: ['opened', 'held', 'raised', 'reminded', 'escalated', 'acknowledged', 'resolved', 'not_urgent'] }).notNull(),
+    actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
+    actorName: text('actor_name'),
+    /** `app`, `telegram`, `link`, `system`. */
+    via: text('via'),
+    note: text('note'),
+    at: integer('at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [index('page_log_page_idx').on(t.pageId, t.at)],
+)
+
+/** Signed acknowledge and resolve links already used: each works once (`<delivery id>:<action>`). */
+export const pageLinkUses = sqliteTable('page_link_uses', {
+  key: text('key').primaryKey(),
+  usedAt: integer('used_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+/** Inbound webhook updates already handled (Telegram `update_id`), so a redelivery doesn't act twice. Kept a day. */
+export const inboundDeliveries = sqliteTable(
+  'inbound_deliveries',
+  {
+    provider: text('provider').notNull(),
+    id: text('id').notNull(),
+    receivedAt: integer('received_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.id] }), index('inbound_deliveries_received_idx').on(t.receivedAt)],
 )
 
 /**

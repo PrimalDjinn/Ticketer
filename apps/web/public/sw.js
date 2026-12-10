@@ -20,15 +20,22 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      // A focused, visible tab already shows the notification in the app (toast, bell, sound).
-      if (windows.some((w) => w.focused && w.visibilityState === 'visible')) return
+      // A focused, visible tab already shows the notification in the app (toast, bell, sound). Pages always show.
+      const page = message.page
+      if (!page && windows.some((w) => w.focused && w.visibilityState === 'visible')) return
+      const actions = []
+      if (page?.ack) actions.push({ action: 'ack', title: 'Acknowledge' })
+      if (page?.resolve) actions.push({ action: 'resolve', title: 'Resolve' })
       await self.registration.showNotification(message.title, {
         body: message.body,
         tag: message.tag,
         renotify: !!message.tag,
         icon: siteUrl('/favicon.ico'),
         badge: siteUrl('/favicon.ico'),
-        data: { link: message.link || '/' },
+        // A Critical page stays on screen until it's handled.
+        requireInteraction: !!page?.critical,
+        actions,
+        data: { link: message.link || '/', page: page || null },
       })
     })(),
   )
@@ -36,6 +43,13 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
+  const page = event.notification.data?.page
+  // Acknowledge and Resolve on a page: POST to its signed link, without opening anything.
+  const url = page && (event.action === 'ack' ? page.ack : event.action === 'resolve' ? page.resolve : null)
+  if (url) {
+    event.waitUntil(fetch(url, { method: 'POST', headers: { accept: 'application/json' } }).catch(() => self.clients.openWindow(url)))
+    return
+  }
   const target = siteUrl(event.notification.data?.link)
   event.waitUntil(
     (async () => {

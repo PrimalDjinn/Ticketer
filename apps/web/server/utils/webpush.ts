@@ -84,6 +84,11 @@ export interface PushMessage {
   tag?: string
   /** The server's address, for the app (UnifiedPush), which may be signed in to several. */
   server?: string
+  /**
+   * A page (utils/pages/): the service worker always shows it, keeps a Critical one on screen until it's handled, and
+   * offers Acknowledge and Resolve, which POST to the signed links.
+   */
+  page?: { id: string; critical: boolean; ack?: string; resolve?: string }
 }
 
 export type PushResult = 'sent' | 'gone' | 'failed'

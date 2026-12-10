@@ -3,6 +3,9 @@
 This page explains how Ticketer tells you about new tickets, replies, mentions, assignments and outages: in the app,
 as push notifications on your devices, and by email. It also shows how to turn each one on or off.
 
+For urgent tickets and outages, people on the team can also be **paged** on Telegram, ntfy, and browser and phone
+push: a page repeats until someone acknowledges it. See [Get paged](/use/paging).
+
 ## What you're notified about
 
 | Event | Who is notified |
@@ -21,6 +24,10 @@ as push notifications on your devices, and by email. It also shows how to turn e
 | Monitored service goes down or comes back up | Admins and members |
 | An alert channel fails to send a down alert | Admins |
 | An alert channel fails to send an urgent ticket page, or gives up after 5 tries | Admins, at most once an hour per channel |
+| Someone selects **Page the team** | The people the page goes to, except who sent it |
+| A page isn't acknowledged in time and goes to every admin | Admins |
+| A page can't reach someone on one of their channels after every retry | That person and the admins, at most once an hour per channel |
+| Your Telegram chat stops taking pages (bot blocked), or an admin unlinks your channel | You |
 | Issue made public | Everyone with Ticketer open sees a message in the corner; the dashboards update by themselves |
 
 People never get a notification about something they did themselves, and one reply notifies each person once.
@@ -137,6 +144,7 @@ Admins can find push errors in the server log under the tag `[push]`.
 
 ## What's next
 
+- [Get paged](/use/paging)
 - [Work with tickets](/use/tickets)
 - [Manage your account](/use/account)
 - [Set up email](/admin/email)

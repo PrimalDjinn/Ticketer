@@ -201,6 +201,7 @@ mobile app stays signed in until you sign out in the app or one of the changes a
 
 - [Use the desktop and mobile apps](/use/apps)
 - [Get notifications](/use/notifications)
+- [Get paged](/use/paging): Telegram, ntfy and what pages you, under **Account** > **Paging** (the team)
 - [Require two-factor sign-in](/admin/two-factor) (admins)
 - [Delete accounts and personal data](/admin/delete-accounts#delete-your-own-account)
 - [Roles and permissions](/reference/roles#your-account)

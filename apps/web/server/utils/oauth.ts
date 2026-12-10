@@ -71,7 +71,9 @@ export async function resolveClient(clientId: string): Promise<OAuthClient> {
     if (problem) throw oauthError(400, 'invalid_client', `client_id: ${problem}`)
     let json: unknown
     try {
-      const response = await fetch(clientId, { redirect: 'error', signal: AbortSignal.timeout(10_000), headers: { accept: 'application/json' } })
+      // Redirects aren't followed (they could lead to a private address). Workers refuse redirect: 'error', so a
+      // redirect comes back as a 3xx answer and is refused by the status check below.
+      const response = await fetch(clientId, { redirect: 'manual', signal: AbortSignal.timeout(10_000), headers: { accept: 'application/json' } })
       if (!response.ok) throw new Error(`answered ${response.status}`)
       const text = await response.text()
       if (text.length > 64_000) throw new Error('is larger than 64 KB')

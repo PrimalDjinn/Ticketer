@@ -218,6 +218,13 @@
       "when": 1796938129456,
       "tag": "0030_workspace_exports",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1796941779427,
+      "tag": "0031_pages_personal_channels",
+      "breakpoints": true
     }
   ]
 }

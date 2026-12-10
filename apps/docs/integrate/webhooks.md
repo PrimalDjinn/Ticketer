@@ -65,6 +65,7 @@ webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
 | `task.created`, `task.updated`, `task.deleted` | Tasks change, including through GitHub sync. |
 | `task.comment.created`, `task.comment.updated`, `task.comment.deleted` | Task comments, including comments edited or deleted on GitHub. `task.comment.deleted` has `kept`, as for tickets. |
 | `monitor.down`, `monitor.up` | A [monitor](/admin/monitoring) went down or came back. `data` has its `id`, `name`, `error` and `downMinutes`. |
+| `page.opened`, `page.acknowledged`, `page.escalated`, `page.resolved` | A [page](/use/paging) opened, was acknowledged, went to every admin, or resolved. `data` has the page's `id`, `source` (`ticket`, `monitor` or `manual`), `severity` (`urgent` or `critical`), `state`, `step`, and `subject` (`type` and `id`); `page.acknowledged` and `page.resolved` add `by` (`id` and `name`) and `via` (`app`, `telegram`, `link` or `system`). Never message text or email addresses. Over the API, these events need the `tickets:read` scope. |
 | `webhook.test` | **Send a test event** in Settings. Not retried. |
 
 Agent events (`agent.session.*`) go only to the app the session belongs to; see [Build an agent](/integrate/apps#build-an-agent).

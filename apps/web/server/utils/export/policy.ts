@@ -110,6 +110,15 @@ export const EXPORT_POLICY: Record<string, TablePolicy> = {
   monitor_outages: all,
   alert_channels: { export: true, redact: ['config'] },
   alert_deliveries: all,
+  monitor_followers: all,
+  pages: all,
+  page_deliveries: all,
+  page_log: all,
+  paging_preferences: all,
+  user_channels: { export: true, redact: ['config'] },
+  channel_link_codes: out('One-time codes (hashes) that link a Telegram account or confirm an ntfy topic.'),
+  page_link_uses: out('Acknowledge and resolve links already used, kept to refuse reuse.'),
+  inbound_deliveries: out('Telegram update ids already handled, kept to ignore repeats.'),
 
   // Records
   audit_log: all,

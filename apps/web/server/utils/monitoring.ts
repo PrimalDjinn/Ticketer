@@ -48,6 +48,8 @@ export const monitorBody = z
     enabled: z.boolean().default(true),
     channelIds: z.array(z.number().int().positive()).max(20).default([]),
     remindMinutes: z.number().int().min(5).max(1440).nullable().default(null),
+    /** Its outage pages: Critical (default) goes through quiet hours, Urgent waits for them to end. */
+    severity: z.enum(PAGE_SEVERITIES).default('critical'),
   })
   .refine((m) => m.statusMin <= m.statusMax, { message: 'The lowest status must not be above the highest', path: ['statusMin'] })
   .refine((m) => m.type !== 'keyword' || !!m.keyword?.trim(), { message: 'Give the keyword to look for', path: ['keyword'] })
@@ -61,11 +63,15 @@ export async function checkMonitorUrl(url: string) {
 
 // --- DTOs ----------------------------------------------------------------------------------------------------------
 
-export async function toMonitorDTOs(rows: MonitorRow[]): Promise<MonitorDTO[]> {
+export async function toMonitorDTOs(rows: MonitorRow[], viewerId?: string): Promise<MonitorDTO[]> {
   if (!rows.length) return []
   const ids = rows.map((r) => r.id)
   const now = Date.now()
-  const [day, month] = await Promise.all([uptimeSince(ids, now - DAY), uptimeSince(ids, now - 30 * DAY)])
+  const [day, month, followers] = await Promise.all([
+    uptimeSince(ids, now - DAY),
+    uptimeSince(ids, now - 30 * DAY),
+    db.select({ monitorId: schema.monitorFollowers.monitorId, userId: schema.monitorFollowers.userId }).from(schema.monitorFollowers).where(inList(schema.monitorFollowers.monitorId, ids)),
+  ])
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
@@ -87,6 +93,9 @@ export async function toMonitorDTOs(rows: MonitorRow[]): Promise<MonitorDTO[]> {
     enabled: r.enabled,
     channelIds: r.channelIds,
     remindMinutes: r.remindMinutes,
+    severity: r.severity,
+    following: !!viewerId && followers.some((f) => f.monitorId === r.id && f.userId === viewerId),
+    followers: followers.filter((f) => f.monitorId === r.id).length,
     state: r.state,
     degraded: isDegraded(r),
     stateSince: r.stateSince,
@@ -253,8 +262,10 @@ async function applyCheck(event: H3Event, m: MonitorRow, r: CheckResult) {
     })
     .where(eq(schema.monitors.id, m.id))
 
+  let outageId: number | null = null
   if (change === 'down') {
-    await db.insert(schema.monitorOutages).values({ monitorId: m.id, startedAt: now, error: r.error })
+    const [outage] = await db.insert(schema.monitorOutages).values({ monitorId: m.id, startedAt: now, error: r.error }).returning({ id: schema.monitorOutages.id })
+    outageId = outage?.id ?? null
   } else if (change === 'up') {
     await db.update(schema.monitorOutages).set({ endedAt: now }).where(and(eq(schema.monitorOutages.monitorId, m.id), isNull(schema.monitorOutages.endedAt)))
   }
@@ -270,6 +281,9 @@ async function applyCheck(event: H3Event, m: MonitorRow, r: CheckResult) {
       downFor: kind === 'up' ? Math.round((now.getTime() - since.getTime()) / 60_000) : kind === 'reminder' ? Math.round((now.getTime() - since.getTime()) / 60_000) : 0,
       link: (await knownPublicUrl('/monitoring')) ?? sitePath('/monitoring'),
     }
+    // People's own pages (utils/pages/): down opens the monitor's page, up resolves it.
+    if (change === 'down') await pageMonitorDown(event, { id: m.id, severity: m.severity }, outageId)
+    else if (change === 'up') await resolveSubjectPages(event, 'monitor', m.id, `Back up after ${alert.downFor} min`)
     if (change) {
       await recordEvent(event, `monitor.${change}`, { type: 'monitor', id: String(m.id) }, { id: m.id, name: m.name, public: m.public, error: r.error, status: r.status, since: alert.since, downMinutes: alert.downFor }, { type: 'system', id: null, name: 'Monitoring' })
     }
@@ -310,6 +324,11 @@ export async function checkDueMonitors(event: H3Event) {
     await processDueAlerts(event)
   } catch (error) {
     log.error('alert retries failed', error instanceof Error ? error.message : String(error))
+  }
+  try {
+    await processDuePages(event)
+  } catch (error) {
+    log.error('page retries, reminders and escalations failed', error instanceof Error ? error.message : String(error))
   }
   const now = new Date()
   const due = await db
@@ -393,6 +412,6 @@ export async function publicServices(): Promise<PublicServiceDTO[]> {
  * but their values aren't kept (the allowlist in shared/utils/audit.ts leaves them out): they can carry credentials.
  */
 export function monitorAuditView(row: typeof schema.monitors.$inferSelect) {
-  const { name, publicName, group, type, url, method, headers, statusMin, statusMax, keyword, keywordAbsent, timeoutMs, intervalSec, confirmAfter, degradedMs, public: isPublic, enabled, channelIds, remindMinutes } = row
-  return { name, publicName, group, type, url, method, headers, statusMin, statusMax, keyword, keywordAbsent, timeoutMs, intervalSec, confirmAfter, degradedMs, public: isPublic, enabled, channelIds, remindMinutes }
+  const { name, publicName, group, type, url, method, headers, statusMin, statusMax, keyword, keywordAbsent, timeoutMs, intervalSec, confirmAfter, degradedMs, public: isPublic, enabled, channelIds, remindMinutes, severity } = row
+  return { name, publicName, group, type, url, method, headers, statusMin, statusMax, keyword, keywordAbsent, timeoutMs, intervalSec, confirmAfter, degradedMs, public: isPublic, enabled, channelIds, remindMinutes, severity }
 }
