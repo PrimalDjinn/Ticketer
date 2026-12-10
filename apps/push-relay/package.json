@@ -15,7 +15,6 @@
     "@ticketer/push": "workspace:*"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261203.1",
     "@types/node": "^26.6.11",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",

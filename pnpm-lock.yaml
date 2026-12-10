@@ -212,9 +212,6 @@ importers:
         specifier: workspace:*
         version: link:../../packages/push
     devDependencies:
-      '@cloudflare/workers-types':
-        specifier: ^5.20261203.1
-        version: 5.20261207.1
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
