@@ -174,7 +174,13 @@ async function addPasskey() {
       const optionsJSON = await $fetch<Parameters<typeof startRegistration>[0]['optionsJSON']>('/api/account/passkeys/options', { method: 'POST' })
       const response = await startRegistration({ optionsJSON })
       const result = await $fetch<{ recoveryCodes: string[] | null }>('/api/account/passkeys', { method: 'POST', body: { name, response } })
-      toast.add({ title: 'Passkey added', description: `“${name}” can sign you in, with or without your password.`, color: 'success' })
+      toast.add({
+        title: result.recoveryCodes ? 'Passkey added. Two-factor sign-in is on.' : 'Passkey added',
+        description: result.recoveryCodes
+          ? `After your password, sign-in now asks for “${name}” or a recovery code. It can also sign you in on its own.`
+          : `“${name}” can sign you in, with or without your password.`,
+        color: 'success',
+      })
       showCodes(result.recoveryCodes)
       await reload()
     } catch (e) {
@@ -346,7 +352,15 @@ defineExpose({ refresh: reload })
     <!-- Name a new passkey -->
     <UModal v-model:open="passkey.open" title="Add a passkey" description="Your browser or password manager will ask you to create it.">
       <template #body>
-        <form id="passkey-form" @submit.prevent="addPasskey">
+        <form id="passkey-form" class="space-y-4" @submit.prevent="addPasskey">
+          <UAlert
+            v-if="!security.enabled"
+            color="neutral"
+            variant="subtle"
+            icon="i-lucide-shield-check"
+            title="Adding a passkey turns on two-factor sign-in"
+            description="After your password, sign-in will ask for a passkey or a recovery code. You'll get recovery codes to save next."
+          />
           <UFormField label="Name" help="So you can tell your passkeys apart, e.g. “Work laptop” or “YubiKey”.">
             <UInput v-model="passkey.name" maxlength="60" class="w-full" autofocus />
           </UFormField>

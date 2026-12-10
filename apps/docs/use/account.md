@@ -108,6 +108,10 @@ device.
 2. Enter a **Name** you'll recognise, for example `Work laptop`, then select **Continue**.
 3. Follow your browser's or password manager's prompt.
 
+Adding your first passkey turns on two-factor sign-in, as setting up an authenticator app does: the **Add a passkey**
+window says **Adding a passkey turns on two-factor sign-in**, and you get recovery codes to save. From then on, sign-in
+with your password also asks for a passkey or a recovery code.
+
 A passkey works two ways:
 
 - **After your password**, as your second factor: select **Use a passkey** when Ticketer asks for a code.
