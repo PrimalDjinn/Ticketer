@@ -14,9 +14,13 @@ export default defineNitroPlugin((nitroApp) => {
     if (mode === 'off' || typeof response.body !== 'string') return
     const hashes = await Promise.all([...new Set(inlineScripts(response.body))].map(sha256Source))
     const captcha = await publicCaptcha(event).catch(() => null)
-    const policy = contentSecurityPolicy({ scriptHashes: hashes, captcha: captcha?.provider === 'turnstile' || captcha?.provider === 'recaptcha' ? captcha.provider : null })
+    const policy = contentSecurityPolicy({
+      scriptHashes: hashes,
+      captcha: captcha?.provider === 'turnstile' || captcha?.provider === 'recaptcha' ? captcha.provider : null,
+    })
     response.headers ??= {}
-    response.headers[mode === 'report-only' ? 'content-security-policy-report-only' : 'content-security-policy'] = policy
+    response.headers[mode === 'report-only' ? 'content-security-policy-report-only' : 'content-security-policy'] =
+      policy
   })
 })
 

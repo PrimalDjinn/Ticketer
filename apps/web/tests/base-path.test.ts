@@ -27,7 +27,10 @@ test('the default base changes nothing', () => {
   assert.equal(cookiePathFor('/'), '/')
   assert.equal(sessionCookieNameFor('/'), 'nuxt-auth-session')
   assert.equal(sessionCookieNameFor(''), 'nuxt-auth-session')
-  assert.equal(absoluteSiteUrl('https://tickets.example.com', '/', '/auth/reset/abc'), 'https://tickets.example.com/auth/reset/abc')
+  assert.equal(
+    absoluteSiteUrl('https://tickets.example.com', '/', '/auth/reset/abc'),
+    'https://tickets.example.com/auth/reset/abc',
+  )
   assert.equal(absoluteSiteUrl('https://tickets.example.com', '/'), 'https://tickets.example.com/')
 })
 
@@ -63,16 +66,31 @@ test('scopes cookies to the base', () => {
 })
 
 test('builds absolute links from the canonical origin and the base', () => {
-  assert.equal(absoluteSiteUrl('https://tenzi.example.com', '/acme/', '/auth/register?invite=x'), 'https://tenzi.example.com/acme/auth/register?invite=x')
+  assert.equal(
+    absoluteSiteUrl('https://tenzi.example.com', '/acme/', '/auth/register?invite=x'),
+    'https://tenzi.example.com/acme/auth/register?invite=x',
+  )
   assert.equal(absoluteSiteUrl('https://tenzi.example.com/', '/acme/'), 'https://tenzi.example.com/acme/')
 })
 
 test('reads NUXT_SITE_URL as an origin', () => {
   assert.deepEqual(parseSiteUrl('', '/'), { origin: null, problem: null })
-  assert.deepEqual(parseSiteUrl('https://tickets.example.com', '/'), { origin: 'https://tickets.example.com', problem: null })
-  assert.deepEqual(parseSiteUrl('https://tickets.example.com/', '/'), { origin: 'https://tickets.example.com', problem: null })
-  assert.deepEqual(parseSiteUrl('https://tenzi.example.com/acme', '/acme/'), { origin: 'https://tenzi.example.com', problem: null })
-  assert.deepEqual(parseSiteUrl('https://tenzi.example.com/acme/', '/acme/'), { origin: 'https://tenzi.example.com', problem: null })
+  assert.deepEqual(parseSiteUrl('https://tickets.example.com', '/'), {
+    origin: 'https://tickets.example.com',
+    problem: null,
+  })
+  assert.deepEqual(parseSiteUrl('https://tickets.example.com/', '/'), {
+    origin: 'https://tickets.example.com',
+    problem: null,
+  })
+  assert.deepEqual(parseSiteUrl('https://tenzi.example.com/acme', '/acme/'), {
+    origin: 'https://tenzi.example.com',
+    problem: null,
+  })
+  assert.deepEqual(parseSiteUrl('https://tenzi.example.com/acme/', '/acme/'), {
+    origin: 'https://tenzi.example.com',
+    problem: null,
+  })
   const wrongPath = parseSiteUrl('https://tenzi.example.com/other', '/acme/')
   assert.equal(wrongPath.origin, 'https://tenzi.example.com')
   assert.match(wrongPath.problem ?? '', /ignored/)
@@ -82,15 +100,37 @@ test('reads NUXT_SITE_URL as an origin', () => {
 
 test('GitHub link translation understands a base path', () => {
   const site = 'https://tenzi.example.com/acme/'
-  const mappings = [{ taskId: 42, projectKey: 'OPS', taskNumber: 7, githubUrl: 'https://github.com/team/infra/issues/12', comments: [] }]
+  const mappings = [
+    {
+      taskId: 42,
+      projectKey: 'OPS',
+      taskNumber: 7,
+      githubUrl: 'https://github.com/team/infra/issues/12',
+      comments: [],
+    },
+  ]
   const local = 'https://tenzi.example.com/acme/projects/OPS/7'
   assert.equal(translateSyncedLinks(local, site, mappings, 'github'), mappings[0]!.githubUrl)
-  assert.equal(translateSyncedLinks('https://tenzi.example.com/acme/projects/OPS?task=42', site, mappings, 'github'), mappings[0]!.githubUrl)
+  assert.equal(
+    translateSyncedLinks('https://tenzi.example.com/acme/projects/OPS?task=42', site, mappings, 'github'),
+    mappings[0]!.githubUrl,
+  )
   assert.equal(translateSyncedLinks(mappings[0]!.githubUrl, site, mappings, 'ticketer'), local)
   // Another workspace on the same host is not this one.
-  assert.equal(translateSyncedLinks('https://tenzi.example.com/beta/projects/OPS/7', site, mappings, 'github'), 'https://tenzi.example.com/beta/projects/OPS/7')
+  assert.equal(
+    translateSyncedLinks('https://tenzi.example.com/beta/projects/OPS/7', site, mappings, 'github'),
+    'https://tenzi.example.com/beta/projects/OPS/7',
+  )
   // An origin alone still works as before.
-  assert.equal(translateSyncedLinks('https://tickets.example.com/projects/OPS/7', 'https://tickets.example.com', mappings, 'github'), mappings[0]!.githubUrl)
+  assert.equal(
+    translateSyncedLinks(
+      'https://tickets.example.com/projects/OPS/7',
+      'https://tickets.example.com',
+      mappings,
+      'github',
+    ),
+    mappings[0]!.githubUrl,
+  )
 })
 
 test('finds the inline scripts a page runs', () => {
@@ -103,7 +143,13 @@ test('finds the inline scripts a page runs', () => {
     '<script type="text/javascript">a()</script>',
     '<script id="color" data-x>b()</script >',
   ].join('')
-  assert.deepEqual(inlineScripts(html), ['{"imports":{"#entry":"/acme/_nuxt/e.js"}}', 'window.__NUXT__={}', "import('x')", 'a()', 'b()'])
+  assert.deepEqual(inlineScripts(html), [
+    '{"imports":{"#entry":"/acme/_nuxt/e.js"}}',
+    'window.__NUXT__={}',
+    "import('x')",
+    'a()',
+    'b()',
+  ])
 })
 
 test('builds the Content-Security-Policy', () => {

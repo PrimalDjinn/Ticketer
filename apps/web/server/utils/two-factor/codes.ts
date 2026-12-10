@@ -87,7 +87,9 @@ export async function hotp(secret: Uint8Array, counter: number, digits = TOTP_DI
   const view = new DataView(message.buffer)
   view.setUint32(0, Math.floor(counter / 2 ** 32))
   view.setUint32(4, counter >>> 0)
-  const key = await crypto.subtle.importKey('raw', new Uint8Array(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign'])
+  const key = await crypto.subtle.importKey('raw', new Uint8Array(secret), { name: 'HMAC', hash: 'SHA-1' }, false, [
+    'sign',
+  ])
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, message))
   const offset = mac[mac.length - 1]! & 0x0f
   const binary = ((mac[offset]! & 0x7f) << 24) | (mac[offset + 1]! << 16) | (mac[offset + 2]! << 8) | mac[offset + 3]!
@@ -115,7 +117,12 @@ export async function verifyTotp(secret: Uint8Array, code: string, options: { no
   // Every candidate is computed, so the time taken doesn't tell which one matched.
   for (let step = current - TOTP_WINDOW; step <= current + TOTP_WINDOW; step++) {
     const ok = constantTimeEqual(await hotp(secret, step), clean)
-    if (ok && matched === null && (options.lastStep === null || options.lastStep === undefined || step > options.lastStep)) matched = step
+    if (
+      ok &&
+      matched === null &&
+      (options.lastStep === null || options.lastStep === undefined || step > options.lastStep)
+    )
+      matched = step
   }
   return matched
 }
@@ -124,7 +131,13 @@ export async function verifyTotp(secret: Uint8Array, code: string, options: { no
 export function otpauthUri(options: { secret: string; issuer: string; account: string }) {
   const issuer = options.issuer.replaceAll(':', '')
   const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(options.account)}`
-  const params = new URLSearchParams({ secret: options.secret, issuer, algorithm: 'SHA1', digits: String(TOTP_DIGITS), period: String(TOTP_PERIOD) })
+  const params = new URLSearchParams({
+    secret: options.secret,
+    issuer,
+    algorithm: 'SHA1',
+    digits: String(TOTP_DIGITS),
+    period: String(TOTP_PERIOD),
+  })
   return `otpauth://totp/${label}?${params}`
 }
 
@@ -147,11 +160,7 @@ export function newRecoveryCodes(count = RECOVERY_CODE_COUNT) {
 
 /** What people type, as stored: lower case, no spaces or dashes, look-alike letters read as digits. */
 export function normalizeRecoveryCode(input: string) {
-  return input
-    .toLowerCase()
-    .replace(/[\s-]/g, '')
-    .replaceAll('o', '0')
-    .replace(/[il]/g, '1')
+  return input.toLowerCase().replace(/[\s-]/g, '').replaceAll('o', '0').replace(/[il]/g, '1')
 }
 
 /** Whether the input could be a recovery code (rather than a 6-digit app code). */
@@ -204,14 +213,19 @@ export async function signChallenge(payload: ChallengePayload, key: Uint8Array) 
 }
 
 /** The payload of a genuine, unexpired challenge, else null. */
-export async function readChallenge(token: string, key: Uint8Array, now = Date.now()): Promise<ChallengePayload | null> {
+export async function readChallenge(
+  token: string,
+  key: Uint8Array,
+  now = Date.now(),
+): Promise<ChallengePayload | null> {
   const [body, signature, extra] = token.split('.')
   if (!body || !signature || extra !== undefined) return null
   const expected = toBase64url(await hmac(key, `two-factor-challenge:${body}`))
   if (!constantTimeEqual(signature, expected)) return null
   try {
     const payload = JSON.parse(new TextDecoder().decode(fromBase64url(body))) as Partial<ChallengePayload>
-    if (typeof payload.sub !== 'string' || typeof payload.stamp !== 'string' || typeof payload.exp !== 'number') return null
+    if (typeof payload.sub !== 'string' || typeof payload.stamp !== 'string' || typeof payload.exp !== 'number')
+      return null
     if (payload.via !== 'password' && payload.via !== 'reset') return null
     if (payload.exp <= now) return null
     return payload as ChallengePayload
@@ -221,6 +235,11 @@ export async function readChallenge(token: string, key: Uint8Array, now = Date.n
 }
 
 /** The fingerprint for `ChallengePayload.stamp`. */
-export async function challengeStamp(user: { id: string; passwordHash: string | null; twoFactorAt: Date | null }, key: Uint8Array) {
-  return hex(await hmac(key, `two-factor-stamp:${user.id}:${user.passwordHash ?? ''}:${user.twoFactorAt?.getTime() ?? ''}`)).slice(0, 32)
+export async function challengeStamp(
+  user: { id: string; passwordHash: string | null; twoFactorAt: Date | null },
+  key: Uint8Array,
+) {
+  return hex(
+    await hmac(key, `two-factor-stamp:${user.id}:${user.passwordHash ?? ''}:${user.twoFactorAt?.getTime() ?? ''}`),
+  ).slice(0, 32)
 }

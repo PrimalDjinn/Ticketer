@@ -1,7 +1,13 @@
 import type { H3Event } from 'h3'
 import { count, eq, sql, sum } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
-import { countActivePeople, countAiTokensThisMonth, countOpenInvites, countUsage, type CountedRole } from './managed/usage-counts'
+import {
+  countActivePeople,
+  countAiTokensThisMonth,
+  countOpenInvites,
+  countUsage,
+  type CountedRole,
+} from './managed/usage-counts'
 import type { Entitlements, PlanLimitExceeded, PlanLimitName } from '#shared/utils/entitlements'
 
 /**
@@ -14,7 +20,11 @@ import type { Entitlements, PlanLimitExceeded, PlanLimitName } from '#shared/uti
 const log = useLogger('plan')
 
 function flag(value: unknown) {
-  return ['1', 'true', 'yes', 'on'].includes(String(value ?? '').trim().toLowerCase())
+  return ['1', 'true', 'yes', 'on'].includes(
+    String(value ?? '')
+      .trim()
+      .toLowerCase(),
+  )
 }
 function text(value: unknown) {
   return value === undefined || value === null ? '' : String(value).trim()
@@ -43,7 +53,10 @@ export function managedConfig(event?: H3Event): ManagedConfig {
     workspaceId: text(c.workspaceId) || null,
     name,
     consoleUrl: text(c.managedConsoleUrl) || null,
-    oidc: issuer && clientId ? { issuer, clientId, clientSecret: text(c.managedOidcClientSecret), name: text(c.managedOidcName) || name } : null,
+    oidc:
+      issuer && clientId
+        ? { issuer, clientId, clientSecret: text(c.managedOidcClientSecret), name: text(c.managedOidcName) || name }
+        : null,
   }
 }
 
@@ -64,10 +77,12 @@ export async function entitlements(event?: H3Event): Promise<Entitlements> {
   const publicKeys = text(c.entitlementsPublicKey)
   const key = `${m.workspaceId}|${publicKeys}|${document}`
   if (!cached || cached.key !== key || Date.now() - cached.at > CACHE_MS) {
-    const value = resolveEntitlements({ managed: true, document, publicKeys, workspaceId: m.workspaceId }).then((ent) => {
-      if (ent.problem) log.warn(ent.problem, { status: ent.status, plan: ent.plan.id })
-      return ent
-    })
+    const value = resolveEntitlements({ managed: true, document, publicKeys, workspaceId: m.workspaceId }).then(
+      (ent) => {
+        if (ent.problem) log.warn(ent.problem, { status: ent.status, plan: ent.plan.id })
+        return ent
+      },
+    )
     cached = { key, at: Date.now(), value }
   }
   return cached.value
@@ -83,7 +98,12 @@ export async function planFeature(event: H3Event | undefined, name: string) {
 }
 
 export function planLimitError(problem: PlanLimitExceeded) {
-  return createError({ status: 402, statusMessage: 'Plan limit reached', message: planLimitMessage(problem), data: problem })
+  return createError({
+    status: 402,
+    statusMessage: 'Plan limit reached',
+    message: planLimitMessage(problem),
+    data: problem,
+  })
 }
 
 /** Throws 402 `plan_limit` when adding `adding` to `current` would go past the plan's limit `name`. */
@@ -99,7 +119,11 @@ export async function assertWithinLimit(event: H3Event | undefined, name: PlanLi
 /** For settings the hosting service controls: 403 with `data.code = managed_setting`. */
 export function managedSettingError(event: H3Event | undefined, what: string) {
   const m = managedConfig(event)
-  return createError({ status: 403, message: `${what} is managed by ${m.name}.`, data: { code: 'managed_setting', managedBy: m.name } })
+  return createError({
+    status: 403,
+    message: `${what} is managed by ${m.name}.`,
+    data: { code: 'managed_setting', managedBy: m.name },
+  })
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -129,13 +153,19 @@ function countPendingInvites(roles: CountedRole[], excludeInviteId?: number) {
  * up. `pendingInvites` also counts unanswered invitations (when inviting); `userId` is the person whose role changes,
  * not counted twice.
  */
-export async function assertRoleWithinPlan(event: H3Event | undefined, role: UserRole, opts: { userId?: string; pendingInvites?: boolean; excludeInviteId?: number } = {}) {
+export async function assertRoleWithinPlan(
+  event: H3Event | undefined,
+  role: UserRole,
+  opts: { userId?: string; pendingInvites?: boolean; excludeInviteId?: number } = {},
+) {
   const name = limitForRole(role)
   if (!name) return
   const ent = await entitlements(event)
   if (ent.limits[name] === null) return
   const roles = rolesOf(name)
-  const current = (await countPeople(roles, opts.userId)) + (opts.pendingInvites ? await countPendingInvites(roles, opts.excludeInviteId) : 0)
+  const current =
+    (await countPeople(roles, opts.userId)) +
+    (opts.pendingInvites ? await countPendingInvites(roles, opts.excludeInviteId) : 0)
   await assertWithinLimit(event, name, current, 1)
 }
 
@@ -165,7 +195,13 @@ export async function assertMonitorInterval(event: H3Event, intervalSec: number)
   const ent = await entitlements(event)
   const min = ent.monitorMinIntervalSec
   if (min !== null && intervalSec < min) {
-    throw planLimitError({ code: 'plan_limit', limit: 'monitorMinIntervalSec', plan: ent.plan.name, max: min, current: intervalSec })
+    throw planLimitError({
+      code: 'plan_limit',
+      limit: 'monitorMinIntervalSec',
+      plan: ent.plan.name,
+      max: min,
+      current: intervalSec,
+    })
   }
 }
 
@@ -200,14 +236,19 @@ export function aiTokensThisMonth() {
  * Stops AI once this month's credits are used. Calls made with the workspace's own provider key (when the plan has
  * `byoAiKey`) aren't counted against the plan.
  */
-export async function assertAiCredits(event: H3Event | undefined, config: { provider: string; sources: Record<string, SettingSource> }) {
+export async function assertAiCredits(
+  event: H3Event | undefined,
+  config: { provider: string; sources: Record<string, SettingSource> },
+) {
   const ent = await entitlements(event)
   const max = ent.limits.aiCredits
   if (max === null) return
-  if (entitlementFeature(ent, 'byoAiKey') && config.provider !== 'workers-ai' && config.sources.apiKey === 'settings') return
+  if (entitlementFeature(ent, 'byoAiKey') && config.provider !== 'workers-ai' && config.sources.apiKey === 'settings')
+    return
   const used = Math.floor((await aiTokensThisMonth()) / AI_TOKENS_PER_CREDIT)
   // Each call costs at most a few credits, so a call is allowed while any credit is left.
-  if (used >= max) throw planLimitError({ code: 'plan_limit', limit: 'aiCredits', plan: ent.plan.name, max, current: used })
+  if (used >= max)
+    throw planLimitError({ code: 'plan_limit', limit: 'aiCredits', plan: ent.plan.name, max, current: used })
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -230,7 +271,12 @@ export async function recountStorage() {
 export async function storageUsed() {
   const row = await db.query.settings.findFirst({ where: eq(schema.settings.key, STORAGE_KEY) })
   const value = row?.value as { bytes?: unknown; countedAt?: unknown } | undefined
-  if (typeof value?.bytes !== 'number' || typeof value.countedAt !== 'number' || Date.now() - value.countedAt > RECOUNT_MS) return recountStorage()
+  if (
+    typeof value?.bytes !== 'number' ||
+    typeof value.countedAt !== 'number' ||
+    Date.now() - value.countedAt > RECOUNT_MS
+  )
+    return recountStorage()
   return value.bytes
 }
 
@@ -238,9 +284,13 @@ export async function storageUsed() {
 export async function addStorageUsage(delta: number) {
   if (!delta || !isManaged()) return
   try {
-    await db.run(sql`update ${schema.settings} set value = json_set(value, '$.bytes', max(0, coalesce(json_extract(value, '$.bytes'), 0) + ${Math.round(delta)})) where key = ${STORAGE_KEY}`)
+    await db.run(
+      sql`update ${schema.settings} set value = json_set(value, '$.bytes', max(0, coalesce(json_extract(value, '$.bytes'), 0) + ${Math.round(delta)})) where key = ${STORAGE_KEY}`,
+    )
   } catch (error) {
-    log.warn('storage total not updated; it is recounted daily', { error: error instanceof Error ? error.message : String(error) })
+    log.warn('storage total not updated; it is recounted daily', {
+      error: error instanceof Error ? error.message : String(error),
+    })
   }
 }
 
@@ -258,17 +308,18 @@ export async function planView(event: H3Event): Promise<PlanView> {
   const m = managedConfig(event)
   if (!m.managed) return { managed: false }
   const ent = await entitlements(event)
-  const [seats, viewers, pendingSeats, pendingViewers, [monitors], [channels], [autos], storage, tokens] = await Promise.all([
-    countPeople(['admin', 'member']),
-    countPeople(['viewer']),
-    countPendingInvites(['admin', 'member']),
-    countPendingInvites(['viewer']),
-    db.select({ n: count() }).from(schema.monitors),
-    db.select({ n: count() }).from(schema.alertChannels),
-    db.select({ n: count() }).from(schema.automations),
-    storageUsed(),
-    aiTokensThisMonth(),
-  ])
+  const [seats, viewers, pendingSeats, pendingViewers, [monitors], [channels], [autos], storage, tokens] =
+    await Promise.all([
+      countPeople(['admin', 'member']),
+      countPeople(['viewer']),
+      countPendingInvites(['admin', 'member']),
+      countPendingInvites(['viewer']),
+      db.select({ n: count() }).from(schema.monitors),
+      db.select({ n: count() }).from(schema.alertChannels),
+      db.select({ n: count() }).from(schema.automations),
+      storageUsed(),
+      aiTokensThisMonth(),
+    ])
   const usage = (name: PlanLimitName, used: number, pending = 0): PlanUsage => {
     const max = ent.limits[name]
     return { name, used, pending, max, ratio: max === null ? null : max === 0 ? 1 : used / max }

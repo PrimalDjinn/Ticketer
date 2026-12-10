@@ -28,7 +28,11 @@ const enc = (value: unknown) => base64UrlEncode(new TextEncoder().encode(JSON.st
 async function sign(payload: unknown, opts: { typ?: string; alg?: string; key?: CryptoKey } = {}) {
   const head = enc({ alg: opts.alg ?? 'EdDSA', typ: opts.typ ?? ENTITLEMENTS_TYP })
   const body = enc(payload)
-  const sig = await crypto.subtle.sign({ name: 'Ed25519' }, opts.key ?? pair.privateKey, new TextEncoder().encode(`${head}.${body}`))
+  const sig = await crypto.subtle.sign(
+    { name: 'Ed25519' },
+    opts.key ?? pair.privateKey,
+    new TextEncoder().encode(`${head}.${body}`),
+  )
   return `${head}.${body}.${base64UrlEncode(sig)}`
 }
 
@@ -59,15 +63,27 @@ test('verifies EdDSA signatures and rejects tampering, other keys, other typ and
   const [h, , s] = token.split('.')
   const tampered = `${h}.${enc({ ...tiny, limits: { seats: 1000 } })}.${s}`
   assert.equal((await verifyControlPlaneJws(tampered, keys, ENTITLEMENTS_TYP)).ok, false)
-  assert.equal((await verifyControlPlaneJws(await sign(tiny, { key: other.privateKey }), keys, ENTITLEMENTS_TYP)).ok, false)
-  assert.equal((await verifyControlPlaneJws(await sign(tiny, { typ: OWNER_BOOTSTRAP_TYP }), keys, ENTITLEMENTS_TYP)).ok, false, 'typ separates documents')
+  assert.equal(
+    (await verifyControlPlaneJws(await sign(tiny, { key: other.privateKey }), keys, ENTITLEMENTS_TYP)).ok,
+    false,
+  )
+  assert.equal(
+    (await verifyControlPlaneJws(await sign(tiny, { typ: OWNER_BOOTSTRAP_TYP }), keys, ENTITLEMENTS_TYP)).ok,
+    false,
+    'typ separates documents',
+  )
   assert.equal((await verifyControlPlaneJws(await sign(tiny, { alg: 'none' }), keys, ENTITLEMENTS_TYP)).ok, false)
   assert.equal((await verifyControlPlaneJws('not.a-token', keys, ENTITLEMENTS_TYP)).ok, false)
   assert.equal((await verifyControlPlaneJws(token, [], ENTITLEMENTS_TYP)).ok, false)
 })
 
 test('self-hosted: no limits and every feature on, whatever is configured', async () => {
-  const ent = await resolveEntitlements({ managed: false, document: await sign(tiny), publicKeys: rawPublic, workspaceId: 'ws_test1' })
+  const ent = await resolveEntitlements({
+    managed: false,
+    document: await sign(tiny),
+    publicKeys: rawPublic,
+    workspaceId: 'ws_test1',
+  })
   assert.equal(ent, selfHostedEntitlements)
   for (const value of Object.values(ent.limits)) assert.equal(value, null)
   assert.equal(entitlementFeature(ent, 'byoAiKey'), true)
@@ -76,7 +92,12 @@ test('self-hosted: no limits and every feature on, whatever is configured', asyn
 })
 
 test('managed: a valid document sets the plan; absent limits are unlimited', async () => {
-  const ent = await resolveEntitlements({ managed: true, document: await sign(tiny), publicKeys: rawPublic, workspaceId: 'ws_test1' })
+  const ent = await resolveEntitlements({
+    managed: true,
+    document: await sign(tiny),
+    publicKeys: rawPublic,
+    workspaceId: 'ws_test1',
+  })
   assert.equal(ent.status, 'active')
   assert.equal(ent.problem, null)
   assert.equal(ent.plan.name, 'Tiny')
@@ -90,12 +111,26 @@ test('managed: a valid document sets the plan; absent limits are unlimited', asy
 })
 
 test('managed: expired documents get a grace period, then the unverified limits', async () => {
-  const graced = await resolveEntitlements({ managed: true, document: await sign({ ...tiny, iat: now - 7200, exp: now - 3600 }), publicKeys: rawPublic, workspaceId: 'ws_test1' })
+  const graced = await resolveEntitlements({
+    managed: true,
+    document: await sign({ ...tiny, iat: now - 7200, exp: now - 3600 }),
+    publicKeys: rawPublic,
+    workspaceId: 'ws_test1',
+  })
   assert.equal(graced.status, 'grace')
   assert.equal(graced.limits.seats, 2)
   assert.ok(graced.problem)
 
-  const stale = await resolveEntitlements({ managed: true, document: await sign({ ...tiny, iat: now - ENTITLEMENTS_GRACE_SECONDS - 7200, exp: now - ENTITLEMENTS_GRACE_SECONDS - 60 }), publicKeys: rawPublic, workspaceId: 'ws_test1' })
+  const stale = await resolveEntitlements({
+    managed: true,
+    document: await sign({
+      ...tiny,
+      iat: now - ENTITLEMENTS_GRACE_SECONDS - 7200,
+      exp: now - ENTITLEMENTS_GRACE_SECONDS - 60,
+    }),
+    publicKeys: rawPublic,
+    workspaceId: 'ws_test1',
+  })
   assert.equal(stale.status, 'unverified')
   assert.equal(stale.limits.seats, UNVERIFIED_LIMITS.seats)
 })
@@ -115,12 +150,22 @@ test('managed: missing, forged, foreign or malformed documents fall back to the 
     assert.equal(ent.limits.monitors, UNVERIFIED_LIMITS.monitors, why)
     assert.equal(entitlementFeature(ent, 'byoAiKey'), false, why)
   }
-  const noKey = await resolveEntitlements({ managed: true, document: await sign(tiny), publicKeys: '', workspaceId: 'ws_test1' })
+  const noKey = await resolveEntitlements({
+    managed: true,
+    document: await sign(tiny),
+    publicKeys: '',
+    workspaceId: 'ws_test1',
+  })
   assert.equal(noKey.status, 'unverified')
 })
 
 test('limit checks', async () => {
-  const ent = await resolveEntitlements({ managed: true, document: await sign(tiny), publicKeys: rawPublic, workspaceId: 'ws_test1' })
+  const ent = await resolveEntitlements({
+    managed: true,
+    document: await sign(tiny),
+    publicKeys: rawPublic,
+    workspaceId: 'ws_test1',
+  })
   assert.equal(planLimitExceeded(ent, 'seats', 0), null)
   assert.equal(planLimitExceeded(ent, 'seats', 1), null)
   const over = planLimitExceeded(ent, 'seats', 2)
@@ -133,11 +178,22 @@ test('limit checks', async () => {
 })
 
 test('owner bootstrap tokens', async () => {
-  const claims = { workspaceId: 'ws_test1', jti: 'jti_0123456789abcdef', email: 'Jane@Example.com', iat: now, exp: now + 600 }
-  const good = await verifyOwnerBootstrapToken(await sign(claims, { typ: OWNER_BOOTSTRAP_TYP }), { publicKeys: rawPublic, workspaceId: 'ws_test1' })
+  const claims = {
+    workspaceId: 'ws_test1',
+    jti: 'jti_0123456789abcdef',
+    email: 'Jane@Example.com',
+    iat: now,
+    exp: now + 600,
+  }
+  const good = await verifyOwnerBootstrapToken(await sign(claims, { typ: OWNER_BOOTSTRAP_TYP }), {
+    publicKeys: rawPublic,
+    workspaceId: 'ws_test1',
+  })
   assert.equal(good.ok, true)
   assert.equal(good.ok && good.payload.email, 'jane@example.com')
-  const refused = async (payload: unknown, typ = OWNER_BOOTSTRAP_TYP) => (await verifyOwnerBootstrapToken(await sign(payload, { typ }), { publicKeys: rawPublic, workspaceId: 'ws_test1' })).ok
+  const refused = async (payload: unknown, typ = OWNER_BOOTSTRAP_TYP) =>
+    (await verifyOwnerBootstrapToken(await sign(payload, { typ }), { publicKeys: rawPublic, workspaceId: 'ws_test1' }))
+      .ok
   assert.equal(await refused(claims, ENTITLEMENTS_TYP), false, 'an entitlements document is not an owner token')
   assert.equal(await refused({ ...claims, workspaceId: 'ws_other' }), false)
   assert.equal(await refused({ ...claims, iat: now - 1200, exp: now - 1 }), false, 'expired')

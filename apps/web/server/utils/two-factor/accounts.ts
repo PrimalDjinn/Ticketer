@@ -22,7 +22,9 @@ const keys = new Map<string, Promise<Uint8Array>>()
 function derivedKey(purpose: string) {
   let key = keys.get(purpose)
   if (!key) {
-    key = deriveSecret(`ticketer:${purpose}`).then((hex) => new Uint8Array(hex.match(/../g)!.map((byte) => parseInt(byte, 16))))
+    key = deriveSecret(`ticketer:${purpose}`).then(
+      (hex) => new Uint8Array(hex.match(/../g)!.map((byte) => parseInt(byte, 16))),
+    )
     key.catch(() => keys.delete(purpose))
     keys.set(purpose, key)
   }
@@ -63,7 +65,9 @@ export function requirementApplies(user: Pick<UserRow, 'isGuest' | 'passwordHash
 }
 
 /** Whether this account must set up two-factor before using the app. */
-export async function mustSetUpTwoFactor(user: Pick<UserRow, 'isGuest' | 'passwordHash' | 'botAppId' | 'role' | 'twoFactorAt'>) {
+export async function mustSetUpTwoFactor(
+  user: Pick<UserRow, 'isGuest' | 'passwordHash' | 'botAppId' | 'role' | 'twoFactorAt'>,
+) {
   return !user.twoFactorAt && requirementApplies(user) && (await twoFactorRequired())
 }
 
@@ -73,7 +77,16 @@ export async function teamWithoutTwoFactor() {
   const [row] = await db
     .select({ value: count() })
     .from(u)
-    .where(and(eq(u.isGuest, false), isNull(u.botAppId), isNotNull(u.passwordHash), isNull(u.twoFactorAt), isNull(u.suspendedAt), or(eq(u.role, 'admin'), eq(u.role, 'member'), eq(u.role, 'viewer'))))
+    .where(
+      and(
+        eq(u.isGuest, false),
+        isNull(u.botAppId),
+        isNotNull(u.passwordHash),
+        isNull(u.twoFactorAt),
+        isNull(u.suspendedAt),
+        or(eq(u.role, 'admin'), eq(u.role, 'member'), eq(u.role, 'viewer')),
+      ),
+    )
   return row?.value ?? 0
 }
 
@@ -93,7 +106,9 @@ export async function markSessionVerified(sid: string | null) {
  */
 export async function requireRecentVerification(event: H3Event) {
   const sid = await currentSessionId(event)
-  const row = sid ? await db.query.sessions.findFirst({ where: eq(schema.sessions.id, sid), columns: { verifiedAt: true } }) : null
+  const row = sid
+    ? await db.query.sessions.findFirst({ where: eq(schema.sessions.id, sid), columns: { verifiedAt: true } })
+    : null
   if (!row?.verifiedAt || Date.now() - row.verifiedAt.getTime() > REAUTH_WINDOW_MS) {
     throw createError({ status: 403, message: 'Confirm your password to continue', data: { code: 'reauth_required' } })
   }
@@ -102,10 +117,18 @@ export async function requireRecentVerification(event: H3Event) {
 /** The signed-in account, which must be able to use two-factor sign-in. */
 export async function requireTwoFactorAccount(event: H3Event) {
   const session = await requireMember(event)
-  if (event.context.apiUser) throw createError({ status: 403, message: 'Two-factor sign-in is managed in the browser, not with an access token' })
+  if (event.context.apiUser)
+    throw createError({
+      status: 403,
+      message: 'Two-factor sign-in is managed in the browser, not with an access token',
+    })
   const user = await db.query.users.findFirst({ where: eq(schema.users.id, session.id) })
   if (!user) throw createError({ status: 401, message: 'Please sign in to continue' })
-  if (!canUseTwoFactor(user)) throw createError({ status: 400, message: 'You sign in without a password here; your identity provider protects your account' })
+  if (!canUseTwoFactor(user))
+    throw createError({
+      status: 400,
+      message: 'You sign in without a password here; your identity provider protects your account',
+    })
   return user
 }
 
@@ -150,7 +173,11 @@ export async function assertMayRemoveLastFactor(user: UserRow, removing: 'authen
   const totp = await confirmedAuthenticator(user.id)
   const passkeys = await passkeyCount(user.id)
   const left = (totp && removing !== 'authenticator' ? 1 : 0) + passkeys - (removing === 'passkey' ? 1 : 0)
-  if (left < 1) throw createError({ status: 409, message: 'Your team requires two-factor sign-in. Add another passkey or an authenticator app first.' })
+  if (left < 1)
+    throw createError({
+      status: 409,
+      message: 'Your team requires two-factor sign-in. Add another passkey or an authenticator app first.',
+    })
 }
 
 async function mustKeepTwoFactor(user: UserRow) {
@@ -162,7 +189,9 @@ async function hasSecondFactor(userId: string) {
 }
 
 async function confirmedAuthenticator(userId: string) {
-  return db.query.totpAuthenticators.findFirst({ where: and(eq(schema.totpAuthenticators.userId, userId), isNotNull(schema.totpAuthenticators.confirmedAt)) })
+  return db.query.totpAuthenticators.findFirst({
+    where: and(eq(schema.totpAuthenticators.userId, userId), isNotNull(schema.totpAuthenticators.confirmedAt)),
+  })
 }
 
 async function passkeyCount(userId: string) {
@@ -187,7 +216,15 @@ export async function resetTwoFactor(userId: string) {
 export async function securityOverview(user: UserRow): Promise<SecurityDTO> {
   const available = canUseTwoFactor(user)
   if (!available) {
-    return { available, enabled: false, enabledAt: null, authenticator: { enabled: false, addedAt: null }, recoveryCodes: { remaining: 0, createdAt: null }, passkeys: [], required: false }
+    return {
+      available,
+      enabled: false,
+      enabledAt: null,
+      authenticator: { enabled: false, addedAt: null },
+      recoveryCodes: { remaining: 0, createdAt: null },
+      passkeys: [],
+      required: false,
+    }
   }
   const [totp, codes, passkeys, required] = await Promise.all([
     confirmedAuthenticator(user.id),
@@ -203,7 +240,10 @@ export async function securityOverview(user: UserRow): Promise<SecurityDTO> {
     enabled: !!user.twoFactorAt,
     enabledAt: user.twoFactorAt,
     authenticator: { enabled: !!totp, addedAt: totp?.confirmedAt ?? null },
-    recoveryCodes: { remaining: codes[0]?.remaining ?? 0, createdAt: codes[0]?.remaining ? (codes[0].createdAt ?? null) : null },
+    recoveryCodes: {
+      remaining: codes[0]?.remaining ?? 0,
+      createdAt: codes[0]?.remaining ? (codes[0].createdAt ?? null) : null,
+    },
     passkeys,
     required,
   }
@@ -215,13 +255,20 @@ export async function securityOverview(user: UserRow): Promise<SecurityDTO> {
 
 /** Starts (or restarts) setting up an app: a new secret, not active until a code from it is confirmed. */
 export async function startAuthenticatorSetup(event: H3Event, user: UserRow) {
-  if (await confirmedAuthenticator(user.id)) throw createError({ status: 409, message: 'An authenticator app is already set up. Remove it first to switch apps.' })
+  if (await confirmedAuthenticator(user.id))
+    throw createError({
+      status: 409,
+      message: 'An authenticator app is already set up. Remove it first to switch apps.',
+    })
   const secret = base32Encode(newTotpSecret())
   const stored = await encryptSecret(secret)
   await db
     .insert(schema.totpAuthenticators)
     .values({ userId: user.id, secret: stored })
-    .onConflictDoUpdate({ target: schema.totpAuthenticators.userId, set: { secret: stored, confirmedAt: null, lastStep: null, createdAt: new Date() } })
+    .onConflictDoUpdate({
+      target: schema.totpAuthenticators.userId,
+      set: { secret: stored, confirmedAt: null, lastStep: null, createdAt: new Date() },
+    })
   const issuer = brandName(await readBranding(), event)
   return { secret, uri: otpauthUri({ secret, issuer, account: user.email ?? user.name ?? user.id }) }
 }
@@ -231,7 +278,8 @@ export async function confirmAuthenticatorSetup(user: UserRow, code: string) {
   const row = await db.query.totpAuthenticators.findFirst({ where: eq(schema.totpAuthenticators.userId, user.id) })
   if (!row || row.confirmedAt) throw createError({ status: 409, message: 'Start setting up the app again' })
   // Unconfirmed secrets are good for an hour.
-  if (Date.now() - row.createdAt.getTime() > 60 * 60_000) throw createError({ status: 409, message: 'This setup expired. Start again.' })
+  if (Date.now() - row.createdAt.getTime() > 60 * 60_000)
+    throw createError({ status: 409, message: 'This setup expired. Start again.' })
   const step = await matchCode(row, code)
   if (step === null) return false
   const confirmed = await db
@@ -263,13 +311,21 @@ export async function checkAuthenticatorCode(userId: string, code: string): Prom
   const claimed = await db
     .update(schema.totpAuthenticators)
     .set({ lastStep: step })
-    .where(and(eq(schema.totpAuthenticators.userId, userId), or(isNull(schema.totpAuthenticators.lastStep), lt(schema.totpAuthenticators.lastStep, step))))
+    .where(
+      and(
+        eq(schema.totpAuthenticators.userId, userId),
+        or(isNull(schema.totpAuthenticators.lastStep), lt(schema.totpAuthenticators.lastStep, step)),
+      ),
+    )
     .returning({ userId: schema.totpAuthenticators.userId })
   return claimed.length ? 'ok' : 'reused'
 }
 
 export async function removeAuthenticator(userId: string) {
-  const rows = await db.delete(schema.totpAuthenticators).where(eq(schema.totpAuthenticators.userId, userId)).returning({ confirmedAt: schema.totpAuthenticators.confirmedAt })
+  const rows = await db
+    .delete(schema.totpAuthenticators)
+    .where(eq(schema.totpAuthenticators.userId, userId))
+    .returning({ confirmedAt: schema.totpAuthenticators.confirmedAt })
   return rows.some((r) => r.confirmedAt)
 }
 
@@ -281,7 +337,9 @@ export async function removeAuthenticator(userId: string) {
 export async function replaceRecoveryCodes(userId: string) {
   const codes = newRecoveryCodes()
   const key = await derivedKey('recovery-codes')
-  const rows = await Promise.all(codes.map(async (code) => ({ userId, codeHash: await hashRecoveryCode(code, userId, key) })))
+  const rows = await Promise.all(
+    codes.map(async (code) => ({ userId, codeHash: await hashRecoveryCode(code, userId, key) })),
+  )
   await db.delete(schema.recoveryCodes).where(eq(schema.recoveryCodes.userId, userId))
   await db.insert(schema.recoveryCodes).values(rows)
   return codes
@@ -293,7 +351,13 @@ export async function useRecoveryCode(userId: string, code: string) {
   const used = await db
     .update(schema.recoveryCodes)
     .set({ usedAt: new Date() })
-    .where(and(eq(schema.recoveryCodes.userId, userId), eq(schema.recoveryCodes.codeHash, hash), isNull(schema.recoveryCodes.usedAt)))
+    .where(
+      and(
+        eq(schema.recoveryCodes.userId, userId),
+        eq(schema.recoveryCodes.codeHash, hash),
+        isNull(schema.recoveryCodes.usedAt),
+      ),
+    )
     .returning({ id: schema.recoveryCodes.id })
   if (!used.length) return null
   const [left] = await db
@@ -320,7 +384,11 @@ export async function twoFactorChallenge(user: UserRow, via: ChallengePayload['v
       .from(schema.recoveryCodes)
       .where(and(eq(schema.recoveryCodes.userId, user.id), isNull(schema.recoveryCodes.usedAt))),
   ])
-  return { token, expiresAt, methods: { authenticator: !!totp, passkey: passkeys > 0, recoveryCode: (codes[0]?.value ?? 0) > 0 } }
+  return {
+    token,
+    expiresAt,
+    methods: { authenticator: !!totp, passkey: passkeys > 0, recoveryCode: (codes[0]?.value ?? 0) > 0 },
+  }
 }
 
 /**
@@ -332,7 +400,11 @@ export async function redeemChallenge(token: string) {
   const payload = await readChallenge(token, key)
   const user = payload ? await db.query.users.findFirst({ where: eq(schema.users.id, payload.sub) }) : null
   if (!payload || !user || !user.twoFactorAt || payload.stamp !== (await challengeStamp(user, key))) {
-    throw createError({ status: 400, message: 'This sign-in expired. Start again.', data: { code: 'challenge_expired' } })
+    throw createError({
+      status: 400,
+      message: 'This sign-in expired. Start again.',
+      data: { code: 'challenge_expired' },
+    })
   }
   if (user.suspendedAt) throw suspendedError()
   return { user, via: payload.via }
@@ -345,7 +417,12 @@ export async function redeemChallenge(token: string) {
 export type SecurityNotice = 'two_factor_off' | 'two_factor_reset' | 'passkey_added' | 'recovery_code_used'
 
 /** Tells the person about a security change by email, without delaying the response. */
-export function notifyAccount(event: H3Event, user: Pick<UserRow, 'id' | 'email' | 'name'>, kind: SecurityNotice, detail?: string) {
+export function notifyAccount(
+  event: H3Event,
+  user: Pick<UserRow, 'id' | 'email' | 'name'>,
+  kind: SecurityNotice,
+  detail?: string,
+) {
   if (!user.email) return
   const to = user.email
   event.waitUntil(
@@ -355,7 +432,10 @@ export function notifyAccount(event: H3Event, user: Pick<UserRow, 'id' | 'email'
       const notices: Record<SecurityNotice, { subject: string; lines: string[] }> = {
         two_factor_off: {
           subject: `Two-factor sign-in was turned off for your ${brand} account`,
-          lines: [`Two-factor sign-in is now off for your ${account}: your password alone signs you in.`, 'If you didn’t do this, change your password and contact an admin of your team right away.'],
+          lines: [
+            `Two-factor sign-in is now off for your ${account}: your password alone signs you in.`,
+            'If you didn’t do this, change your password and contact an admin of your team right away.',
+          ],
         },
         two_factor_reset: {
           subject: `An admin reset two-factor sign-in for your ${brand} account`,
@@ -366,17 +446,29 @@ export function notifyAccount(event: H3Event, user: Pick<UserRow, 'id' | 'email'
         },
         passkey_added: {
           subject: `A passkey was added to your ${brand} account`,
-          lines: [`A passkey${detail ? ` named “${detail}”` : ''} was added to your ${account}. It can sign you in without a password.`, 'If you didn’t do this, remove it on the Account page, change your password and contact an admin of your team.'],
+          lines: [
+            `A passkey${detail ? ` named “${detail}”` : ''} was added to your ${account}. It can sign you in without a password.`,
+            'If you didn’t do this, remove it on the Account page, change your password and contact an admin of your team.',
+          ],
         },
         recovery_code_used: {
           subject: `A recovery code was used to sign in to your ${brand} account`,
-          lines: [`Someone signed in to your ${account} with a recovery code. ${detail ?? ''}`.trim(), 'If it wasn’t you, change your password and make new recovery codes on the Account page right away.'],
+          lines: [
+            `Someone signed in to your ${account} with a recovery code. ${detail ?? ''}`.trim(),
+            'If it wasn’t you, change your password and make new recovery codes on the Account page right away.',
+          ],
         },
       }
       const notice = notices[kind]
-      const mail = await accountNoticeMail(notice.subject, notice.lines, 'You get this email because it is the address of the account.')
+      const mail = await accountNoticeMail(
+        notice.subject,
+        notice.lines,
+        'You get this email because it is the address of the account.',
+      )
       await sendMail(event, { to, subject: notice.subject, ...mail })
-    })().catch((error) => log.error('security notice failed', { kind, error: error instanceof Error ? error.message : String(error) })),
+    })().catch((error) =>
+      log.error('security notice failed', { kind, error: error instanceof Error ? error.message : String(error) }),
+    ),
   )
 }
 
@@ -389,6 +481,10 @@ export async function pruneTwoFactor() {
   await db.delete(schema.webauthnChallenges).where(lt(schema.webauthnChallenges.expiresAt, new Date()))
   await db
     .delete(schema.totpAuthenticators)
-    .where(and(isNull(schema.totpAuthenticators.confirmedAt), lt(schema.totpAuthenticators.createdAt, new Date(Date.now() - 86_400_000))))
+    .where(
+      and(
+        isNull(schema.totpAuthenticators.confirmedAt),
+        lt(schema.totpAuthenticators.createdAt, new Date(Date.now() - 86_400_000)),
+      ),
+    )
 }
-

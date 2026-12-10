@@ -1,10 +1,10 @@
 # RFC 0005: A hosted service, a monorepo and native apps
 
-| | |
-| --- | --- |
-| Status | Draft |
-| Date | 2026-12-10 |
-| Scope | What changes in the open-source app so it can run as a hosted service as well as self-hosted, ship as desktop and mobile apps, and grow in one repository |
+|        |                                                                                                                                                           |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status | Draft                                                                                                                                                     |
+| Date   | 2026-12-10                                                                                                                                                |
+| Scope  | What changes in the open-source app so it can run as a hosted service as well as self-hosted, ship as desktop and mobile apps, and grow in one repository |
 
 ## Summary
 
@@ -84,16 +84,16 @@ so it's easy to review and to rebase against.
 
 ### Quality tooling
 
-| Tool | Use |
-| --- | --- |
-| **oxlint** | Linting, in place of ESLint: fast enough to run on every save and in the pre-commit hook. Rules: correctness, suspicious, the Vue and TypeScript plugins, and a few of our own conventions (no `v-html`, no Node-only imports in server code). |
-| **Prettier** | Formatting, with the current style (no semicolons, single quotes, 120 columns). We switch to oxfmt once it formats Vue files. |
-| **Structure lint** | Flags sibling files that should be a folder (`ticket-labels.ts`, `ticket-links.ts`, `ticket-duplicates.ts` → `ticket/`). Starts with a baseline of today's files so it only checks new and moved ones. |
-| **Vitest** | Unit tests and Nuxt runtime tests (`@nuxt/test-utils`), replacing `node --test`. Server tests run against both libsql and D1 (Miniflare). |
-| **Playwright** | End-to-end tests of the main journeys: report a problem, reply, hand off to a project, chat, sign in with SSO. Runs against the Node build in CI. |
-| **simple-git-hooks + lint-staged** | Pre-commit: format and lint the staged files. Commit-msg: conventional commits, which the changelog relies on. |
-| **syncpack** | Keeps dependency versions the same across workspace packages. |
-| **knip** | Finds unused files, exports and dependencies, in CI on a weekly schedule. |
+| Tool                               | Use                                                                                                                                                                                                                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **oxlint**                         | Linting, in place of ESLint: fast enough to run on every save and in the pre-commit hook. Rules: correctness, suspicious, the Vue and TypeScript plugins, and a few of our own conventions (no `v-html`, no Node-only imports in server code). |
+| **Prettier**                       | Formatting, with the current style (no semicolons, single quotes, 120 columns). We switch to oxfmt once it formats Vue files.                                                                                                                  |
+| **Structure lint**                 | Flags sibling files that should be a folder (`ticket-labels.ts`, `ticket-links.ts`, `ticket-duplicates.ts` → `ticket/`). Starts with a baseline of today's files so it only checks new and moved ones.                                         |
+| **Vitest**                         | Unit tests and Nuxt runtime tests (`@nuxt/test-utils`), replacing `node --test`. Server tests run against both libsql and D1 (Miniflare).                                                                                                      |
+| **Playwright**                     | End-to-end tests of the main journeys: report a problem, reply, hand off to a project, chat, sign in with SSO. Runs against the Node build in CI.                                                                                              |
+| **simple-git-hooks + lint-staged** | Pre-commit: format and lint the staged files. Commit-msg: conventional commits, which the changelog relies on.                                                                                                                                 |
+| **syncpack**                       | Keeps dependency versions the same across workspace packages.                                                                                                                                                                                  |
+| **knip**                           | Finds unused files, exports and dependencies, in CI on a weekly schedule.                                                                                                                                                                      |
 
 Validation keeps zod everywhere and borrows three habits from hello-finueva:
 
@@ -122,14 +122,14 @@ another team's rows, because they aren't in that database.
 Serving every workspace from one host means they share one browser origin. The app must therefore work under a base
 path, and keep workspaces apart in the browser:
 
-| Area | Requirement |
-| --- | --- |
-| Routing | Nuxt `app.baseURL` set per workspace at runtime (`NUXT_APP_BASE_URL=/acme/`); every link, API call, asset, WebSocket and redirect uses it. Self-hosters keep `/`. |
-| Cookies | Scoped to the workspace's path (`Path=/acme/`), and named per workspace, so signing in to one workspace never replaces another's session. |
-| Links leaving the app | Emails, notifications, OAuth and OIDC redirect URIs, webhooks, the chat widget's script, public help and issue pages, and `/.well-known` files all include the path. |
-| Browser storage | Local storage, the service worker's scope and push subscriptions are per workspace path. |
-| Safety | One origin means a script running in one workspace could read another's pages in the same browser. User text is already rendered without HTML; on top of that, a strict Content Security Policy, and no customer-supplied HTML or scripts anywhere (custom branding stays images and colours). |
-| Moving later | When a workspace gets a domain or subdomain, the old path redirects permanently. |
+| Area                  | Requirement                                                                                                                                                                                                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Routing               | Nuxt `app.baseURL` set per workspace at runtime (`NUXT_APP_BASE_URL=/acme/`); every link, API call, asset, WebSocket and redirect uses it. Self-hosters keep `/`.                                                                                                                              |
+| Cookies               | Scoped to the workspace's path (`Path=/acme/`), and named per workspace, so signing in to one workspace never replaces another's session.                                                                                                                                                      |
+| Links leaving the app | Emails, notifications, OAuth and OIDC redirect URIs, webhooks, the chat widget's script, public help and issue pages, and `/.well-known` files all include the path.                                                                                                                           |
+| Browser storage       | Local storage, the service worker's scope and push subscriptions are per workspace path.                                                                                                                                                                                                       |
+| Safety                | One origin means a script running in one workspace could read another's pages in the same browser. User text is already rendered without HTML; on top of that, a strict Content Security Policy, and no customer-supplied HTML or scripts anywhere (custom branding stays images and colours). |
+| Moving later          | When a workspace gets a domain or subdomain, the old path redirects permanently.                                                                                                                                                                                                               |
 
 ### Custom domains
 
@@ -143,12 +143,12 @@ hostnames:
 4. The dispatch Worker maps the hostname to the workspace and serves it at `/`. The path address redirects there
    permanently.
 
-| Area | Requirement |
-| --- | --- |
+| Area              | Requirement                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Canonical address | The workspace stores its public address; every generated link uses it (emails, OAuth and OIDC redirect URIs, webhooks, the chat widget, public pages). |
-| Sessions | Cookies belong to a host, so people sign in again once on the new domain; native apps follow the redirect and update the saved server. |
-| Takeover | The hostname is removed with the workspace, and changes are rate-limited, so a CNAME left pointing at Tenzi can't be claimed by another team. |
-| Email | Sending from the team's domain is a separate step (SPF and DKIM verification); until then mail comes from Tenzi's address. |
+| Sessions          | Cookies belong to a host, so people sign in again once on the new domain; native apps follow the redirect and update the saved server.                 |
+| Takeover          | The hostname is removed with the workspace, and changes are rate-limited, so a CNAME left pointing at Tenzi can't be claimed by another team.          |
+| Email             | Sending from the team's domain is a separate step (SPF and DKIM verification); until then mail comes from Tenzi's address.                             |
 
 Self-hosted instances already run on their own domain and are unaffected.
 
@@ -169,14 +169,14 @@ release later). This rule applies to self-hosting too.
 The control plane sets `NUXT_MANAGED=true` and a signed **entitlements** document (plan, limits, features) on each
 workspace. In managed mode:
 
-| Area | Self-hosted | Managed |
-| --- | --- | --- |
-| Email | Admin sets SMTP or Cloudflare Email | Platform email, with the workspace's own sending domain as an option |
-| AI | Admin brings provider keys | Included credits, plus bring-your-own key on higher plans |
-| Sign-up and first admin | First account becomes admin | The person who created the workspace is the admin; there is no "first account" step |
-| Sign-in | Passwords, OIDC | Also "Sign in with Tenzi" (central accounts, below) |
-| Limits | None | Seats, monitors, AI credits, storage and channels from the entitlements, enforced by the server with clear messages |
-| Danger zone | Delete everything | Export, transfer ownership and delete the workspace, handled by the control plane |
+| Area                    | Self-hosted                         | Managed                                                                                                             |
+| ----------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Email                   | Admin sets SMTP or Cloudflare Email | Platform email, with the workspace's own sending domain as an option                                                |
+| AI                      | Admin brings provider keys          | Included credits, plus bring-your-own key on higher plans                                                           |
+| Sign-up and first admin | First account becomes admin         | The person who created the workspace is the admin; there is no "first account" step                                 |
+| Sign-in                 | Passwords, OIDC                     | Also "Sign in with Tenzi" (central accounts, below)                                                                 |
+| Limits                  | None                                | Seats, monitors, AI credits, storage and channels from the entitlements, enforced by the server with clear messages |
+| Danger zone             | Delete everything                   | Export, transfer ownership and delete the workspace, handled by the control plane                                   |
 
 Settings managed by the platform show as read-only with a short explanation, not hidden.
 
@@ -240,11 +240,11 @@ web needs anyway.
 
 ### Push notifications
 
-| Platform | How pushes arrive |
-| --- | --- |
-| Android | **FCM** through a push relay we run (below), or **UnifiedPush** (for example ntfy) when the device has a distributor app; UnifiedPush needs no Google services |
-| iOS | **APNs** through the same relay for the native app (needs the Apple account); web push for the installed web app on iOS 16.4+ until then |
-| Desktop | The OS notification centre while the app runs; web push otherwise |
+| Platform | How pushes arrive                                                                                                                                              |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android  | **FCM** through a push relay we run (below), or **UnifiedPush** (for example ntfy) when the device has a distributor app; UnifiedPush needs no Google services |
+| iOS      | **APNs** through the same relay for the native app (needs the Apple account); web push for the installed web app on iOS 16.4+ until then                       |
+| Desktop  | The OS notification centre while the app runs; web push otherwise                                                                                              |
 
 FCM only accepts messages signed with the credentials of whoever publishes the app, and a self-hosted server can't hold
 ours, so Android pushes go through a **push relay**:
@@ -266,13 +266,13 @@ pushes at all (title only, or title and first line).
 Every platform is built from the start, ready for its store. Publishing waits for the paid accounts; until then the
 free channels below are what people use.
 
-| Platform | Built | Free channel now | When the account exists |
-| --- | --- | --- | --- |
-| Android | Signed APK and AAB | APK sideloaded from GitHub Releases and the Tenzi site; in-app update check | Upload the AAB to Google Play |
-| iOS | Native app (Tauri iOS), built for the simulator in CI and for devices once signing exists | The web app installed to the home screen (PWA), with web push on iOS 16.4+ | Sign, upload to TestFlight, then the App Store |
-| Windows | Installer | GitHub Releases, unsigned (SmartScreen warning) | Code signing (e.g. Azure Trusted Signing), Microsoft Store optional |
-| macOS | App bundle | GitHub Releases, unsigned (right-click **Open**) | Developer ID signing and notarisation (Apple Developer Program), Mac App Store optional |
-| Linux | AppImage, deb, rpm | GitHub Releases | — |
+| Platform | Built                                                                                     | Free channel now                                                            | When the account exists                                                                 |
+| -------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Android  | Signed APK and AAB                                                                        | APK sideloaded from GitHub Releases and the Tenzi site; in-app update check | Upload the AAB to Google Play                                                           |
+| iOS      | Native app (Tauri iOS), built for the simulator in CI and for devices once signing exists | The web app installed to the home screen (PWA), with web push on iOS 16.4+  | Sign, upload to TestFlight, then the App Store                                          |
+| Windows  | Installer                                                                                 | GitHub Releases, unsigned (SmartScreen warning)                             | Code signing (e.g. Azure Trusted Signing), Microsoft Store optional                     |
+| macOS    | App bundle                                                                                | GitHub Releases, unsigned (right-click **Open**)                            | Developer ID signing and notarisation (Apple Developer Program), Mac App Store optional |
+| Linux    | AppImage, deb, rpm                                                                        | GitHub Releases                                                             | —                                                                                       |
 
 - **The Android signing key is permanent.** Android installs an update only if it's signed with the same key, so it's
   generated once, backed up offline, and kept as a CI secret. Losing it means everyone reinstalls. Google Play can
@@ -302,26 +302,26 @@ live in R2, not the database. Queries keep within D1's 100-bound-parameter limit
 
 The hosted service needs more than today's roles and invitations. In this repository:
 
-| Feature | Notes |
-| --- | --- |
-| Profiles | Display name separate from the unique username, avatar upload, time zone, language |
-| Account security | TOTP two-factor and passkeys; signed-in devices with remote sign-out; sign-in history |
-| Admin controls | Suspend instead of delete; resend invitations; admin-triggered password reset; last active; filters and paging |
-| Groups | Named groups of team members (Billing, Mobile) to route tickets, mention many people and page on call |
-| Audit log | Admin actions (roles, settings, tokens, apps, deletions) recorded with who and when, under **Settings** > **Audit log** |
-| SCIM | Provisioning from an identity provider for larger customers, after the above |
+| Feature          | Notes                                                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Profiles         | Display name separate from the unique username, avatar upload, time zone, language                                      |
+| Account security | TOTP two-factor and passkeys; signed-in devices with remote sign-out; sign-in history                                   |
+| Admin controls   | Suspend instead of delete; resend invitations; admin-triggered password reset; last active; filters and paging          |
+| Groups           | Named groups of team members (Billing, Mobile) to route tickets, mention many people and page on call                   |
+| Audit log        | Admin actions (roles, settings, tokens, apps, deletions) recorded with who and when, under **Settings** > **Audit log** |
+| SCIM             | Provisioning from an identity provider for larger customers, after the above                                            |
 
 ## Phases
 
-| Phase | Work | Size |
-| --- | --- | --- |
-| 0 | Merge the open pull requests; finish the move to `ChibaLLC` (secrets, GitHub App, image name, links). | S |
-| 1 | Monorepo move; oxlint, Prettier, structure lint, Vitest, Playwright, hooks; CI on the new layout | M |
-| 2 | Native shell for desktop: server picker, OAuth sign-in with PKCE, keychain, realtime with tokens, tray, updater | L |
-| 3 | User management: profiles, avatars, devices, two-factor, suspend, audit log | L |
-| 4 | Managed mode and entitlements; storage prefix; base path support (routing, cookies, links); migration rules in CI | M |
-| 5 | Android and iOS apps (store-ready; Android sideloaded and iOS as a web app until the accounts exist); push relay and UnifiedPush | L |
-| 6 | Groups, SCIM, calls RFC | — |
+| Phase | Work                                                                                                                             | Size |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 0     | Merge the open pull requests; finish the move to `ChibaLLC` (secrets, GitHub App, image name, links).                            | S    |
+| 1     | Monorepo move; oxlint, Prettier, structure lint, Vitest, Playwright, hooks; CI on the new layout                                 | M    |
+| 2     | Native shell for desktop: server picker, OAuth sign-in with PKCE, keychain, realtime with tokens, tray, updater                  | L    |
+| 3     | User management: profiles, avatars, devices, two-factor, suspend, audit log                                                      | L    |
+| 4     | Managed mode and entitlements; storage prefix; base path support (routing, cookies, links); migration rules in CI                | M    |
+| 5     | Android and iOS apps (store-ready; Android sideloaded and iOS as a web app until the accounts exist); push relay and UnifiedPush | L    |
+| 6     | Groups, SCIM, calls RFC                                                                                                          | —    |
 
 Phases 2 and 3 can run in parallel once the monorepo exists. The private control plane is built alongside phase 4.
 

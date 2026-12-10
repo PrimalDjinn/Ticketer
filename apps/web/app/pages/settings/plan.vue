@@ -18,7 +18,8 @@ const statusBadge = computed(() => {
       ? { color: 'warning' as const, label: 'Renewal pending' }
       : { color: 'error' as const, label: 'Not verified' }
 })
-const barColor = (u: PlanUsage) => (u.ratio === null ? 'neutral' : u.ratio >= 1 ? 'error' : u.ratio >= 0.9 ? 'warning' : 'primary')
+const barColor = (u: PlanUsage) =>
+  u.ratio === null ? 'neutral' : u.ratio >= 1 ? 'error' : u.ratio >= 0.9 ? 'warning' : 'primary'
 const interval = (sec: number) => (sec >= 60 ? `${Math.round(sec / 60)} min` : `${sec} s`)
 </script>
 
@@ -32,10 +33,27 @@ const interval = (sec: number) => (sec >= 60 ? `${Math.round(sec / 60)} min` : `
         </h1>
         <p class="text-sm text-muted">This workspace is hosted and managed by {{ managed.managedBy }}.</p>
       </div>
-      <UButton v-if="managed.consoleUrl" :to="managed.consoleUrl" external target="_blank" label="Manage plan" icon="i-lucide-external-link" trailing color="neutral" variant="outline" />
+      <UButton
+        v-if="managed.consoleUrl"
+        :to="managed.consoleUrl"
+        external
+        target="_blank"
+        label="Manage plan"
+        icon="i-lucide-external-link"
+        trailing
+        color="neutral"
+        variant="outline"
+      />
     </div>
 
-    <UAlert v-if="notice" :color="notice.color" variant="subtle" icon="i-lucide-gauge" :title="notice.title" :description="notice.description" />
+    <UAlert
+      v-if="notice"
+      :color="notice.color"
+      variant="subtle"
+      icon="i-lucide-gauge"
+      :title="notice.title"
+      :description="notice.description"
+    />
 
     <section class="space-y-4">
       <h2 class="text-sm font-semibold text-highlighted">Usage</h2>
@@ -50,19 +68,40 @@ const interval = (sec: number) => (sec >= 60 ? `${Math.round(sec / 60)} min` : `
               <template v-if="u.pending"> · {{ u.pending }} invited</template>
             </span>
           </div>
-          <UProgress v-if="u.max !== null" :model-value="Math.min(100, Math.round((u.ratio ?? 0) * 100))" :color="barColor(u)" size="sm" />
+          <UProgress
+            v-if="u.max !== null"
+            :model-value="Math.min(100, Math.round((u.ratio ?? 0) * 100))"
+            :color="barColor(u)"
+            size="sm"
+          />
         </li>
       </ul>
-      <p v-if="managed.monitorMinIntervalSec" class="text-sm text-muted">Monitors check at most every {{ interval(managed.monitorMinIntervalSec) }}.</p>
-      <p class="text-xs text-muted">Limits only stop adding more: everything you already have keeps working, and you can always remove things.</p>
+      <p v-if="managed.monitorMinIntervalSec" class="text-sm text-muted">
+        Monitors check at most every {{ interval(managed.monitorMinIntervalSec) }}.
+      </p>
+      <p class="text-xs text-muted">
+        Limits only stop adding more: everything you already have keeps working, and you can always remove things.
+      </p>
     </section>
 
     <section class="space-y-3 rounded-lg border border-default p-4">
       <div>
         <h2 class="text-sm font-semibold text-highlighted">Export or delete the workspace</h2>
-        <p class="text-sm text-muted">Exports and deleting the whole workspace are handled by {{ managed.managedBy }}, in the account console.</p>
+        <p class="text-sm text-muted">
+          Exports and deleting the whole workspace are handled by {{ managed.managedBy }}, in the account console.
+        </p>
       </div>
-      <UButton v-if="managed.consoleUrl" :to="managed.consoleUrl" external target="_blank" label="Open the console" icon="i-lucide-external-link" trailing color="neutral" variant="outline" />
+      <UButton
+        v-if="managed.consoleUrl"
+        :to="managed.consoleUrl"
+        external
+        target="_blank"
+        label="Open the console"
+        icon="i-lucide-external-link"
+        trailing
+        color="neutral"
+        variant="outline"
+      />
       <p v-else class="text-sm text-muted">Contact {{ managed.managedBy }}.</p>
     </section>
   </div>

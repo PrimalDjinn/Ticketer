@@ -14,7 +14,8 @@ const TOP_LEVEL_FILE = /^\/[^/]+\.[A-Za-z0-9]+$/
 
 export default defineEventHandler(async (event) => {
   if (event.method !== 'GET' && event.method !== 'HEAD') return
-  const cf = event.context.cloudflare as { request?: Request; env?: { ASSETS?: AssetsBinding }; durable?: unknown } | undefined
+  const cf = event.context.cloudflare as
+    { request?: Request; env?: { ASSETS?: AssetsBinding }; durable?: unknown } | undefined
   const assets = cf?.env?.ASSETS
   if (!assets || !cf?.request || cf.durable || basePath() === '/') return
   // Middleware sees the path without the base.

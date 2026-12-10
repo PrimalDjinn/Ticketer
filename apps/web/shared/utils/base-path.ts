@@ -67,7 +67,10 @@ export function sessionCookieNameFor(base: string): string {
  * it is the base path itself, so `https://example.com/acme` with base `/acme/` is fine. Returns null when unset or
  * unusable, with the reason.
  */
-export function parseSiteUrl(value: string | null | undefined, base: string): { origin: string | null; problem: string | null } {
+export function parseSiteUrl(
+  value: string | null | undefined,
+  base: string,
+): { origin: string | null; problem: string | null } {
   if (!value) return { origin: null, problem: null }
   let url: URL
   try {
@@ -75,7 +78,8 @@ export function parseSiteUrl(value: string | null | undefined, base: string): { 
   } catch {
     return { origin: null, problem: `NUXT_SITE_URL is not a URL: ${value}` }
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return { origin: null, problem: `NUXT_SITE_URL must start with https:// or http://: ${value}` }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:')
+    return { origin: null, problem: `NUXT_SITE_URL must start with https:// or http://: ${value}` }
   const path = normalizeBasePath(url.pathname)
   if (path !== '/' && path !== normalizeBasePath(base)) {
     return {

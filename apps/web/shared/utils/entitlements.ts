@@ -5,7 +5,15 @@ import { z } from 'zod'
 import { isSchedule, SCHEDULES } from './scheduled-tasks'
 
 /** Limits a plan can set. Absent or null = no limit. */
-export const PLAN_LIMIT_NAMES = ['seats', 'viewers', 'monitors', 'aiCredits', 'storageBytes', 'alertChannels', 'automations'] as const
+export const PLAN_LIMIT_NAMES = [
+  'seats',
+  'viewers',
+  'monitors',
+  'aiCredits',
+  'storageBytes',
+  'alertChannels',
+  'automations',
+] as const
 export type PlanLimitName = (typeof PLAN_LIMIT_NAMES)[number]
 
 /** One AI credit is this many tokens (input plus output). */
@@ -77,7 +85,11 @@ export const ownerBootstrapPayloadShape = z.object({
   jti: z.string().min(16).max(128),
   email: z.email().transform((v) => v.trim().toLowerCase()),
   /** Username to use when the account is created (3-30 letters, digits or _); derived from the email when absent. */
-  username: z.string().trim().regex(/^[a-zA-Z0-9_]{3,30}$/).optional(),
+  username: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9_]{3,30}$/)
+    .optional(),
   /** Shown name when the account is created. */
   displayName: z.string().trim().min(1).max(200).optional(),
   iat: z.number().int().positive(),
@@ -121,7 +133,15 @@ export interface Entitlements {
   expiresAt: Date | null
 }
 
-const UNLIMITED: Record<PlanLimitName, null> = { seats: null, viewers: null, monitors: null, aiCredits: null, storageBytes: null, alertChannels: null, automations: null }
+const UNLIMITED: Record<PlanLimitName, null> = {
+  seats: null,
+  viewers: null,
+  monitors: null,
+  aiCredits: null,
+  storageBytes: null,
+  alertChannels: null,
+  automations: null,
+}
 
 export const selfHostedEntitlements: Entitlements = Object.freeze({
   managed: false,
@@ -197,7 +217,8 @@ export async function verifyControlPlaneJws(token: string, keys: CryptoKey[], ty
   } catch {
     return { ok: false, error: 'the header or payload is not base64url JSON' }
   }
-  if (header.alg !== 'EdDSA' && header.alg !== 'Ed25519') return { ok: false, error: `unsupported alg ${String(header.alg)} (use EdDSA)` }
+  if (header.alg !== 'EdDSA' && header.alg !== 'Ed25519')
+    return { ok: false, error: `unsupported alg ${String(header.alg)} (use EdDSA)` }
   if (header.typ !== typ) return { ok: false, error: `typ must be ${typ}` }
   if (header.crit !== undefined) return { ok: false, error: 'crit headers are not supported' }
   if (!keys.length) return { ok: false, error: 'no public key is configured (NUXT_ENTITLEMENTS_PUBLIC_KEY)' }
@@ -215,8 +236,10 @@ export async function verifyControlPlaneJws(token: string, keys: CryptoKey[], ty
 }
 
 /** Why a signed document was refused, so each caller can word it (the plan banner, the owner and control calls). */
-export type DocumentRefusal = 'key' | 'signature' | 'payload' | 'workspace' | 'audience' | 'future' | 'expired' | 'lifetime'
-export type DocumentResult<T> = { ok: true; payload: T } | { ok: false; reason: DocumentRefusal; error: string; detail?: string }
+export type DocumentRefusal =
+  'key' | 'signature' | 'payload' | 'workspace' | 'audience' | 'future' | 'expired' | 'lifetime'
+export type DocumentResult<T> =
+  { ok: true; payload: T } | { ok: false; reason: DocumentRefusal; error: string; detail?: string }
 
 function messageOf(error: unknown) {
   return error instanceof Error ? error.message : String(error)
@@ -233,7 +256,13 @@ function issuesOf(error: z.ZodError) {
  */
 export async function verifyControlPlaneDocument<S extends z.ZodType<{ workspaceId: string; iat: number }>>(
   token: string,
-  input: { typ: string; shape: S; publicKeys: string | null | undefined; workspaceId: string | null | undefined; now?: Date },
+  input: {
+    typ: string
+    shape: S
+    publicKeys: string | null | undefined
+    workspaceId: string | null | undefined
+    now?: Date
+  },
 ): Promise<DocumentResult<z.output<S>>> {
   let keys: CryptoKey[]
   try {
@@ -251,7 +280,8 @@ export async function verifyControlPlaneDocument<S extends z.ZodType<{ workspace
   }
   const payload = parsed.data
   const now = Math.floor((input.now ?? new Date()).getTime() / 1000)
-  if (!input.workspaceId || payload.workspaceId !== input.workspaceId) return { ok: false, reason: 'workspace', error: 'issued for another workspace' }
+  if (!input.workspaceId || payload.workspaceId !== input.workspaceId)
+    return { ok: false, reason: 'workspace', error: 'issued for another workspace' }
   if (payload.iat > now + CLOCK_SKEW_SECONDS) return { ok: false, reason: 'future', error: 'issued in the future' }
   return { ok: true, payload }
 }
@@ -260,17 +290,29 @@ export async function verifyControlPlaneDocument<S extends z.ZodType<{ workspace
  * A short-lived token (owner bootstrap, control calls): the document checks, plus `aud` when `audience` is given, not
  * expired, and living at most `maxTtlSeconds`. Single use (`jti`) is checked by the caller, which has the database.
  */
-export async function verifyShortLivedToken<S extends z.ZodType<{ workspaceId: string; iat: number; exp: number; aud?: string }>>(
+export async function verifyShortLivedToken<
+  S extends z.ZodType<{ workspaceId: string; iat: number; exp: number; aud?: string }>,
+>(
   token: string,
-  input: { typ: string; shape: S; maxTtlSeconds: number; audience?: string; publicKeys: string | null | undefined; workspaceId: string | null | undefined; now?: Date },
+  input: {
+    typ: string
+    shape: S
+    maxTtlSeconds: number
+    audience?: string
+    publicKeys: string | null | undefined
+    workspaceId: string | null | undefined
+    now?: Date
+  },
 ): Promise<DocumentResult<z.output<S>>> {
   const verified = await verifyControlPlaneDocument(token, input)
   if (!verified.ok) return verified
   const p = verified.payload
   const now = Math.floor((input.now ?? new Date()).getTime() / 1000)
-  if (input.audience !== undefined && p.aud !== input.audience) return { ok: false, reason: 'audience', error: `issued for another use (aud must be ${input.audience})` }
+  if (input.audience !== undefined && p.aud !== input.audience)
+    return { ok: false, reason: 'audience', error: `issued for another use (aud must be ${input.audience})` }
   if (p.exp <= now) return { ok: false, reason: 'expired', error: 'expired' }
-  if (p.exp - p.iat > input.maxTtlSeconds) return { ok: false, reason: 'lifetime', error: `lives longer than ${input.maxTtlSeconds} seconds` }
+  if (p.exp - p.iat > input.maxTtlSeconds)
+    return { ok: false, reason: 'lifetime', error: `lives longer than ${input.maxTtlSeconds} seconds` }
   return verified
 }
 
@@ -280,7 +322,18 @@ export async function verifyShortLivedToken<S extends z.ZodType<{ workspaceId: s
 
 function unverified(workspaceId: string | null, problem: string): Entitlements {
   const { monitorMinIntervalSec, ...limits } = UNVERIFIED_LIMITS
-  return { managed: true, status: 'unverified', problem, workspaceId, plan: { id: 'unverified', name: 'Unverified plan' }, limits, monitorMinIntervalSec, features: {}, issuedAt: null, expiresAt: null }
+  return {
+    managed: true,
+    status: 'unverified',
+    problem,
+    workspaceId,
+    plan: { id: 'unverified', name: 'Unverified plan' },
+    limits,
+    monitorMinIntervalSec,
+    features: {},
+    issuedAt: null,
+    expiresAt: null,
+  }
 }
 
 /**
@@ -288,12 +341,25 @@ function unverified(workspaceId: string | null, problem: string): Entitlements {
  * ENTITLEMENTS_GRACE_SECONDS after it expires; otherwise (missing, invalid, another workspace's, or long expired)
  * UNVERIFIED_LIMITS, with `problem` saying why.
  */
-export async function resolveEntitlements(input: { managed: boolean; document: string | null | undefined; publicKeys: string | null | undefined; workspaceId: string | null | undefined; now?: Date }): Promise<Entitlements> {
+export async function resolveEntitlements(input: {
+  managed: boolean
+  document: string | null | undefined
+  publicKeys: string | null | undefined
+  workspaceId: string | null | undefined
+  now?: Date
+}): Promise<Entitlements> {
   if (!input.managed) return selfHostedEntitlements
   const workspaceId = input.workspaceId?.trim() || null
   const now = Math.floor((input.now ?? new Date()).getTime() / 1000)
-  if (!input.document?.trim()) return unverified(workspaceId, 'No plan has been received from the control plane (NUXT_ENTITLEMENTS is empty).')
-  const verified = await verifyControlPlaneDocument(input.document, { typ: ENTITLEMENTS_TYP, shape: entitlementsPayloadShape, publicKeys: input.publicKeys, workspaceId, now: input.now })
+  if (!input.document?.trim())
+    return unverified(workspaceId, 'No plan has been received from the control plane (NUXT_ENTITLEMENTS is empty).')
+  const verified = await verifyControlPlaneDocument(input.document, {
+    typ: ENTITLEMENTS_TYP,
+    shape: entitlementsPayloadShape,
+    publicKeys: input.publicKeys,
+    workspaceId,
+    now: input.now,
+  })
   if (!verified.ok) {
     const problems: Record<DocumentRefusal, string> = {
       key: `The control plane's public key can't be read: ${verified.detail}`,
@@ -309,12 +375,19 @@ export async function resolveEntitlements(input: { managed: boolean; document: s
     return unverified(workspaceId, problems[verified.reason])
   }
   const doc = verified.payload
-  if (now > doc.exp + ENTITLEMENTS_GRACE_SECONDS) return unverified(workspaceId, `The plan expired on ${new Date(doc.exp * 1000).toISOString().slice(0, 10)} and has not been renewed.`)
+  if (now > doc.exp + ENTITLEMENTS_GRACE_SECONDS)
+    return unverified(
+      workspaceId,
+      `The plan expired on ${new Date(doc.exp * 1000).toISOString().slice(0, 10)} and has not been renewed.`,
+    )
   const l = doc.limits
   return {
     managed: true,
     status: now > doc.exp ? 'grace' : 'active',
-    problem: now > doc.exp ? `The plan expired on ${new Date(doc.exp * 1000).toISOString().slice(0, 10)}; it keeps applying for a few days while it's renewed.` : null,
+    problem:
+      now > doc.exp
+        ? `The plan expired on ${new Date(doc.exp * 1000).toISOString().slice(0, 10)}; it keeps applying for a few days while it's renewed.`
+        : null,
     workspaceId,
     plan: doc.plan,
     limits: {
@@ -334,18 +407,43 @@ export async function resolveEntitlements(input: { managed: boolean; document: s
 }
 
 /** Checks and parses an owner-bootstrap token (signature, typ, workspace, lifetime). Replay is checked by the caller. */
-export async function verifyOwnerBootstrapToken(token: string, input: { publicKeys: string | null | undefined; workspaceId: string | null | undefined; now?: Date }): Promise<DocumentResult<OwnerBootstrapPayload>> {
-  return verifyShortLivedToken(token, { ...input, typ: OWNER_BOOTSTRAP_TYP, shape: ownerBootstrapPayloadShape, maxTtlSeconds: OWNER_BOOTSTRAP_MAX_TTL_SECONDS })
+export async function verifyOwnerBootstrapToken(
+  token: string,
+  input: { publicKeys: string | null | undefined; workspaceId: string | null | undefined; now?: Date },
+): Promise<DocumentResult<OwnerBootstrapPayload>> {
+  return verifyShortLivedToken(token, {
+    ...input,
+    typ: OWNER_BOOTSTRAP_TYP,
+    shape: ownerBootstrapPayloadShape,
+    maxTtlSeconds: OWNER_BOOTSTRAP_MAX_TTL_SECONDS,
+  })
 }
 
 /**
  * Checks and parses a control token for `/api/managed/<audience>` (signature, `typ: ticketer-control+jws`, workspace,
  * `aud`, at most 5 minutes; for `cron`, a known `schedule`). Replay is checked by the caller.
  */
-export async function verifyControlToken(token: string, input: { audience: ControlAudience; publicKeys: string | null | undefined; workspaceId: string | null | undefined; now?: Date }): Promise<DocumentResult<ControlTokenPayload>> {
-  const verified = await verifyShortLivedToken(token, { ...input, typ: CONTROL_TYP, shape: controlTokenPayloadShape, maxTtlSeconds: CONTROL_TOKEN_MAX_TTL_SECONDS })
+export async function verifyControlToken(
+  token: string,
+  input: {
+    audience: ControlAudience
+    publicKeys: string | null | undefined
+    workspaceId: string | null | undefined
+    now?: Date
+  },
+): Promise<DocumentResult<ControlTokenPayload>> {
+  const verified = await verifyShortLivedToken(token, {
+    ...input,
+    typ: CONTROL_TYP,
+    shape: controlTokenPayloadShape,
+    maxTtlSeconds: CONTROL_TOKEN_MAX_TTL_SECONDS,
+  })
   if (verified.ok && input.audience === 'cron' && !isSchedule(verified.payload.schedule)) {
-    return { ok: false, reason: 'payload', error: `malformed payload: schedule must be one of ${SCHEDULES.map((s) => `"${s}"`).join(', ')}` }
+    return {
+      ok: false,
+      reason: 'payload',
+      error: `malformed payload: schedule must be one of ${SCHEDULES.map((s) => `"${s}"`).join(', ')}`,
+    }
   }
   return verified
 }
@@ -363,7 +461,12 @@ export interface PlanLimitExceeded {
 }
 
 /** null when `current + adding` fits within the limit (or there is none); otherwise what was exceeded. */
-export function planLimitExceeded(ent: Entitlements, name: PlanLimitName, current: number, adding = 1): PlanLimitExceeded | null {
+export function planLimitExceeded(
+  ent: Entitlements,
+  name: PlanLimitName,
+  current: number,
+  adding = 1,
+): PlanLimitExceeded | null {
   const max = ent.limits[name]
   if (max === null || max === undefined || adding <= 0) return null
   if (current + adding <= max) return null
@@ -378,7 +481,8 @@ const LIMIT_WORDS: Record<PlanLimitExceeded['limit'], (max: number) => string> =
   storageBytes: (n) => `${formatPlanBytes(n)} of file storage`,
   alertChannels: (n) => `${n} alert ${n === 1 ? 'channel' : 'channels'}`,
   automations: (n) => `${n} ${n === 1 ? 'automation' : 'automations'}`,
-  monitorMinIntervalSec: (n) => `checks every ${n >= 60 ? `${Math.round(n / 60)} minute${n === 60 ? '' : 's'}` : `${n} seconds`} at most`,
+  monitorMinIntervalSec: (n) =>
+    `checks every ${n >= 60 ? `${Math.round(n / 60)} minute${n === 60 ? '' : 's'}` : `${n} seconds`} at most`,
 }
 
 export function planLimitMessage(problem: PlanLimitExceeded) {

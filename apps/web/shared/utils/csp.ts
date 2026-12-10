@@ -11,7 +11,9 @@ export type CspMode = 'enforce' | 'report-only' | 'off'
 
 /** NUXT_CONTENT_SECURITY_POLICY: `report-only` or `off`; anything else (and unset) enforces the policy. */
 export function parseCspMode(value: unknown): CspMode {
-  const text = String(value ?? '').trim().toLowerCase()
+  const text = String(value ?? '')
+    .trim()
+    .toLowerCase()
   if (text === 'report-only' || text === 'report_only' || text === 'reportonly') return 'report-only'
   if (text === 'off' || text === 'false' || text === 'none' || text === '0' || text === 'no') return 'off'
   return 'enforce'
@@ -20,7 +22,11 @@ export function parseCspMode(value: unknown): CspMode {
 /** Where each bot-protection provider loads its script and widget from. */
 const CAPTCHA_SOURCES = {
   turnstile: ['https://challenges.cloudflare.com'],
-  recaptcha: ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/', 'https://www.recaptcha.net/recaptcha/'],
+  recaptcha: [
+    'https://www.google.com/recaptcha/',
+    'https://www.gstatic.com/recaptcha/',
+    'https://www.recaptcha.net/recaptcha/',
+  ],
 } as const
 
 /**
@@ -35,7 +41,12 @@ export function inlineScripts(html: string): string[] {
     if (/\ssrc\s*=/i.test(` ${attrs}`)) continue
     const type = /\stype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(` ${attrs}`)
     const value = (type?.[1] ?? type?.[2] ?? type?.[3] ?? '').trim().toLowerCase()
-    if (value && !['module', 'importmap', 'speculationrules'].includes(value) && !/^(text|application)\/(x-)?(java|ecma)script$/.test(value)) continue
+    if (
+      value &&
+      !['module', 'importmap', 'speculationrules'].includes(value) &&
+      !/^(text|application)\/(x-)?(java|ecma)script$/.test(value)
+    )
+      continue
     found.push(match[2] ?? '')
   }
   return found

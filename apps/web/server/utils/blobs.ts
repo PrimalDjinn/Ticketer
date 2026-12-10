@@ -8,9 +8,14 @@ import { blob } from 'hub:blob'
  * Returns the stored pathname: save that, and use it unchanged to read or delete the blob later (older rows without a
  * prefix keep working).
  */
-export async function putBlob(pathname: string, body: Parameters<typeof blob.put>[1], options?: Parameters<typeof blob.put>[2]) {
+export async function putBlob(
+  pathname: string,
+  body: Parameters<typeof blob.put>[1],
+  options?: Parameters<typeof blob.put>[2],
+) {
   const m = managedConfig()
-  if (m.managed && !m.workspaceId) throw createError({ status: 500, message: 'Storage is not set up: NUXT_WORKSPACE_ID is missing' })
+  if (m.managed && !m.workspaceId)
+    throw createError({ status: 500, message: 'Storage is not set up: NUXT_WORKSPACE_ID is missing' })
   const key = managedBlobKey(m.managed ? m.workspaceId : null, pathname)
   await blob.put(key, body, options)
   return key
@@ -19,7 +24,9 @@ export async function putBlob(pathname: string, body: Parameters<typeof blob.put
 /** The name a stored blob is served under: its pathname without the workspace prefix (`avatars/…`, `branding/…`). */
 export function unprefixedBlobPath(pathname: string) {
   const m = managedConfig()
-  return m.managed && m.workspaceId && pathname.startsWith(`${m.workspaceId}/`) ? pathname.slice(m.workspaceId.length + 1) : pathname
+  return m.managed && m.workspaceId && pathname.startsWith(`${m.workspaceId}/`)
+    ? pathname.slice(m.workspaceId.length + 1)
+    : pathname
 }
 
 /** Where a blob served under `pathname` (e.g. `avatars/x.png`) is stored: prefixed in managed mode, else as-is. */

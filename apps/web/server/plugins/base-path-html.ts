@@ -10,6 +10,7 @@ export default defineNitroPlugin((nitroApp) => {
   const prefix = joinBasePath(base, assets)
   const pattern = new RegExp(`url\\((['"]?)${assets.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g')
   nitroApp.hooks.hook('render:response', (response) => {
-    if (typeof response.body === 'string') response.body = response.body.replace(pattern, (_, quote: string) => `url(${quote}${prefix}`)
+    if (typeof response.body === 'string')
+      response.body = response.body.replace(pattern, (_, quote: string) => `url(${quote}${prefix}`)
   })
 })
