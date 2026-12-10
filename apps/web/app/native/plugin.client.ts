@@ -273,13 +273,25 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
         registration = await native.pushRegister(key?.publicKey ?? null)
       }
       if (!registration?.token) return
-      const keys = registration.p256dh && registration.auth ? { p256dh: registration.p256dh, auth: registration.auth } : undefined
+      const keys =
+        registration.p256dh && registration.auth ? { p256dh: registration.p256dh, auth: registration.auth } : undefined
       await serverFetch('/api/push/devices', {
         method: 'POST',
         body:
           registration.provider === 'unifiedpush'
-            ? { provider: 'unifiedpush', platform: 'android', endpoint: registration.token, keys, appVersion: info.version }
-            : { provider: registration.provider, platform: info.platform, token: registration.token, appVersion: info.version },
+            ? {
+                provider: 'unifiedpush',
+                platform: 'android',
+                endpoint: registration.token,
+                keys,
+                appVersion: info.version,
+              }
+            : {
+                provider: registration.provider,
+                platform: info.platform,
+                token: registration.token,
+                appVersion: info.version,
+              },
       })
       pushing = true
     } catch (error) {

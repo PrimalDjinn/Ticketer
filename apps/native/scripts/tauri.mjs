@@ -219,7 +219,9 @@ function patchEntitlements(dir) {
       const apsEntry = `\n\t<key>aps-environment</key>\n\t<string>${releasing ? 'production' : 'development'}</string>`
       writeFileSync(
         path,
-        /<dict\s*\/>/.test(plist) ? plist.replace(/<dict\s*\/>/, `<dict>${apsEntry}\n</dict>`) : plist.replace('<dict>', `<dict>${apsEntry}`),
+        /<dict\s*\/>/.test(plist)
+          ? plist.replace(/<dict\s*\/>/, `<dict>${apsEntry}\n</dict>`)
+          : plist.replace('<dict>', `<dict>${apsEntry}`),
       )
     }
   }

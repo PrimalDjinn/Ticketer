@@ -24,7 +24,7 @@ app instead, see [Install the desktop and mobile apps](/guide/apps).
 | Native code in the pages | `apps/web/app/native/`                      | The Connect screen; points `$fetch`, `useFetch` and realtime at the chosen server with the app's token.                                        |
 | Shell                    | `apps/native/src-tauri`                     | Tauri 2 (Rust): saved servers, sign-in, tokens, the `server` file protocol, tray, updates, notifications.                                      |
 | Build wrapper            | `apps/native/scripts/tauri.mjs`             | Runs the Tauri CLI with signing set up from the environment.                                                                                   |
-| Push plugin              | `apps/native/src-tauri/plugins/push`        | Push registration and taps on phones: FCM and UnifiedPush on Android (Kotlin), APNs on iOS (Swift).                                           |
+| Push plugin              | `apps/native/src-tauri/plugins/push`        | Push registration and taps on phones: FCM and UnifiedPush on Android (Kotlin), APNs on iOS (Swift).                                            |
 | Push relay               | `apps/push-relay`                           | A Cloudflare Worker (or Node server) that sends pushes to FCM and APNs for Ticketer servers. See its `README.md`.                              |
 
 Sign-in uses the server's OAuth 2.1 authorization server: the app is the built-in public client `tenzi-app`, with
@@ -66,11 +66,11 @@ install signed with another key.
 On phones, the app registers for pushes with the server it signed in to (`POST /api/push/devices`), and shows the
 pushes the server sends. See [Set up push notifications for the app](/admin/push-notifications) for the server's side.
 
-| Platform | How the app gets pushes | What the build needs |
-| --- | --- | --- |
-| Android | FCM when the build has a Firebase configuration and the phone has Google Play services; otherwise UnifiedPush, when a distributor app such as ntfy is installed | `TENZI_GOOGLE_SERVICES_JSON`: the Firebase project's `google-services.json` (its contents), or `TENZI_GOOGLE_SERVICES_FILE`, its path. Without it, the APK uses UnifiedPush only. |
-| iOS | APNs | A signed device build with the Push Notifications capability. `tauri.mjs` adds the `aps-environment` entitlement to the generated project. |
-| Desktop | None: notifications show while the app runs | — |
+| Platform | How the app gets pushes                                                                                                                                         | What the build needs                                                                                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android  | FCM when the build has a Firebase configuration and the phone has Google Play services; otherwise UnifiedPush, when a distributor app such as ntfy is installed | `TENZI_GOOGLE_SERVICES_JSON`: the Firebase project's `google-services.json` (its contents), or `TENZI_GOOGLE_SERVICES_FILE`, its path. Without it, the APK uses UnifiedPush only. |
+| iOS      | APNs                                                                                                                                                            | A signed device build with the Push Notifications capability. `tauri.mjs` adds the `aps-environment` entitlement to the generated project.                                        |
+| Desktop  | None: notifications show while the app runs                                                                                                                     | —                                                                                                                                                                                 |
 
 `google-services.json` is never committed. `tauri.mjs` writes the values the Google Services Gradle plugin would
 generate into `src-tauri/gen/android/app/src/main/res/values/tenzi-firebase.xml`, and Firebase starts from those.
