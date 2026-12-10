@@ -4,7 +4,7 @@ definePageMeta({ middleware: ['auth', 'admin'] })
 
 type Mail = { transport: 'cloudflare' | 'smtp' | 'none'; from: { value: string } }
 const { site } = useSite()
-const [{ data: mail }, { data: providers }, { data: settings }, { data: reminders }, { data: captcha }, { data: github }, { data: api }, { data: hooks }, { data: apps }, { data: autos }, { data: ai }] = await Promise.all([
+const [{ data: mail }, { data: providers }, { data: settings }, { data: reminders }, { data: captcha }, { data: github }, { data: api }, { data: hooks }, { data: apps }, { data: autos }, { data: ai }, { data: push }] = await Promise.all([
   useFetch<Mail>('/api/settings/mail'),
   useFetch<{ password: boolean; oidc: { name: string } | null }>('/api/auth/providers'),
   useFetch<{ signup: SignupMode }>('/api/settings'),
@@ -16,6 +16,7 @@ const [{ data: mail }, { data: providers }, { data: settings }, { data: reminder
   useFetch<{ apps: { enabled: boolean; pendingScopes: string[] | null }[] }>('/api/settings/apps'),
   useFetch<{ automations: { enabled: boolean; lastError: string | null }[] }>('/api/settings/automations'),
   useFetch<{ enabled: boolean; problem: string | null; features: Record<string, boolean> }>('/api/settings/ai'),
+  useFetch<{ content: 'title' | 'first_line'; transport: { fcm: string | null; apns: string | null; problem: string | null } }>('/api/settings/push'),
 ])
 
 const signupLabel: Record<SignupMode, string> = {
@@ -83,6 +84,17 @@ const rows = computed(() => [
       : reminders.value.enabled
         ? `Every day at ${String(reminders.value.hour).padStart(2, '0')}:00 (${reminders.value.timeZone})`
         : 'Off',
+  },
+  {
+    icon: 'i-lucide-smartphone',
+    title: 'Push notifications',
+    to: '/settings/push',
+    ok: !!push.value?.transport.fcm && !push.value.transport.problem,
+    status: !push.value
+      ? 'Unknown'
+      : push.value.transport.problem
+        ? push.value.transport.problem
+        : `${push.value.transport.fcm || push.value.transport.apns ? 'Phones get pushes' : 'Only through UnifiedPush: no push relay is set up'} · ${push.value.content === 'title' ? 'title only' : 'title and first line'}`,
   },
   {
     icon: 'i-lucide-github',

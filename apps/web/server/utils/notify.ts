@@ -18,9 +18,23 @@ export function wantsEmail(user: { emailNotifications: boolean | null; role: Use
 
 /**
  * Stores a notification and delivers it: live to open tabs (realtime), and — for when no tab is open — as a Web Push
- * message to the person's subscribed browsers and, if they want it, by email. Push and email run after the response.
+ * message to the person's subscribed browsers, as a push to the phones their app registered (server/utils/push/), and,
+ * if they want it, by email. Pushes and email run after the response.
  */
-export async function notify(event: H3Event, userIds: string | string[], data: { type: string; message: string; link?: string }) {
+export interface NotifyData {
+  type: string
+  message: string
+  link?: string
+  /**
+   * For phone pushes when admins keep them to headlines (server/utils/push/payload.ts): `message` without the text
+   * someone wrote, when it quotes them. Only for pushes; the app and emails show `message`.
+   */
+  summary?: string
+  /** For phone pushes with the first line: the first line of the comment or message, readable by every recipient. */
+  firstLine?: string | null
+}
+
+export async function notify(event: H3Event, userIds: string | string[], data: NotifyData) {
   const ids = [...new Set(Array.isArray(userIds) ? userIds : [userIds])]
   if (!ids.length) return
   const values = ids.map((userId) => ({ userId, type: data.type, message: data.message, link: data.link ?? null }))
@@ -29,11 +43,11 @@ export async function notify(event: H3Event, userIds: string | string[], data: {
     publish(event, channels.user(row.userId), { type: 'notification', body: toNotificationDTO(row) })
   }
   event.waitUntil(
-    deliverAway(event, rows).catch((error) => log.error('delivery failed', error instanceof Error ? error.message : String(error))),
+    deliverAway(event, rows, data).catch((error) => log.error('delivery failed', error instanceof Error ? error.message : String(error))),
   )
 }
 
-async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$inferSelect)[]) {
+async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$inferSelect)[], data: NotifyData) {
   const userIds = rows.map((r) => r.userId)
   const [subscriptions, people] = await Promise.all([
     db.select().from(schema.pushSubscriptions).where(inList(schema.pushSubscriptions.userId, userIds)),
@@ -50,6 +64,13 @@ async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$i
   // Suspended people can't open what they'd be sent to: they keep the in-app notification only.
   const suspended = new Set(people.filter((p) => p.suspendedAt).map((p) => p.id))
 
+  // The app on phones
+  const phones = pushToDevices(
+    event,
+    rows.map((row) => ({ id: row.id, userId: row.userId, message: row.message, link: row.link, summary: data.summary, firstLine: data.firstLine })),
+    { skipUserIds: suspended },
+  ).catch((error) => log.error('phone push failed', error instanceof Error ? error.message : String(error)))
+
   // Web Push
   const gone: number[] = []
   await Promise.all(
@@ -61,6 +82,7 @@ async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$i
     }),
   )
   if (gone.length) await db.delete(schema.pushSubscriptions).where(inList(schema.pushSubscriptions.id, gone))
+  await phones
 
   // Email
   for (const row of rows) {

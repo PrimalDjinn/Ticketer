@@ -174,9 +174,11 @@ get an email; then your password alone signs you in. Set up two-factor sign-in a
 ## See where you're signed in
 
 **Signed-in devices** lists every browser signed in to your account, with the browser and system, when it was last
-active and its network address. **This device** marks the browser you're using.
+active and its network address. Sign-ins of the desktop and mobile app are listed too, as **Tenzi app on Android** (or
+the system it runs on). **This device** marks the browser or app you're using. The list works in the app as well.
 
-- To sign out one device, select **Sign out** in its row. Signing out **This device** signs you out here.
+- To sign out one device, select **Sign out** in its row. Signing out **This device** signs you out here. Signing out
+  an app also stops push notifications to that phone.
 - To sign out every other device, select **Sign out everywhere else**.
 
 A signed-out device goes to the sign-in page on its next request. Devices not used for 90 days are removed and signed
@@ -186,13 +188,14 @@ Some changes sign out your other devices for you:
 
 | Change | Effect |
 | --- | --- |
-| You change your password | Every other device is signed out. |
-| You reset your password with a reset link | Every device is signed out; the browser you reset in is signed in (after the second factor, if two-factor sign-in is on). |
-| An admin suspends your account | Every device is signed out. |
+| You change your password | Every other device is signed out, including the desktop and mobile app everywhere except where you made the change. |
+| You reset your password with a reset link | Every device is signed out, including the app; the browser you reset in is signed in (after the second factor, if two-factor sign-in is on). |
+| An admin resets your two-factor sign-in | The desktop and mobile app is signed out everywhere. Sign in again with your password. |
+| An admin suspends your account | Every device is signed out, including the app. |
 
-Access tokens (under **Access tokens**) aren't devices: they keep working until you revoke them. The same goes for the
-desktop and mobile app: it stays signed in until you sign out in the app, or revoke **Tenzi app** under
-**Access tokens**. See [Use the desktop and mobile apps](/use/apps#sign-out).
+Access tokens (under **Access tokens**) aren't devices: they keep working until you revoke them. The desktop and
+mobile app stays signed in until you sign out in the app or one of the changes above happens. See
+[Use the desktop and mobile apps](/use/apps#sign-out).
 
 ## What's next
 

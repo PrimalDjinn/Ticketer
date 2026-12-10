@@ -31,8 +31,9 @@ export default defineEventHandler(async (event) => {
     .where(eq(schema.users.id, reset.userId))
     .returning()
   await db.update(schema.passwordResets).set({ usedAt: new Date() }).where(eq(schema.passwordResets.userId, reset.userId))
-  // Whoever knew the old password is signed out everywhere.
+  // Whoever knew the old password is signed out everywhere, in browsers and in the app.
   await revokeSessions(reset.userId)
+  await revokeAppGrants(reset.userId)
   // Proving the mailbox lifts a sign-in lock on the account.
   if (user?.email) await clearRateLimit(authLimit('loginAccount', await emailKey(user.email)).key)
 

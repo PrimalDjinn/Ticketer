@@ -59,8 +59,8 @@ something.
 
 The row shows **Suspended**. From that moment:
 
-- they're signed out on every device, and can't sign in with a password, single sign-on, a reset link, or a login link
-  or launch link from another app;
+- they're signed out on every device, including the desktop and mobile app, and can't sign in with a password,
+  single sign-on, a reset link, or a login link or launch link from another app;
 - their access tokens and connected AI assistants are refused with `account_suspended`;
 - they can't be assigned tickets, tasks or support chats, or be @mentioned, and they get no push or notification
   email;

@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { deriveSecret } from 'nuxt/server'
 import { db, schema } from 'hub:db'
 
@@ -43,18 +43,49 @@ export async function authenticateNativeToken(event: H3Event, raw: string) {
   const user = toPublicUser(owner)
   event.context.apiUser = user
   event.context.apiTokenId = token.id
+  event.context.nativeAppGrant = token.id
   event.context.sessionAccount = owner
   setEventActor(event, { type: 'user', id: user.id, name: user.name })
   if (!token.lastUsedAt || Date.now() - token.lastUsedAt.getTime() > 60_000) {
+    // The pages' requests come from the system's web view, whose user agent names the device (Account > Devices).
+    const ip = clientIp(event)?.slice(0, 64) ?? null
+    const userAgent = getRequestHeader(event, 'user-agent')?.slice(0, 512) || null
     event.waitUntil(
       db
         .update(schema.apiTokens)
-        .set({ lastUsedAt: new Date() })
+        .set({ lastUsedAt: new Date(), ...(ip && { ip }), ...(userAgent && !userAgent.startsWith('Tenzi/') && { userAgent }) })
         .where(eq(schema.apiTokens.id, token.id))
         .then(() => {}),
     )
   }
   return { user, token }
+}
+
+/**
+ * Signs a person out of the app on every device, or every device but `except` (the app grant making the change): their
+ * access and refresh tokens stop working at once. Used when the password changes or is reset, when an admin resets
+ * their two-factor sign-in, and on suspension. Returns how many sign-ins ended.
+ */
+export async function revokeAppGrants(userId: string, options: { except?: string | null } = {}) {
+  const rows = await db
+    .delete(schema.apiTokens)
+    .where(
+      and(
+        eq(schema.apiTokens.userId, userId),
+        eq(schema.apiTokens.clientId, NATIVE_APP.clientId),
+        options.except ? ne(schema.apiTokens.id, options.except) : undefined,
+      ),
+    )
+    .returning({ id: schema.apiTokens.id })
+  // Its phones stop getting pushes (the foreign key does this too where SQLite enforces it).
+  if (rows.length) await db.delete(schema.pushDevices).where(inList(schema.pushDevices.grantId, rows.map((r) => r.id)))
+  if (rows.length) log.info('app sign-ins ended', { userId, count: rows.length })
+  return rows.length
+}
+
+/** The app grant (api_tokens row) behind this request, when the app is making it. */
+export function currentAppGrant(event: H3Event): string | null {
+  return (event.context.nativeAppGrant as string | undefined) ?? null
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

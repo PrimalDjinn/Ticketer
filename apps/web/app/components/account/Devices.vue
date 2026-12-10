@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Account page: the browsers signed in to this account, with Sign out per device and everywhere else. */
+/** Account page: the browsers and app sign-ins on this account, with Sign out per device and everywhere else. */
 const toast = useToast()
 const { clear } = useUserSession()
 const { data: devices, refresh } = await useFetch<DeviceDTO[]>('/api/account/sessions', { default: () => [] })
@@ -11,7 +11,8 @@ async function signOut(device: DeviceDTO) {
   try {
     const result = await $fetch<{ current: boolean }>(`/api/account/sessions/${encodeURIComponent(device.id)}`, { method: 'DELETE' })
     if (result.current) {
-      await clear()
+      // The app's grant is already gone, so its own sign-out request may be refused: that signs it out too.
+      await clear().catch(() => {})
       return navigateTo('/auth/login')
     }
     toast.add({ title: `Signed out ${device.label}`, color: 'success' })
@@ -47,13 +48,13 @@ defineExpose({ refresh: async () => void (await refresh()) })
     <div class="flex flex-wrap items-end justify-between gap-2">
       <div>
         <h2 class="font-semibold text-highlighted">Signed-in devices</h2>
-        <p class="mt-1 text-sm text-muted">Browsers where you're signed in. Sign out any you don't recognise, then change your password.</p>
+        <p class="mt-1 text-sm text-muted">Browsers and apps where you're signed in. Sign out any you don't recognise, then change your password.</p>
       </div>
       <UButton v-if="others.length" size="sm" color="neutral" variant="outline" icon="i-lucide-log-out" label="Sign out everywhere else" :loading="busy === 'others'" @click="signOutOthers" />
     </div>
     <ul class="divide-y divide-default rounded-lg border border-default">
       <li v-for="device in devices" :key="device.id" class="flex items-center gap-3 px-4 py-3">
-        <UIcon :name="device.mobile ? 'i-lucide-smartphone' : 'i-lucide-monitor'" class="size-5 shrink-0 text-muted" />
+        <UIcon :name="device.kind === 'app' ? 'i-lucide-app-window' : device.mobile ? 'i-lucide-smartphone' : 'i-lucide-monitor'" class="size-5 shrink-0 text-muted" />
         <div class="min-w-0 flex-1">
           <p class="flex flex-wrap items-center gap-2 text-sm font-medium text-highlighted">
             {{ device.label }}

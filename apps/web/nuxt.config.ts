@@ -170,6 +170,16 @@ export default defineNuxtConfig({
       allowPassword: '',
       redirectUrl: '', // only behind proxies that hide the public origin: https://tickets.example.com/auth/oidc/callback
     },
+    // Pushes to the desktop and mobile app on phones (server/utils/push/). FCM and APNs only accept the app publisher's
+    // credentials, so they go through a push relay (apps/push-relay): its address and this server's key
+    // (`<id>.<secret>`), NUXT_PUSH_RELAY_URL and NUXT_PUSH_RELAY_KEY. Managed workspaces get both from the control plane.
+    push: {
+      relayUrl: '',
+      relayKey: '',
+    },
+    // NUXT_FCM_SERVICE_ACCOUNT: a Firebase service account (JSON) to send Android pushes straight to FCM, for servers
+    // whose people use their own build of the app. Wins over the relay for FCM; APNs still needs the relay.
+    fcmServiceAccount: '',
     // Managed mode, for a hosting service that runs one workspace per team (apps/docs/guide/managed-mode.md). Self-hosted
     // instances leave all of these empty: no limits, every setting editable. See server/utils/entitlements.ts.
     managed: '', // NUXT_MANAGED=true turns it on

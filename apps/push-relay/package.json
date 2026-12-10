@@ -1,0 +1,23 @@
+{
+  "name": "@ticketer/push-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The push relay: forwards pushes from Ticketer servers to FCM and APNs with the app publisher's credentials. A Cloudflare Worker, or a Node server where APNs needs HTTP/2.",
+  "scripts": {
+    "dev": "wrangler dev --config wrangler.jsonc",
+    "deploy": "wrangler deploy --config wrangler.jsonc",
+    "start:node": "node src/node.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ticketer/push": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.1"
+  }
+}

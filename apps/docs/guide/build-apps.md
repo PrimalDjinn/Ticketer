@@ -24,6 +24,8 @@ app instead, see [Install the desktop and mobile apps](/guide/apps).
 | Native code in the pages | `apps/web/app/native/`                      | The Connect screen; points `$fetch`, `useFetch` and realtime at the chosen server with the app's token.                                        |
 | Shell                    | `apps/native/src-tauri`                     | Tauri 2 (Rust): saved servers, sign-in, tokens, the `server` file protocol, tray, updates, notifications.                                      |
 | Build wrapper            | `apps/native/scripts/tauri.mjs`             | Runs the Tauri CLI with signing set up from the environment.                                                                                   |
+| Push plugin              | `apps/native/src-tauri/plugins/push`        | Push registration and taps on phones: FCM and UnifiedPush on Android (Kotlin), APNs on iOS (Swift).                                           |
+| Push relay               | `apps/push-relay`                           | A Cloudflare Worker (or Node server) that sends pushes to FCM and APNs for Ticketer servers. See its `README.md`.                              |
 
 Sign-in uses the server's OAuth 2.1 authorization server: the app is the built-in public client `tenzi-app`, with
 PKCE and the redirect `llc.chiba.tenzi://oauth`. Its tokens act like a browser session on every route, and nowhere
@@ -59,6 +61,28 @@ Without signing material, local builds make throwaway keys in `apps/native/.taur
 so the update path is exercised, and an Android keystore, so the APK installs. Throwaway-signed APKs can't update an
 install signed with another key.
 
+## Push notifications
+
+On phones, the app registers for pushes with the server it signed in to (`POST /api/push/devices`), and shows the
+pushes the server sends. See [Set up push notifications for the app](/admin/push-notifications) for the server's side.
+
+| Platform | How the app gets pushes | What the build needs |
+| --- | --- | --- |
+| Android | FCM when the build has a Firebase configuration and the phone has Google Play services; otherwise UnifiedPush, when a distributor app such as ntfy is installed | `TENZI_GOOGLE_SERVICES_JSON`: the Firebase project's `google-services.json` (its contents), or `TENZI_GOOGLE_SERVICES_FILE`, its path. Without it, the APK uses UnifiedPush only. |
+| iOS | APNs | A signed device build with the Push Notifications capability. `tauri.mjs` adds the `aps-environment` entitlement to the generated project. |
+| Desktop | None: notifications show while the app runs | — |
+
+`google-services.json` is never committed. `tauri.mjs` writes the values the Google Services Gradle plugin would
+generate into `src-tauri/gen/android/app/src/main/res/values/tenzi-firebase.xml`, and Firebase starts from those.
+The Android app's package name in Firebase must be `llc.chiba.tenzi`.
+
+FCM pushes for the published app go through the push relay, which holds the same Firebase project's service account.
+If you publish your own build with your own Firebase project, its servers can send FCM directly with
+`NUXT_FCM_SERVICE_ACCOUNT` instead.
+
+Android builds and the Kotlin code are checked in CI. The iOS plugin compiles in CI's simulator build; APNs only works
+in a signed device build, which needs the Apple Developer account.
+
 ## Signing and release secrets
 
 Pushing a tag `v*` runs `.github/workflows/native.yml`. It builds every platform into a draft GitHub release, with
@@ -71,6 +95,7 @@ Pushing a tag `v*` runs `.github/workflows/native.yml`. It builds every platform
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`      | Secrets  | Signing the APK and AAB: `base64 -w0 release.jks`. Keep the keystore safe; Android only updates an app signed with the same key.                                   |
 | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` | Secrets  | Signing the macOS app (a Developer ID Application certificate, as base64 `.p12`).                                                                                  |
 | `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`                               | Secrets  | Notarizing the macOS app (an app-specific password).                                                                                                               |
+| `TENZI_GOOGLE_SERVICES_JSON`                                                | Secret   | FCM in the Android app: the Firebase project's `google-services.json`. Without it, Android pushes come through UnifiedPush only.                                   |
 
 Windows code signing isn't set up yet. Build-time settings for forks: `TENZI_HOSTED_URL` (the address offered by
 **Sign in to Tenzi**) and `TENZI_UPDATE_URL` (where `latest.json` is).
@@ -81,5 +106,6 @@ where installed apps look for updates.
 ## What's next
 
 - [Install the desktop and mobile apps](/guide/apps)
+- [Set up push notifications for the app](/admin/push-notifications)
 - [Local development](/guide/local-development)
 - The store checklist in `apps/native/store/README.md`

@@ -26,6 +26,7 @@ const groups = computed<{ label: string; items: NavigationMenuItem[] }[]>(() => 
       { label: 'Sign-in', icon: 'i-lucide-key-round', to: '/settings/sign-in' },
       { label: 'Bot protection', icon: 'i-lucide-shield-check', to: '/settings/bot-protection' },
       { label: 'Reminders', icon: 'i-lucide-alarm-clock', to: '/settings/reminders' },
+      { label: 'Push notifications', icon: 'i-lucide-smartphone', to: '/settings/push' },
     ],
   },
   {

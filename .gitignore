@@ -33,3 +33,12 @@ apps/native/.tauri
 signing.key
 signing.key.pub
 .native-server
+
+# Push relay (apps/push-relay): local settings for wrangler dev
+.dev.vars
+# The app's own Tauri plugins (apps/native/src-tauri/plugins): lockfile (the app's is used), generated mobile glue
+apps/native/src-tauri/plugins/*/Cargo.lock
+apps/native/src-tauri/plugins/*/android/.tauri
+apps/native/src-tauri/plugins/*/android/build
+apps/native/src-tauri/plugins/*/ios/.tauri
+apps/native/src-tauri/plugins/*/ios/.build

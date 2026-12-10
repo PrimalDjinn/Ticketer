@@ -67,6 +67,26 @@ notifications.
 
 On iPhone and iPad, push notifications work only after you add Ticketer to the Home Screen and open it from there.
 
+## On your phone, in the app
+
+If you use Tenzi, the mobile app, your notifications also arrive on your phone as push notifications, even when the
+app is closed.
+
+1. Sign in to the app. See [Use the desktop and mobile apps](/use/apps).
+2. Allow notifications when the phone asks.
+
+Tap a push to open its page in the app. If you use the app with several servers, it switches to the right one first.
+
+What a push shows depends on your workspace: the workspace's name and one line about what happened, such as
+`Jane replied on “Printer jams”`, and, if your admin chose it, the first line of the reply. It never shows other
+people's email addresses or anything you can't see in the app.
+
+Pushes stop when you sign out of the app on that phone, or sign it out under **Account** > **Signed-in devices**.
+**Send a test** on the **Account** page reaches your phones too.
+
+On Android without Google Play services, install a UnifiedPush app such as [ntfy](https://ntfy.sh) and open Tenzi
+again: pushes then come through it.
+
 ## Email copies
 
 Ticketer can also email you a copy of each notification, with a link to the page. Copies are sent whether or not you
@@ -120,4 +140,5 @@ Admins can find push errors in the server log under the tag `[push]`.
 - [Work with tickets](/use/tickets)
 - [Manage your account](/use/account)
 - [Set up email](/admin/email)
+- [Set up push notifications for the app](/admin/push-notifications) (admins)
 - [Troubleshooting](/reference/troubleshooting#push-notifications-stopped-working-for-everyone)

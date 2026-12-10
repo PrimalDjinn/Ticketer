@@ -114,7 +114,9 @@ async fn serve(app: &AppHandle, request: &Request<Vec<u8>>) -> AppResult<Respons
         .map_err(|e| AppError::server(e.to_string()))
 }
 
-/// Downloads a server file and opens it with the system: into Downloads on desktop; on phones the browser opens it.
+/// Downloads a server file and opens it with the system: into Downloads on desktop. Phones open attachments through a
+/// short-lived signed link from the server instead (app/native/plugin.client.ts); this is their fallback for servers
+/// without such links, and the browser may ask to sign in there.
 #[tauri::command]
 pub async fn file_open(app: AppHandle, path: String) -> AppResult<()> {
     #[cfg(mobile)]

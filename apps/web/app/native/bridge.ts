@@ -46,6 +46,21 @@ export interface UpdateInfo {
   installable: boolean
 }
 
+export interface PushRegistration {
+  provider: 'fcm' | 'apns' | 'unifiedpush'
+  /** The FCM or APNs token, or the UnifiedPush endpoint; null while the distributor hasn't answered. */
+  token: string | null
+  p256dh?: string | null
+  auth?: string | null
+}
+
+export interface TappedPush {
+  /** A path on the server, such as `/tickets/12#comment-40`. */
+  link: string
+  /** The server's address (with any base path), so the app can switch to it first. */
+  server: string | null
+}
+
 export const native = {
   info: () => invoke<AppInfo>('app_info'),
   servers: () => invoke<ServerList>('servers_list'),
@@ -65,6 +80,11 @@ export const native = {
   openExternal: (url: string) => invoke<void>('open_external', { url }),
   /** Downloads a server file (`/files/…`) with the app's token and opens it with the system. */
   openFile: (path: string) => invoke<void>('file_open', { path }),
+  /** The phone's push registration (null on computers, or without Firebase and UnifiedPush). */
+  pushRegister: (vapid: string | null) => invoke<PushRegistration | null>('push_register', { vapid }),
+  pushUnregister: () => invoke<void>('push_unregister'),
+  /** The push notification the person tapped since the last call. */
+  pushTakeOpened: () => invoke<TappedPush | null>('push_take_opened'),
   checkUpdate: () => invoke<UpdateInfo | null>('update_check'),
   installUpdate: () => invoke<void>('update_install'),
 }

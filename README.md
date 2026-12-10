@@ -45,7 +45,8 @@ A pnpm workspace; [Turborepo](https://turborepo.com) runs and caches the tasks. 
 | `apps/web/` | The app: pages, API, realtime, database schema and migrations, `nuxt.config.ts` |
 | `apps/docs/` | The documentation site (VitePress) |
 | `apps/native/` | Tenzi, the desktop and mobile app (Tauri 2): Windows, macOS, Linux, Android, iOS |
-| `packages/` | Shared packages (none yet) |
+| `apps/push-relay/` | The push relay: sends pushes from Ticketer servers to FCM and APNs (Cloudflare Worker or Node) |
+| `packages/` | Shared packages: `push` (FCM, APNs and the relay protocol) |
 | `rfcs/` | Design proposals |
 | `skills/` | The AI skill for integrators |
 
@@ -94,6 +95,11 @@ pnpm native:build                        # installers for this computer
 A `v*` tag builds every platform into a draft GitHub release (`.github/workflows/native.yml`). Signing secrets, Android
 and iOS: see [Build the apps](apps/docs/guide/build-apps.md); installing: [Install the desktop and mobile
 apps](apps/docs/guide/apps.md).
+
+Pushes to the app on phones go through a push relay for FCM and APNs (`apps/push-relay`, deployed with
+`pnpm --filter @ticketer/push-relay run deploy`; its README lists the secrets), or straight to UnifiedPush. Servers
+set `NUXT_PUSH_RELAY_URL` and `NUXT_PUSH_RELAY_KEY`: see
+[Set up push notifications for the app](apps/docs/admin/push-notifications.md).
 
 ## Self-host with Docker
 

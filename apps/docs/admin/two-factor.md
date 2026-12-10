@@ -54,7 +54,8 @@ other than email first, such as a call or a chat you trust.
 
 Their authenticator app, passkeys and recovery codes are removed, and their password alone signs them in. They get an
 email saying an admin reset it. If the team requires two-factor sign-in, they're sent to set it up again after they
-sign in. You can't reset your own: use your **Account** page.
+sign in. The desktop and mobile app is signed out on every device, because the lost phone may still have it open.
+You can't reset your own: use your **Account** page.
 
 If they also forgot their password, send them a password reset link from the same menu. A reset link alone never turns
 two-factor sign-in off.

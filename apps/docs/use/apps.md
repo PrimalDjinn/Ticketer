@@ -53,9 +53,14 @@ server stays in the list.
 
 You can also end the app's sign-in from elsewhere:
 
+- Anyone: under **Account** > **Signed-in devices**, select **Sign out** next to **Tenzi app**, in the browser or
+  in the app on another device.
 - People on the team: in the browser, under **Account** > **Access tokens**, select **Revoke** next to
   **Tenzi app**.
 - Admins: under **Settings** > **API**, for anyone.
+
+The app is also signed out on every device when your password changes or is reset (except where you changed it), when
+an admin resets your two-factor sign-in, and when an admin suspends your account.
 
 The app then shows the Connect screen the next time it talks to the server.
 
@@ -75,13 +80,17 @@ While the app runs, it shows a system notification for each new notification whe
 computer, closing the window keeps the app running in the tray; select **Quit Tenzi** in the tray menu to stop it. To
 start the app when you log in, select **Start at login** in the tray menu. It's off until you turn it on.
 
-On Android, allow notifications when the app asks. Notifications only arrive while the app is open or in the
-background; the app doesn't receive push notifications yet.
+On Android and iPhone, allow notifications when the app asks. The app then registers your phone for push
+notifications, so they arrive even when the app is closed. Tap one to open its page. What pushes show, and how they
+reach your phone, is up to your admin: see [Get notifications](/use/notifications#on-your-phone-in-the-app).
+
+On Android without Google Play services, install a UnifiedPush app such as [ntfy](https://ntfy.sh) to get pushes.
 
 ## Files
 
 Pictures and attachments show in the app as in the browser. Opening an attachment on a computer saves it to your
-**Downloads** folder and opens it. On a phone, it opens in your browser, which may ask you to sign in.
+**Downloads** folder and opens it. On a phone, it opens in your browser through a download link made for you, so you
+don't sign in again there. The link works for 5 minutes; after that, open the file again from the app.
 
 ## What's next
 

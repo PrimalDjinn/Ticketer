@@ -40,9 +40,10 @@ export default defineEventHandler(async (event) => {
   const link = `/projects/${project!.key}/${task.number}#comment-${comment!.id}`
   const people = new Set([...(await members()).map((m) => m.id), ...(await agentUsers('mentionable')).map((m) => m.id)])
   const mentioned = await withoutSuspended(input.mentions.filter((uid) => people.has(uid) && uid !== user.id))
-  await notify(event, mentioned, { type: 'mention', message: `${user.name} mentioned you on ${ref}`, link })
+  const firstLine = plainFirstLine(input.body)
+  await notify(event, mentioned, { type: 'mention', message: `${user.name} mentioned you on ${ref}`, link, firstLine })
   // Followers (the assignee and creator among them) hear about the comment; people just mentioned already did.
-  await notifyTaskFollowers(event, id, user.id, { type: 'comment', message: `${user.name} commented on ${ref}: ${task.title}`, link }, mentioned)
+  await notifyTaskFollowers(event, id, user.id, { type: 'comment', message: `${user.name} commented on ${ref}: ${task.title}`, link, firstLine }, mentioned)
   await followTask(event, id, [user.id])
   // People (not apps, so agents can't set each other off) can start agents by mentioning them, and answer their questions.
   if (!event.context.apiAppId) {

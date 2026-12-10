@@ -4,7 +4,7 @@ import { blob } from 'hub:blob'
 import { db, schema } from 'hub:db'
 
 const params = z.object({ id: z.coerce.number().int().positive(), name: z.string().optional() })
-const query = z.object({ download: z.stringbool().optional() })
+const query = z.object({ download: z.stringbool().optional(), t: z.string().max(200).optional() })
 
 // Types a browser may render inline. Everything else downloads, so an uploaded HTML/SVG file can never run script
 // on this origin.
@@ -18,50 +18,17 @@ const ACTIVE = /^\s*([\w.+-]+\/[\w.+-]*script[\w.+-]*|text\/(css|html|xml)|appli
  */
 export default defineEventHandler(async (event) => {
   const { id } = await getValidatedRouterParams(event, params.parse)
-  const { download } = await getValidatedQuery(event, query.parse)
+  const { download, t } = await getValidatedQuery(event, query.parse)
   const file = await db.query.attachments.findFirst({ where: eq(schema.attachments.id, id) })
   if (!file) throw notFound()
 
   // Anonymous visitors may download files of public tickets (and of their public replies); everything else needs a
   // session. Roles are re-read from the database so a demotion applies at once.
-  const user = await optionalTicketViewer(event)
-  if (file.ticketId) {
-    await loadTicketFor(user, file.ticketId).catch(() => {
-      throw notFound()
-    })
-  } else if (file.commentId) {
-    const comment = await db.query.comments.findFirst({ where: eq(schema.comments.id, file.commentId), columns: { ticketId: true } })
-    if (!comment) throw notFound()
-    const ticket = await loadTicketFor(user, comment.ticketId).catch(() => {
-      throw notFound()
-    })
-    // Internal notes (and anything under one) are for the team only.
-    if (!isInternal(user)) {
-      const thread = await db
-        .select({ id: schema.comments.id, parentId: schema.comments.parentId, internal: schema.comments.internal })
-        .from(schema.comments)
-        .where(eq(schema.comments.ticketId, ticket.id))
-      if (!visibleComments(thread).some((c) => c.id === file.commentId)) throw notFound()
-    }
-  } else if (file.conversationMessageId) {
-    if (!user) throw notFound()
-    if (!isInternal(user)) {
-      const [row] = await db
-        .select({ customerId: schema.conversations.customerId, internal: schema.conversationMessages.internal })
-        .from(schema.conversationMessages)
-        .innerJoin(schema.conversations, eq(schema.conversationMessages.conversationId, schema.conversations.id))
-        .where(eq(schema.conversationMessages.id, file.conversationMessageId))
-      if (!row || row.internal || row.customerId !== user.id) throw notFound()
-    }
-  } else if (file.taskId || file.taskCommentId) {
-    if (!isInternal(user)) throw notFound()
-  } else if (file.messageId) {
-    if (!user) throw notFound()
-    const message = await db.query.messages.findFirst({ where: eq(schema.messages.id, file.messageId) })
-    if (!message || (message.fromId !== user.id && message.toId !== user.id)) throw notFound()
-  } else {
-    throw notFound()
-  }
+  // A signed link from the phone app (server/utils/file-links.ts) stands in for the person it was made for.
+  const linked = t ? await fileLinkUser(id, t) : null
+  if (t && !linked) throw createError({ status: 403, message: 'This download link has expired. Open the file again from the app.' })
+  const user = linked ? await withFreshRole(linked) : await optionalTicketViewer(event)
+  if (!(await attachmentVisibleTo(user, file))) throw notFound()
 
   const inline = !download && INLINE.test(file.contentType)
   setHeaders(event, {
@@ -70,7 +37,8 @@ export default defineEventHandler(async (event) => {
     'content-type': ACTIVE.test(file.contentType) ? 'application/octet-stream' : file.contentType,
     'content-disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
     'x-content-type-options': 'nosniff',
-    'cache-control': 'private, max-age=3600',
+    'cache-control': t ? 'private, no-store' : 'private, max-age=3600',
+    ...(t && { 'referrer-policy': 'no-referrer' }),
   })
   // Not blob.serve(): it sets the stored type over the one chosen above.
   const data = await blob.get(file.pathname)

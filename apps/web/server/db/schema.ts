@@ -891,9 +891,41 @@ export const apiTokens = sqliteTable(
     scopes: text('scopes', { mode: 'json' }).$type<string[]>().notNull(),
     expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
     lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }),
+    /** The desktop and mobile app's sign-ins: the device's last address and user agent, for Account > Devices. */
+    ip: text('ip'),
+    userAgent: text('user_agent'),
     createdAt: createdAt(),
   },
   (t) => [index('api_tokens_user_idx').on(t.userId)],
+)
+
+/**
+ * Phones (and, later, computers) that receive push notifications from the desktop and mobile app. Each belongs to one
+ * app sign-in (`grantId`, an api_tokens row of the built-in client): signing the app out removes it.
+ */
+export const pushDevices = sqliteTable(
+  'push_devices',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    grantId: text('grant_id')
+      .notNull()
+      .references(() => apiTokens.id, { onDelete: 'cascade' }),
+    platform: text('platform', { enum: ['android', 'ios', 'desktop'] }).notNull(),
+    /** `fcm` and `apns` go through the push relay (or FCM directly); `unifiedpush` straight to the endpoint. */
+    provider: text('provider', { enum: ['fcm', 'apns', 'unifiedpush'] }).notNull(),
+    /** The FCM or APNs device token, or the UnifiedPush endpoint URL. */
+    token: text('token').notNull().unique(),
+    /** UnifiedPush with Web Push encryption (RFC 8291): the app's P-256 public key and auth secret, base64url. */
+    p256dh: text('p256dh'),
+    auth: text('auth'),
+    appVersion: text('app_version'),
+    createdAt: createdAt(),
+    lastSentAt: integer('last_sent_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [index('push_devices_user_idx').on(t.userId), index('push_devices_grant_idx').on(t.grantId)],
 )
 
 /** An address Ticketer sends signed events to (Standard Webhooks). */
