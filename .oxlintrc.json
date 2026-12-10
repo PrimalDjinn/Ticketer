@@ -25,6 +25,9 @@
     "**/test-results/**"
   ],
   "rules": {
+    // Checks named imports against the generated `.nuxt` database schema (`hub:db`), which stays stale after a new
+    // migration until the next `nuxt prepare` or build. `pnpm typecheck` checks the same imports from fresh types.
+    "import/namespace": "off",
     // Every sort/reverse in the code runs on a fresh copy ([...list], .filter(), .map()); toSorted() is no safer here.
     "unicorn/no-array-sort": "off",
     "unicorn/no-array-reverse": "off",
