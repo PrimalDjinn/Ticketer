@@ -34,6 +34,9 @@
     "docs:dev": "turbo run dev --filter=@ticketer/docs",
     "docs:build": "turbo run build --filter=@ticketer/docs",
     "docs:preview": "pnpm --filter @ticketer/docs run preview",
+    "native:dev": "pnpm --filter @ticketer/native run dev",
+    "native:build": "pnpm --filter @ticketer/native run build",
+    "native:frontend": "pnpm --filter @ticketer/web run generate:native",
     "prepare": "node scripts/git/install-hooks.mjs"
   },
   "devDependencies": {
