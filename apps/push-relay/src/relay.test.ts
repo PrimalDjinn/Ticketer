@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseRelayKey, signRelayRequest, type RelayMessage } from '@ticketer/push'
+import { KeyDeriver } from './keys.ts'
 import { createRelay, type RelayEnv } from './relay.ts'
 
 // Keys are generated per run: no key material in the repository.
@@ -9,6 +10,13 @@ async function pem(key: CryptoKey) {
 }
 
 const KEY = 'rk_acme.0123456789abcdefghijklmnopqrstuvwxyzABCD'
+// A test value, not a real secret: the control plane's TENZI_RELAY_KEY_SECRET.
+const MASTER = 'relay-master-secret-for-tests-0123456789abcdef'
+const WORKSPACE = 'rkw_abcdefghij234567klmn'
+const SELF_HOSTED = 'rks_zyxwvutsrq765432ponm'
+const REVOKED = 'rkw_revokedrevokedrevokk'
+const OVER = 'rks_overoveroveroveroee'.padEnd(24, 'e')
+const issued = async (id: string) => `${id}.${await new KeyDeriver(MASTER).secretFor(id)}`
 
 async function setup(overrides: Partial<RelayEnv> = {}) {
   const rsa = (await crypto.subtle.generateKey(
@@ -19,6 +27,21 @@ async function setup(overrides: Partial<RelayEnv> = {}) {
   const ec = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair
   const upstream: { url: string; body: string }[] = []
   const logs: Record<string, unknown>[] = []
+  const controlPlane = { calls: [] as { path: string; body: unknown }[], down: false }
+  const controlPlaneFetch = (async (url: string, init: RequestInit = {}) => {
+    controlPlane.calls.push({ path: new URL(url).pathname, body: init.body ? JSON.parse(String(init.body)) : null })
+    if (controlPlane.down) throw new TypeError('fetch failed')
+    return Response.json({
+      generatedAt: new Date(clock).toISOString(),
+      entries: [
+        { id: REVOKED, reason: 'revoked', until: null },
+        { id: OVER, reason: 'quota', until: '2027-01-01T00:00:00.000Z' },
+      ],
+      ...(url.endsWith('/usage') && { recorded: 1, overAllowance: [] }),
+    })
+  }) as typeof globalThis.fetch
+  const background: Promise<unknown>[] = []
+  const ctx = { waitUntil: (promise: Promise<unknown>) => void background.push(promise) }
   const fetch = (async (url: string, init: RequestInit) => {
     upstream.push({ url, body: String(init.body) })
     if (url === 'http://google.mock/token') return Response.json({ access_token: 'ya29.mock', expires_in: 3600 })
@@ -50,6 +73,7 @@ async function setup(overrides: Partial<RelayEnv> = {}) {
   }
   const handle = createRelay(env, {
     fetch,
+    controlPlaneFetch,
     now: () => clock,
     log: (message, fields) => logs.push({ message, ...fields }),
   })
@@ -62,9 +86,11 @@ async function setup(overrides: Partial<RelayEnv> = {}) {
         headers: { 'content-type': 'application/json', ...headers },
         body: options.tamper ? body.replace('Acme', 'Evil') : body,
       }),
+      ctx,
     )
   }
-  return { handle, send, upstream, logs, tick: (ms: number) => (clock += ms) }
+  const settle = () => Promise.all(background.splice(0))
+  return { handle, send, upstream, logs, controlPlane, settle, tick: (ms: number) => (clock += ms) }
 }
 
 const fcm = (token: string): RelayMessage => ({
@@ -158,7 +184,149 @@ describe('push relay', () => {
   it('reports its health without secrets', async () => {
     const { handle } = await setup()
     const response = await handle(new Request('http://relay.test/healthz'))
-    expect(await response.json()).toEqual({ ok: true, service: 'ticketer-push-relay', fcm: true, apns: true, keys: 2 })
+    expect(await response.json()).toEqual({
+      ok: true,
+      service: 'ticketer-push-relay',
+      fcm: true,
+      apns: true,
+      keys: 2,
+      derivedKeys: false,
+      controlPlane: false,
+    })
+  })
+})
+
+describe('keys from the control plane', () => {
+  const withControlPlane = (overrides: Partial<RelayEnv> = {}) =>
+    setup({
+      RELAY_KEY_SECRET: MASTER,
+      CONTROL_PLANE_URL: 'https://tenzi.example.com',
+      RATE_LIMIT_PER_MINUTE: '600',
+      ...overrides,
+    })
+
+  it('delivers for an issued key without listing it, and refuses a forged one', async () => {
+    const { send, upstream, handle } = await withControlPlane()
+    expect((await send([fcm('1')], await issued(WORKSPACE))).status).toBe(200)
+    expect((await send([fcm('2')], await issued(SELF_HOSTED))).status).toBe(200)
+    const forged = await send([fcm('3')], `${WORKSPACE}.${'A'.repeat(43)}`)
+    expect(forged.status).toBe(401)
+    expect(await forged.json()).toEqual({ error: 'unauthorized', reason: 'bad_signature' })
+    // Keys listed in RELAY_KEYS still work alongside.
+    expect((await send([fcm('4')])).status).toBe(200)
+    expect(upstream.filter((u) => u.url.startsWith('http://fcm.mock/'))).toHaveLength(3)
+    const health = await (await handle(new Request('http://relay.test/healthz'))).json()
+    expect(health).toMatchObject({ derivedKeys: true, controlPlane: true })
+  })
+
+  it("refuses issued keys without RELAY_KEY_SECRET, or with one that's too short", async () => {
+    for (const RELAY_KEY_SECRET of [undefined, 'short']) {
+      const { send } = await withControlPlane({ RELAY_KEY_SECRET })
+      const response = await send([fcm('1')], await issued(WORKSPACE))
+      expect(await response.json()).toEqual({ error: 'unauthorized', reason: 'unknown_key' })
+    }
+  })
+
+  it('refuses a revoked key with 401 and a key over its allowance with 429 until the date the list gives', async () => {
+    const { send, upstream, controlPlane } = await withControlPlane()
+    const revoked = await send([fcm('1')], await issued(REVOKED))
+    expect(revoked.status).toBe(401)
+    expect(await revoked.json()).toEqual({ error: 'unauthorized', reason: 'revoked' })
+    const over = await send([fcm('1')], await issued(OVER))
+    expect(over.status).toBe(429)
+    expect(await over.json()).toEqual({ error: 'over_allowance', until: '2027-01-01T00:00:00.000Z' })
+    // The test clock is 2026-12-10T12:00:05Z.
+    expect(over.headers.get('retry-after')).toBe(
+      String((Date.UTC(2027, 0, 1) - Date.UTC(2026, 11, 10, 12, 0, 5)) / 1000),
+    )
+    expect(upstream).toHaveLength(0)
+    expect(controlPlane.calls.map((c) => c.path)).toEqual(['/api/relay/denylist'])
+  })
+
+  it('a forged request for a listed key is refused for its signature, before the denylist is read', async () => {
+    const { send, controlPlane } = await withControlPlane()
+    expect(await (await send([fcm('1')], `${REVOKED}.${'A'.repeat(43)}`)).json()).toMatchObject({
+      reason: 'bad_signature',
+    })
+    expect(controlPlane.calls).toHaveLength(0)
+  })
+
+  it('reports delivered pushes per issued key after answering, about once a minute', async () => {
+    const { send, settle, controlPlane, tick } = await withControlPlane()
+    await send([fcm('1'), fcm('fcm-gone')], await issued(SELF_HOSTED))
+    await settle()
+    expect(controlPlane.calls.at(-1)).toEqual({
+      path: '/api/relay/usage',
+      body: { month: '2026-12', counts: { [SELF_HOSTED]: 1 } },
+    })
+    await send([fcm('2')], await issued(SELF_HOSTED))
+    await send([fcm('3'), fcm('4')], await issued(WORKSPACE))
+    await send([fcm('5')])
+    await settle()
+    expect(controlPlane.calls.filter((c) => c.path === '/api/relay/usage')).toHaveLength(1)
+    tick(60_000)
+    await send([fcm('6')], await issued(WORKSPACE))
+    await settle()
+    // Static keys (RELAY_KEYS) aren't reported.
+    expect(controlPlane.calls.at(-1)).toEqual({
+      path: '/api/relay/usage',
+      body: { month: '2026-12', counts: { [SELF_HOSTED]: 1, [WORKSPACE]: 3 } },
+    })
+  })
+
+  it('reportUsage sends the counts on demand (the Node server, on a timer)', async () => {
+    const { handle, controlPlane } = await withControlPlane()
+    const body = JSON.stringify({ messages: [fcm('1')] })
+    const headers = await signRelayRequest(
+      parseRelayKey(await issued(WORKSPACE)),
+      body,
+      Date.UTC(2026, 11, 10, 12, 0, 5),
+    )
+    // No ctx, as on Node: nothing is reported with the request.
+    await handle(new Request('http://relay.test/v1/send', { method: 'POST', headers, body }))
+    expect(controlPlane.calls.map((c) => c.path)).toEqual(['/api/relay/denylist'])
+    await handle.reportUsage()
+    expect(controlPlane.calls.at(-1)).toEqual({
+      path: '/api/relay/usage',
+      body: { month: '2026-12', counts: { [WORKSPACE]: 1 } },
+    })
+  })
+
+  it('keeps delivering when the control plane is down', async () => {
+    const { send, settle, controlPlane, logs } = await withControlPlane()
+    controlPlane.down = true
+    expect((await send([fcm('1')], await issued(WORKSPACE))).status).toBe(200)
+    await settle()
+    expect(logs.map((l) => l.message)).toEqual(
+      expect.arrayContaining(['could not fetch the denylist', 'could not report usage', 'delivered']),
+    )
+  })
+
+  it('limits self-hosted keys to 60 pushes a minute, workspace keys and listed keys to their own budgets', async () => {
+    const { send, tick } = await withControlPlane({
+      RATE_LIMIT_PER_MINUTE: '150',
+      RATE_LIMIT_WORKSPACE_PER_MINUTE: '200',
+    })
+    const batch = (n: number) => Array.from({ length: n }, (_, i) => fcm(`t${i}`))
+    const selfHosted = await issued(SELF_HOSTED)
+    expect((await send(batch(60), selfHosted)).status).toBe(200)
+    expect((await send(batch(1), selfHosted)).status).toBe(429)
+    const workspace = await issued(WORKSPACE)
+    expect((await send(batch(100), workspace)).status).toBe(200)
+    expect((await send(batch(100), workspace)).status).toBe(200)
+    expect((await send(batch(1), workspace)).status).toBe(429)
+    expect((await send(batch(100))).status).toBe(200)
+    expect((await send(batch(50))).status).toBe(200)
+    expect((await send(batch(1))).status).toBe(429)
+    tick(60_000)
+    expect((await send(batch(60), selfHosted)).status).toBe(200)
+  })
+
+  it('takes the self-hosted limit from RATE_LIMIT_SELF_HOSTED_PER_MINUTE', async () => {
+    const { send } = await withControlPlane({ RATE_LIMIT_SELF_HOSTED_PER_MINUTE: '2' })
+    const selfHosted = await issued(SELF_HOSTED)
+    expect((await send([fcm('1'), fcm('2')], selfHosted)).status).toBe(200)
+    expect((await send([fcm('3')], selfHosted)).status).toBe(429)
   })
 })
 
