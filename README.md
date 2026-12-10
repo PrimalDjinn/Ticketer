@@ -97,8 +97,8 @@ and iOS: see [Build the apps](apps/docs/guide/build-apps.md); installing: [Insta
 apps](apps/docs/guide/apps.md).
 
 Pushes to the app on phones go through a push relay for FCM and APNs (`apps/push-relay`, deployed with
-`pnpm --filter @ticketer/push-relay run deploy`; its README lists the secrets), or straight to UnifiedPush. Servers
-set `NUXT_PUSH_RELAY_URL` and `NUXT_PUSH_RELAY_KEY`: see
+`pnpm --filter @ticketer/push-relay run deploy`; its README lists the secrets and how it checks the keys the Tenzi
+control plane issues), or straight to UnifiedPush. Servers set `NUXT_PUSH_RELAY_URL` and `NUXT_PUSH_RELAY_KEY`: see
 [Set up push notifications for the app](apps/docs/admin/push-notifications.md).
 
 ## Self-host with Docker

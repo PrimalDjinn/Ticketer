@@ -52,16 +52,29 @@ Under **Delivery**, the page shows how Android and iOS pushes leave your server,
 
 Choose one:
 
-- **A relay key**: for the Tenzi app as published. Get a key and the relay's address from whoever runs the relay,
-  then set:
+- **A free relay key from Tenzi**: for the Tenzi app as published. When the Tenzi service is available, you can get
+  one at [tenzi-app.chiba.llc/relay](https://tenzi-app.chiba.llc/relay):
+
+  1. Sign in to Tenzi with a verified email address.
+  2. Go to **Account** > **Push relay keys**.
+  3. Enter your server's address or a name, such as `https://tickets.example.com`, and select **Create key**.
+  4. Copy the two settings shown into your server's environment. The key isn't shown again.
 
   | Variable              | Example                    |
   | --------------------- | -------------------------- |
   | `NUXT_PUSH_RELAY_URL` | `https://push.example.com` |
-  | `NUXT_PUSH_RELAY_KEY` | `rk_acme.<secret>`         |
+  | `NUXT_PUSH_RELAY_KEY` | `rks_….<secret>`           |
+
+  Free keys have limits: by default 10,000 pushes a month per key (counted per calendar month in UTC), 60 a minute,
+  and 3 keys in use per account. Select **Revoke** on a key you no longer use: the relay refuses it within about a
+  minute.
+
+- **A relay key from whoever runs a relay**: get a key and the relay's address from them, and set the same two
+  variables.
 
 - **Your own push relay**: deploy `apps/push-relay` from the repository with your own Firebase project and APNs key,
-  make keys for your servers, and set the two variables above. The steps are in `apps/push-relay/README.md`.
+  make keys for your servers, and set the two variables above. Your own relay only works with an app you build with
+  that Firebase project and APNs key. The steps are in `apps/push-relay/README.md`.
 - **Your own Firebase project, without a relay**: only when your people use an Android app you build yourself with
   that project (see [Build the apps](/guide/build-apps#push-notifications)). Set `NUXT_FCM_SERVICE_ACCOUNT` to the
   project's service account JSON. iOS still needs a relay.
@@ -81,13 +94,14 @@ other phones only see notifications while the app is open.
 
 ## Troubleshooting
 
-| Problem                                                              | What to do                                                                                                            |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **Delivery** says **Off: no push relay is set up**                   | Set `NUXT_PUSH_RELAY_URL` and `NUXT_PUSH_RELAY_KEY`, then restart.                                                    |
-| **Delivery** shows an error about `NUXT_FCM_SERVICE_ACCOUNT`         | Paste the whole service account JSON file, on one line.                                                               |
-| The server log shows `the push relay refused the request` with `401` | The relay key is wrong or was revoked, or the server's clock is more than 5 minutes off.                              |
-| The log shows `429`                                                  | The relay's limit for your key is used up for this minute. The pushes are skipped; the notifications stay in the app. |
-| An Android phone without Google Play services gets nothing           | Install a UnifiedPush app such as ntfy, then open Tenzi again.                                                        |
+| Problem                                                              | What to do                                                                                                                                                    |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Delivery** says **Off: no push relay is set up**                   | Set `NUXT_PUSH_RELAY_URL` and `NUXT_PUSH_RELAY_KEY`, then restart.                                                                                            |
+| **Delivery** shows an error about `NUXT_FCM_SERVICE_ACCOUNT`         | Paste the whole service account JSON file, on one line.                                                                                                       |
+| The server log shows `the push relay refused the request` with `401` | The relay key is wrong or was revoked, or the server's clock is more than 5 minutes off. A key from Tenzi that was revoked shows `revoked`: create a new one. |
+| The log shows `429` with `rate_limited`                              | The relay's limit for your key is used up for this minute. The pushes are skipped; the notifications stay in the app.                                         |
+| The log shows `429` with `over_allowance`                            | Your key from Tenzi used up this month's pushes. The relay refuses it until the 1st of next month (UTC); the notifications stay in the app.                   |
+| An Android phone without Google Play services gets nothing           | Install a UnifiedPush app such as ntfy, then open Tenzi again.                                                                                                |
 
 Push errors are in the server log under the tag `[push]`.
 

@@ -148,8 +148,11 @@ and UnifiedPush need none of these.
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
 | `NUXT_PUSH_RELAY_URL` | — | The push relay's address, such as `https://push.example.com`. Android (FCM) and iOS (APNs) pushes go through it. | Both |
-| `NUXT_PUSH_RELAY_KEY` | — | This server's relay key, `<id>.<secret>`. It signs every request; only the id is sent. | Both |
+| `NUXT_PUSH_RELAY_KEY` | — | This server's relay key, `<id>.<secret>`, from whoever runs the relay: on your own server, a free `rks_…` key from Tenzi's **Push relay keys** page, when the Tenzi service is available. It signs every request; only the id is sent. | Both |
 | `NUXT_FCM_SERVICE_ACCOUNT` | — | A Firebase service account (the JSON file, on one line), to send Android pushes straight to FCM. Only for an Android app you build with that Firebase project. Wins over the relay for Android. | Both |
+
+The push relay itself (`apps/push-relay`) has its own settings, such as `RELAY_KEY_SECRET`, `CONTROL_PLANE_URL` and
+its per-minute limits; they're listed in its `README.md`.
 
 ## Node server
 
