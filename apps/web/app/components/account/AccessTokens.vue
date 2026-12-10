@@ -68,7 +68,7 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
         <h2 class="font-semibold text-highlighted">Access tokens</h2>
         <p class="mt-1 max-w-xl text-sm text-muted">
           Let scripts and other tools use Ticketer's API as you. A token can only do what you can do, and only what its scopes allow.
-          <ULink to="https://primaldjinn.github.io/Ticketer/integrate/api" target="_blank" class="text-primary">How to use the API</ULink>
+          <ULink to="https://chiballc.github.io/Ticketer/integrate/api" target="_blank" class="text-primary">How to use the API</ULink>
         </p>
       </div>
       <UButton v-if="data.enabled" icon="i-lucide-plus" label="Create token" color="neutral" variant="outline" @click="open = true" />

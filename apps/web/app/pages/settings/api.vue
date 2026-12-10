@@ -42,7 +42,7 @@ async function revoke(token: AdminTokenView) {
       <h1 class="text-lg font-semibold text-highlighted">API</h1>
       <p class="max-w-2xl text-sm text-muted">
         People on the team can create access tokens under Account to use the
-        <ULink to="https://primaldjinn.github.io/Ticketer/integrate/api" target="_blank" class="text-primary">Ticketer API</ULink>
+        <ULink to="https://chiballc.github.io/Ticketer/integrate/api" target="_blank" class="text-primary">Ticketer API</ULink>
         from scripts and other tools. A token can only do what its owner can, within the scopes it was given. The API's description is at
         <ULink to="/api/v1/openapi.json" target="_blank" external class="font-mono text-xs text-primary">/api/v1/openapi.json</ULink>.
       </p>

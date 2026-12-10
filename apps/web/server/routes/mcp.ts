@@ -114,7 +114,7 @@ function buildServer(event: H3Event, scopes: Set<string>) {
 
 export default defineEventHandler(async (event) => {
   if (event.method === 'GET' && !getRequestHeader(event, 'accept')?.includes('text/event-stream')) {
-    return { name: 'Ticketer MCP server', docs: 'https://primaldjinn.github.io/Ticketer/integrate/mcp', transport: 'streamable-http', endpoint: '/mcp' }
+    return { name: 'Ticketer MCP server', docs: 'https://chiballc.github.io/Ticketer/integrate/mcp', transport: 'streamable-http', endpoint: '/mcp' }
   }
   let auth: Awaited<ReturnType<typeof authenticateToken>>
   try {

@@ -140,7 +140,7 @@ async function copy(text: string) {
         <p class="max-w-2xl text-sm text-muted">
           Apps are other software (a Slack bridge, a sync with another tracker, your own tool) that work in Ticketer with their own account, within
           the access you give them. They show up in history under their own name.
-          <ULink to="https://primaldjinn.github.io/Ticketer/integrate/apps" target="_blank" class="text-primary">Build an app</ULink>
+          <ULink to="https://chiballc.github.io/Ticketer/integrate/apps" target="_blank" class="text-primary">Build an app</ULink>
         </p>
       </div>
       <UButton icon="i-lucide-plus" label="Add app" @click="createOpen = true" />
