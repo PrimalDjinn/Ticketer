@@ -102,23 +102,23 @@ const assign = (ticket: TicketDTO, assigneeId: string | null) =>
 // Support → engineering hand-off, same as on the ticket page.
 const { active: projects } = useProjects()
 const handingOff = ref<number | null>(null)
-// A ticket that already has a task asks first, so the same work doesn't land on a board twice by accident.
+// Asks first whether the thread comes along, and warns when the ticket already has a task (so the same work doesn't
+// land on a board twice by accident).
 const confirmHandOff = ref<{ ticket: TicketDTO; projectKey: string; projectName: string } | null>(null)
 function handOff(ticket: TicketDTO, project: { key: string; name: string }) {
-  if (hasTask(ticket)) confirmHandOff.value = { ticket, projectKey: project.key, projectName: project.name }
-  else createTaskFrom(ticket, project.key)
+  confirmHandOff.value = { ticket, projectKey: project.key, projectName: project.name }
 }
-async function confirmedHandOff() {
+async function confirmedHandOff(options: { copyComments: boolean; includeNotes: boolean }) {
   const pending = confirmHandOff.value
   if (!pending) return
-  await createTaskFrom(pending.ticket, pending.projectKey)
+  await createTaskFrom(pending.ticket, pending.projectKey, options)
   confirmHandOff.value = null
 }
 
-async function createTaskFrom(ticket: TicketDTO, projectKey: string) {
+async function createTaskFrom(ticket: TicketDTO, projectKey: string, options: { copyComments: boolean; includeNotes: boolean }) {
   handingOff.value = ticket.id
   try {
-    const task = await $fetch<TaskDTO & { projectKey: string }>(`/api/tickets/${ticket.id}/task`, { method: 'POST', body: { projectKey } })
+    const task = await $fetch<TaskDTO & { projectKey: string }>(`/api/tickets/${ticket.id}/task`, { method: 'POST', body: { projectKey, ...options } })
     // The table's row object isn't the reactive list item, so update the item itself.
     const item = data.value.items.find((t) => t.id === ticket.id)
     if (item) item.tasks = [...(item.tasks ?? []), { ref: task.ref, projectKey, number: task.number }]

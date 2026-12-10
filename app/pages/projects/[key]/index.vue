@@ -8,6 +8,7 @@ definePageMeta({ middleware: ['auth', 'internal'] })
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const { afterTaskChange } = useTaskDonePrompt()
 const { user } = useUserSession()
 
 const key = computed(() => String(route.params.key ?? ''))
@@ -86,9 +87,12 @@ async function moveTask({ taskId, statusId, prevId, nextId }: TaskMove) {
   else position = positionBetween(column.at(-1)?.position) // empty column or a status change from the list menu: last
 
   const before = { statusId: task.statusId, position: task.position }
+  const completedBefore = task.completedAt
   Object.assign(task, { statusId, position })
   try {
-    upsert(await $fetch<TaskDTO>(`/api/tasks/${taskId}`, { method: 'PATCH', body: { statusId, position } }))
+    const updated = await $fetch<TaskDTO>(`/api/tasks/${taskId}`, { method: 'PATCH', body: { statusId, position } })
+    upsert(updated)
+    afterTaskChange(completedBefore, updated)
   } catch (e) {
     Object.assign(task, before)
     toast.add({ title: 'Could not move the task', description: errorMessage(e), color: 'error' })

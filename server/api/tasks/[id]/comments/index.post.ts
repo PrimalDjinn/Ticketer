@@ -15,12 +15,16 @@ export default defineEventHandler(async (event) => {
   const { files, text, form } = await readMultipart(event)
   const input = fields.parse({ body: text('body'), parentId: text('parentId') || undefined, mentions: form.getAll('mentions') })
   if (!input.body && !files.length) throw createError({ status: 400, message: 'Write a comment or attach a document' })
+  // A reply under an internal comment (a note from a ticket) stays internal, so it isn't pushed to GitHub either.
+  let internal = false
   if (input.parentId) {
     const parent = await db.query.taskComments.findFirst({ where: and(eq(schema.taskComments.id, input.parentId), eq(schema.taskComments.taskId, id)) })
     if (!parent) throw createError({ status: 400, message: 'The comment you replied to no longer exists' })
+    internal = parent.internal
   }
+  if (internal) requireApiScope(event, 'notes:write')
 
-  const [comment] = await db.insert(schema.taskComments).values({ taskId: id, parentId: input.parentId ?? null, authorId: user.id, body: input.body }).returning()
+  const [comment] = await db.insert(schema.taskComments).values({ taskId: id, parentId: input.parentId ?? null, authorId: user.id, body: input.body, internal }).returning()
   const project = await db.query.projects.findFirst({ where: eq(schema.projects.id, task.projectId) })
   try {
     await storeAttachments(`projects/${project!.key}/${task.number}/comments/${comment!.id}`, files, { taskCommentId: comment!.id }, user.id)
@@ -42,8 +46,8 @@ export default defineEventHandler(async (event) => {
   await followTask(event, id, [user.id])
   // People (not apps, so agents can't set each other off) can start agents by mentioning them, and answer their questions.
   if (!event.context.apiAppId) {
-    await startAgentSessions(event, { subject: { type: 'task', id }, userIds: mentioned, trigger: 'mentioned', by: user, prompt: input.body })
-    await promptWaitingAgents(event, { type: 'task', id }, user, input.body, mentioned)
+    await startAgentSessions(event, { subject: { type: 'task', id }, userIds: mentioned, trigger: 'mentioned', by: user, prompt: input.body, internal })
+    await promptWaitingAgents(event, { type: 'task', id }, user, input.body, mentioned, internal)
   }
   pushComment(event, comment!.id, user.name)
   return dto

@@ -81,10 +81,21 @@ async function patch(body: { status?: ConversationStatus; assigneeId?: string | 
   }
 }
 
+// Creating a ticket asks first whether the thread comes along as comments.
+const ticketModal = ref(false)
+const copyMessages = ref(true)
+const includeNotes = ref(true)
+const messageCount = computed(() => detail.value?.messages.filter((m) => !m.internal).length ?? 0)
+const noteCount = computed(() => detail.value?.messages.filter((m) => m.internal).length ?? 0)
+
 async function createTicket() {
   busy.value = 'ticket'
   try {
-    const result = await $fetch<{ ticket: TicketDTO; conversation: ConversationDTO; message: ConversationMessageDTO | null }>(`/api/conversations/${props.id}/ticket`, { method: 'POST' })
+    const result = await $fetch<{ ticket: TicketDTO; conversation: ConversationDTO; message: ConversationMessageDTO | null }>(`/api/conversations/${props.id}/ticket`, {
+      method: 'POST',
+      body: { copyMessages: copyMessages.value, includeNotes: copyMessages.value && includeNotes.value },
+    })
+    ticketModal.value = false
     if (detail.value) {
       detail.value.ticketId = result.ticket.id
       if (result.message && !detail.value.messages.some((m) => m.id === result.message!.id)) detail.value.messages.push(result.message)
@@ -176,7 +187,7 @@ const customerLink = computed(() => (detail.value ? `/tickets?q=${encodeURICompo
               @click="patch({ status: detail.status === 'open' ? 'closed' : 'open' }, 'status')"
             />
             <UButton v-if="detail.ticketId" size="sm" color="info" variant="soft" icon="i-lucide-life-buoy" label="View ticket" :to="`/tickets/${detail.ticketId}`" />
-            <UButton v-else size="sm" icon="i-lucide-life-buoy" label="Create ticket" :loading="busy === 'ticket'" @click="createTicket" />
+            <UButton v-else size="sm" icon="i-lucide-life-buoy" label="Create ticket" :loading="busy === 'ticket'" @click="ticketModal = true" />
           </template>
           <template v-else>
             <span class="flex items-center gap-1.5 text-xs text-muted">
@@ -210,6 +221,32 @@ const customerLink = computed(() => (detail.value ? `/tickets?q=${encodeURICompo
           You can read support conversations; admins and members reply.
         </p>
       </div>
+
+      <UModal v-model:open="ticketModal" title="Create a ticket from this conversation" :description="`${detail.customer.name} follows the ticket and gets a reply here with its number.`">
+        <template #body>
+          <div class="space-y-4 text-sm">
+            <UCheckbox
+              v-model="copyMessages"
+              label="Copy the messages as comments"
+              :description="copyMessages ? 'The first message becomes the description; the rest of the thread follows as comments, with their authors, times and files.' : 'The customer’s messages are combined into the description.'"
+            />
+            <UCheckbox
+              v-if="noteCount"
+              v-model="includeNotes"
+              :disabled="!copyMessages"
+              :label="`Include ${noteCount} internal note${noteCount === 1 ? '' : 's'}`"
+              description="They stay internal notes on the ticket: only the team sees them."
+            />
+            <p v-if="copyMessages" class="text-xs text-muted">{{ messageCount }} message{{ messageCount === 1 ? '' : 's' }} in this conversation.</p>
+          </div>
+        </template>
+        <template #footer>
+          <div class="flex w-full justify-end gap-2">
+            <UButton color="neutral" variant="ghost" label="Cancel" @click="ticketModal = false" />
+            <UButton icon="i-lucide-life-buoy" label="Create ticket" :loading="busy === 'ticket'" @click="createTicket" />
+          </div>
+        </template>
+      </UModal>
     </template>
   </div>
 </template>

@@ -430,6 +430,8 @@ export const taskComments = sqliteTable(
     parentId: integer('parent_id').references((): AnySQLiteColumn => taskComments.id, { onDelete: 'cascade' }),
     authorId: text('author_id').references(() => users.id, { onDelete: 'set null' }),
     body: text('body').notNull().default(''),
+    /** Internal notes brought over from a ticket or conversation: never pushed to GitHub or to apps without `notes:read`. */
+    internal: integer('internal', { mode: 'boolean' }).notNull().default(false),
     createdAt: createdAt(),
     /** Comments mirrored from GitHub: the GitHub comment, its author's login and link (`authorId` is null). */
     githubCommentId: integer('github_comment_id'),

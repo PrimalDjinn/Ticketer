@@ -197,6 +197,7 @@ useNewPublicIssueToasts()
 
     <UDashboardSearch :groups="searchGroups" placeholder="Search projects, pages and actions…" />
     <NewProjectModal v-model:open="newProjectOpen" />
+    <ProjectCloseLinkedModal v-if="internal" />
   </UDashboardGroup>
 </template>
 

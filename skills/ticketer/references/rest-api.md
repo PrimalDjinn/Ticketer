@@ -21,7 +21,7 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | Scope | Allows |
 | --- | --- |
 | `tickets:read`, `tickets:write` | Tickets, replies, files |
-| `notes:read`, `notes:write` | Internal notes on tickets and chats (left out of answers without `notes:read`) |
+| `notes:read`, `notes:write` | Internal notes on tickets and chats, internal task comments (left out of answers without `notes:read`) |
 | `conversations:read`, `conversations:write` | Support chats |
 | `projects:read` | Projects and boards |
 | `tasks:read`, `tasks:write` | Tasks and task comments |
@@ -39,7 +39,7 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | `GET` | `/tickets/{id}` | One ticket with `comments`, `attachments`, `tasks` | `tickets:read` |
 | `PATCH` | `/tickets/{id}` | `status` (`Open`, `Pending`, `Resolved`, `Closed`), `assigneeId`, `title`, `visibility`, `urgency`, `labelIds` (replaces the labels) | `tickets:write` |
 | `DELETE` | `/tickets/{id}` | Delete (admins only) | `tickets:write` |
-| `POST` | `/tickets/{id}/comments` | `body`, `internal` (needs `notes:write`), `parentId`, `mentions` (user IDs) | `tickets:write` |
+| `POST` | `/tickets/{id}/comments` | `body`, `internal` (needs `notes:write`), `parentId`, `mentions` (user IDs), `toConversation` (also post in the ticket's support chat; needs `conversations:write`), `toTasks` (also post on its tasks; needs `tasks:write`) | `tickets:write` |
 | `GET` | `/conversations` | Support chats: `status`, `assignee`, `q`, `page`, `pageSize` | `conversations:read` |
 | `GET` | `/conversations/{id}` | One chat with `messages` | `conversations:read` |
 | `PATCH` | `/conversations/{id}` | Assign, close, reopen | `conversations:write` |
@@ -49,7 +49,7 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | `POST` | `/projects/{key}/tasks` | Create: `title`, plus optional `description`, `statusId`, `assigneeId`, `priority`, dates, `labelIds`… | `tasks:write` |
 | `GET` | `/tasks/search?q=` | Find tasks by reference (`WEB-12`) or title | `tasks:read` |
 | `GET` | `/tasks/mine` | Tasks assigned to the token's owner | `tasks:read` |
-| `GET` | `/tasks/{id}` | One task with comments, subtasks, activity | `tasks:read` |
+| `GET` | `/tasks/{id}` | One task with comments (each with `internal`), subtasks, activity, and `support` (its ticket and conversation) | `tasks:read` |
 | `PATCH` | `/tasks/{id}` | Change fields, e.g. `statusId`, `assigneeId`, `priority` (`urgent`, `high`, `medium`, `low`, `none`) | `tasks:write` |
 | `DELETE` | `/tasks/{id}` | Delete with subtasks | `tasks:write` |
 | `POST` | `/tasks/{id}/comments` | `body`, `parentId`, `mentions` | `tasks:write` |

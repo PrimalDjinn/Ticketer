@@ -176,7 +176,7 @@ export async function toTaskCommentDTOs(rows: (typeof schema.taskComments.$infer
     external: c.externalAuthor ? { source: 'github' as const, url: c.externalUrl } : null,
     // Task comments are only ever seen by internal people.
     authorIsInternal: true,
-    internal: false,
+    internal: c.internal,
     body: c.body,
     createdAt: c.createdAt,
     attachments: files.get(c.id) ?? [],
@@ -206,6 +206,7 @@ export async function taskDetail(task: TaskRow): Promise<TaskDetailDTO> {
     parent: parent ? { id: parent.id, ref: `${project!.key}-${parent.number}`, title: parent.title } : null,
     relations: await relationsOf(task.id),
     followers: await taskFollowers(task.id),
+    support: await taskSupport(task.ticketId),
     activity: activityRows.map((a) => ({
       id: a.id,
       actorId: a.actorId,

@@ -8,6 +8,10 @@ export const fields = z.object({
   mentions: z.array(z.string().max(64)).max(50).default([]),
   /** Internal note: only the team ever sees it. Staff only. */
   internal: z.stringbool().default(false),
+  /** Staff only: also post it to the support conversation the ticket came from (a note stays a note). */
+  toConversation: z.stringbool().default(false),
+  /** Staff only: also post it to the tasks made from the ticket (a note is marked internal there). */
+  toTasks: z.stringbool().default(false),
 })
 
 export default defineEventHandler(async (event) => {
@@ -24,6 +28,8 @@ export default defineEventHandler(async (event) => {
     parentId: text('parentId') || undefined,
     mentions: form.getAll('mentions'),
     internal: text('internal') || undefined,
+    toConversation: text('toConversation') || undefined,
+    toTasks: text('toTasks') || undefined,
   })
   const staff = ticketAccess.manage(user)
   if (input.internal && !staff) throw createError({ status: 403, message: 'Only the support team can write internal notes' })
@@ -42,6 +48,8 @@ export default defineEventHandler(async (event) => {
     if (parentHidden) internal = true
   }
   if (internal) requireApiScope(event, 'notes:write')
+  if (staff && input.toConversation) requireApiScope(event, 'conversations:write')
+  if (staff && input.toTasks) requireApiScope(event, 'tasks:write')
 
   const [comment] = await db
     .insert(schema.comments)
@@ -92,6 +100,10 @@ export default defineEventHandler(async (event) => {
   const yours = audience.filter((uid) => uid === ticket.creatorId)
   await notify(event, yours, { type: 'comment', message: `${user.name} ${verb} your ticket ${title}`, link })
   await notify(event, audience.filter((uid) => uid !== ticket.creatorId), { type: 'comment', message: `${user.name} ${verb} ${title}`, link })
+
+  if (staff && (input.toConversation || input.toTasks)) {
+    await mirrorTicketComment(event, { ticket, comment: comment!, author: user, toConversation: input.toConversation, toTasks: input.toTasks, notified: [...mentioned, ...audience] })
+  }
 
   // The team (not apps, so agents can't set each other off) can start agents by mentioning them, and answer their questions.
   if (isInternal(user) && !event.context.apiAppId) {

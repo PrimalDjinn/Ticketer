@@ -34,7 +34,7 @@ Role changes apply at once.
 | Scope | Allows |
 | --- | --- |
 | `tickets:read`, `tickets:write` | Tickets, their replies and files |
-| `notes:read`, `notes:write` | Internal notes on tickets and support chats. Without `notes:read`, notes are left out of every answer. |
+| `notes:read`, `notes:write` | Internal notes on tickets and support chats, and internal comments on tasks. Without `notes:read`, notes are left out of every answer. |
 | `conversations:read`, `conversations:write` | Support chats |
 | `projects:read` | Projects and their boards |
 | `tasks:read`, `tasks:write` | Tasks and task comments |
@@ -99,7 +99,7 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `GET` | `/tickets/{id}` | Get a ticket with its replies, files and linked tasks | `tickets:read` |
 | `PATCH` | `/tickets/{id}` | Change a ticket's status, assignee, title, visibility, urgency or labels (`labelIds`) | `tickets:write` |
 | `DELETE` | `/tickets/{id}` | Delete a ticket, its replies and files (admins) | `tickets:write` |
-| `POST` | `/tickets/{id}/comments` | Reply to a ticket, or add an internal note | `tickets:write` |
+| `POST` | `/tickets/{id}/comments` | Reply to a ticket, or add an internal note. `toConversation: true` also posts it in the ticket's support chat (needs `conversations:write`); `toTasks: true` also posts it on the ticket's tasks (needs `tasks:write`). Admins and members only. | `tickets:write` |
 | `GET` | `/conversations` | List support chats | `conversations:read` |
 | `GET` | `/conversations/{id}` | Get a support chat with its messages | `conversations:read` |
 | `PATCH` | `/conversations/{id}` | Assign, close or reopen a support chat | `conversations:write` |
@@ -109,7 +109,7 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `POST` | `/projects/{key}/tasks` | Create a task | `tasks:write` |
 | `GET` | `/tasks/search` | Search tasks by reference or title | `tasks:read` |
 | `GET` | `/tasks/mine` | Tasks assigned to you | `tasks:read` |
-| `GET` | `/tasks/{id}` | Get a task with its comments, subtasks and activity | `tasks:read` |
+| `GET` | `/tasks/{id}` | Get a task with its comments, subtasks and activity, and `support`: the ticket it was made from and that ticket's support chat | `tasks:read` |
 | `PATCH` | `/tasks/{id}` | Change a task | `tasks:write` |
 | `DELETE` | `/tasks/{id}` | Delete a task and its subtasks | `tasks:write` |
 | `POST` | `/tasks/{id}/comments` | Comment on a task | `tasks:write` |

@@ -65,15 +65,29 @@ Who can reply:
 
 ## Write an internal note or a reply
 
-For admins and members, the comment box starts on **Internal note**: a note only the team sees.
+For admins and members, the comment box has two choices: **Reply** and **Internal note**. It starts on **Reply**.
 
-- To write a note, type it and select **Add note**. People outside the team never receive notes: not in the page, not
-  in notifications, and not as files. Replies inside a note's thread are internal too, and only people on the team can
-  be mentioned in a note.
-- To answer the person who reported the ticket, select **Reply** first. The box turns amber and says who will see it:
-  the reporter and anyone following, or everyone when the issue is public. Then select **Reply**.
+- To answer the person who reported the ticket, type your reply and select **Reply**. The box says who will see it: the
+  reporter and anyone following, or everyone when the issue is public.
+- To write a note only the team sees, select **Internal note**, then **Add note**. The box turns amber, the same colour
+  as notes in the thread. People outside the team never receive notes: not in the page, not in notifications, and not
+  as files. Replies inside a note's thread are internal too, and only people on the team can be mentioned in a note.
 
-After you post, the box goes back to **Internal note**.
+The box stays on your last choice after you post, and on other tickets and support chats too, until you change it.
+
+### Post a comment to the conversation and tasks too
+
+When a ticket was opened from a support conversation, or has tasks, the comment box shows **Also post to** with a box
+for each:
+
+| Box | What it does |
+| --- | --- |
+| **Conversation with** *name* | Posts your comment in the support conversation. A reply is a reply the customer sees; an internal note stays an internal note. |
+| **Task** *WEB-12* (or **Tasks** …) | Posts your comment on each task made from the ticket. An internal note is marked **Internal** on the task and never sent to GitHub. |
+
+Both boxes start ticked. Untick one to keep a comment on the ticket only; Ticketer remembers your choice for the next
+comment. The comment's files go along. Task followers who weren't already notified about the ticket comment are
+notified. Replies to a comment stay on the ticket.
 
 ## Follow a ticket
 
@@ -118,15 +132,26 @@ Admins and members can create a task from a ticket:
 1. On the ticket, under **Tasks**, select **Create task in…**. In the **Tickets** list, use the folder button at the
    end of the ticket's row instead.
 2. Choose a project.
+3. If the ticket has replies or internal notes, choose what comes along, then select **Create task**:
+
+   | Option | What it does |
+   | --- | --- |
+   | **Copy … replies as comments** | Copies the ticket's replies to the task as comments, with their authors, times, threads and files. |
+   | **Include … internal notes** | Copies internal notes too. They're marked **Internal** on the task. |
+
+   Both start ticked. Copied comments are never sent to GitHub, even when the project shares comments with GitHub.
 
 Once a ticket has a task, its button turns green: **Create another task in…** on the ticket, and a green folder with
-links to the ticket's tasks in the ticket list. Creating another task from it asks you to confirm first, so the same
-work doesn't land on a board twice by accident.
+links to the ticket's tasks in the ticket list. Creating another task from it asks you to confirm first, in the same
+window, so the same work doesn't land on a board twice by accident.
 
 The task gets the ticket's title and description, followed by a line `— From support ticket #` and the ticket's short
 reference, the one shown in the ticket's header. Its priority follows the ticket's urgency: **Emergency** becomes
 **Urgent**, **Urgent** becomes **High**, and **Normal** becomes **No priority**. The ticket lists its tasks and their
-status under **Tasks**.
+status under **Tasks**, and each task links back to the ticket under **Support**.
+
+When a task made from a ticket is completed, Ticketer offers to resolve the ticket and close its conversation. See
+[Close the support side when a task is done](/use/projects#close-the-support-side-when-a-task-is-done).
 
 ## Label a ticket
 

@@ -40,10 +40,12 @@ Viewers can read conversations but can't reply, assign or close them.
 ## Reply or write an internal note
 
 1. Select a conversation.
-2. In the message box, choose **Reply** or **Internal note**.
+2. In the message box, choose **Reply** or **Internal note**. The box starts on **Reply** and stays on your last
+   choice, here and on tickets, until you change it.
 3. Write the message and select **Send** (or **Add note**).
 
-The customer is notified of replies. Internal notes are for the team only; the assignee is notified of them.
+The customer is notified of replies. Internal notes are for the team only; the assignee is notified of them. Notes are
+amber, in the message box and in the thread, the same as internal notes on tickets.
 
 ## Apps in a conversation
 
@@ -65,15 +67,29 @@ Select **Close** when the conversation is done, and **Reopen** to open it again.
 
 ## Turn a conversation into a ticket
 
-Select **Create ticket**. Ticketer:
+1. Select **Create ticket**.
+2. Choose what comes along:
 
-1. Opens a private ticket on the customer's behalf. Its title is the subject or the first message, and its
-   description is the customer's messages. The conversation's assignee becomes the ticket's assignee.
-2. Makes the customer follow the ticket.
+   | Option | What it does |
+   | --- | --- |
+   | **Copy the messages as comments** | The customer's first message becomes the description, and the rest of the thread becomes comments on the ticket, with their authors, times and files. Unticked, the customer's messages are combined into the description. |
+   | **Include … internal notes** | Copies the conversation's internal notes too. They stay internal notes on the ticket. |
+
+   Both start ticked.
+3. Select **Create ticket**.
+
+Ticketer:
+
+1. Opens a private ticket on the customer's behalf. Its title is the subject or the first message. The
+   conversation's assignee becomes the ticket's assignee.
+2. Makes the customer, and the conversation's assignee, follow the ticket.
 3. Posts a reply in the conversation telling the customer the ticket's reference, and notifies them.
 
 After that, the button reads **View ticket**, and the ticket shows **Opened from a support conversation** with a link
-back.
+back. Tasks made from the ticket link to the conversation too, under **Support**.
+
+Comments on the ticket can also be posted in the conversation. See
+[Post a comment to the conversation and tasks too](/use/tickets#post-a-comment-to-the-conversation-and-tasks-too).
 
 ## What's next
 

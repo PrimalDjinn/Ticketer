@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * A support conversation's messages with day separators. `side` is who is looking: the team sees its own replies on
- * the right, the customer sees theirs on the right. Internal notes (team only) are amber with a lock.
+ * the right, the customer sees theirs on the right. Internal notes (team only) are amber with a lock, in the same colours
+ * as internal notes on tickets and in the composer.
  */
 const props = defineProps<{
   messages: ConversationMessageDTO[]
@@ -65,8 +66,8 @@ function time(value: string | number | Date) {
         :class="[isOwnSide(m) ? 'items-end' : 'items-start', index && group.items[index - 1]!.fromTeam !== m.fromTeam ? 'pt-2' : '']"
       >
         <p v-if="showAuthor(group.items, index)" class="mb-1 flex items-center gap-1.5 px-1 text-[11px] text-muted">
-          <UIcon v-if="m.internal" name="i-lucide-lock" class="size-3 text-warning" />
-          <span class="font-medium" :class="m.internal ? 'text-warning' : 'text-default'">{{ m.authorName }}</span>
+          <UIcon v-if="m.internal" name="i-lucide-lock" class="size-3 text-amber-700 dark:text-amber-300" />
+          <span class="font-medium" :class="m.internal ? 'text-amber-800 dark:text-amber-300' : 'text-default'">{{ m.authorName }}</span>
           <UBadge v-if="m.fromTeam && side === 'customer'" label="Team" size="sm" color="primary" variant="subtle" class="px-1 py-0 text-[10px]" />
           <span v-if="m.internal">· internal note</span>
         </p>
@@ -74,7 +75,7 @@ function time(value: string | number | Date) {
           class="max-w-[85%] space-y-1.5 rounded-2xl px-3 py-2 text-sm"
           :class="
             m.internal
-              ? 'rounded-tr-sm bg-warning/10 text-default ring ring-warning/40'
+              ? 'rounded-tr-sm bg-amber-50/80 text-default ring ring-amber-400 dark:bg-amber-950/25 dark:ring-amber-500/70'
               : isOwnSide(m)
                 ? 'rounded-br-sm bg-primary text-inverted'
                 : 'rounded-bl-sm bg-default text-default ring ring-default'

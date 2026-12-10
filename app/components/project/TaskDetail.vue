@@ -10,6 +10,7 @@ const emit = defineEmits<{ deleted: []; open: [id: number] }>()
 
 const { user } = useUserSession()
 const toast = useToast()
+const { afterTaskChange } = useTaskDonePrompt()
 const canEdit = computed(() => user.value?.role === 'admin' || user.value?.role === 'member')
 
 // --- data ---------------------------------------------------------------------------------------------------------
@@ -65,6 +66,7 @@ const syncExtras = useDebounceFn(async () => {
     task.value.parent = fresh.parent
     task.value.relations = fresh.relations
     task.value.blockedByCount = fresh.blockedByCount
+    task.value.support = fresh.support
     if (!editingDescription.value) task.value.description = fresh.description
   } catch {
     // The next realtime event or resync will catch up.
@@ -76,6 +78,7 @@ async function patch(body: TaskPatch) {
   const current = task.value
   if (!current || !canEdit.value) return
   const { fields, ...plain } = body
+  const completedBefore = current.completedAt
   const before: Record<string, unknown> = {}
   for (const key of Object.keys(plain) as (keyof typeof plain)[]) before[key] = current[key]
   Object.assign(current, plain)
@@ -92,6 +95,7 @@ async function patch(body: TaskPatch) {
     const updated = await $fetch<TaskDTO>(`/api/tasks/${current.id}`, { method: 'PATCH', body })
     Object.assign(current, updated)
     syncExtras()
+    afterTaskChange(completedBefore, updated, current.support)
   } catch (e) {
     Object.assign(current, before)
     toast.add({ color: 'error', title: errorMessage(e, 'Could not update the task') })
@@ -579,6 +583,8 @@ function openInPlace(event: MouseEvent, id: number) {
         @open="(id) => emit('open', id)"
       />
 
+      <ProjectTaskSupport v-if="task.support" :support="task.support" />
+
       <ProjectTaskRelations
         :task="task"
         :readonly="!canEdit"
@@ -649,6 +655,7 @@ function openInPlace(event: MouseEvent, id: number) {
               :endpoint="commentsEndpoint"
               :people="mentionable"
               :readonly="!canEdit"
+              allow-internal
               @posted="addComment"
               @deleted="removeComment"
             />

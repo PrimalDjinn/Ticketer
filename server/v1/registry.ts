@@ -137,9 +137,10 @@ export const endpoints: Endpoint[] = [
     scope: 'tickets:write',
     tag: 'Tickets',
     summary: 'Reply to a ticket, or add an internal note',
-    description: '`internal: true` needs the `notes:write` scope and a team role. `mentions` takes user IDs. JSON, or multipart with `files`.',
+    description:
+      '`internal: true` needs the `notes:write` scope and a team role. `mentions` takes user IDs. Admins and members can also post it to the ticket’s support chat (`toConversation`, needs `conversations:write`) and to its tasks (`toTasks`, needs `tasks:write`). JSON, or multipart with `files`.',
     params: { id: 'integer' },
-    body: asJson(ticketCommentFields, { internal: z.boolean().default(false) }),
+    body: asJson(ticketCommentFields, { internal: z.boolean().default(false), toConversation: z.boolean().default(false), toTasks: z.boolean().default(false) }),
     handler: ticketCommentCreate,
   },
 
@@ -250,8 +251,10 @@ export const endpoints: Endpoint[] = [
     scope: 'tasks:read',
     tag: 'Tasks',
     summary: 'Get a task with its comments, subtasks and activity',
+    description: 'Internal comments (notes brought over from a ticket) are included only with the `notes:read` scope.',
     params: { id: 'integer' },
     handler: taskGet,
+    transform: (task, event) => (notes(event) ? task : { ...task, comments: task.comments.filter((c: { internal: boolean }) => !c.internal) }),
   },
   {
     method: 'PATCH',
