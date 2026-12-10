@@ -10,10 +10,10 @@
 
 The hosted product is named **Tenzi**. Until `tenzi.app` is bought it lives under `tenzi-app.chiba.llc`, and the apps use
 the identifier `llc.chiba.tenzi`. The open-source project keeps the `ticketer` codename in code until one rename pass
-before the first store release.
+before the first app release.
 
 Ticketer stays open source (Apache-2.0) and self-hostable. It will also be sold as a hosted service, with apps for
-Windows, macOS, Linux, Android and iOS in the stores.
+Windows, macOS, Linux and Android as direct downloads, and the web app installable on iOS.
 
 - **One workspace per team.** The hosted service gives each team its own isolated Ticketer: its own Worker, database,
   file storage and Durable Objects, created by a private control plane through Cloudflare Workers for Platforms. The
@@ -240,41 +240,51 @@ web needs anyway.
 
 ### Push notifications
 
-Phones only receive pushes through Apple (APNs) and Google (FCM), using credentials that belong to whoever publishes
-the app. A self-hosted server can't hold our keys, so pushes go through a **push relay** that we run:
+| Platform | How pushes arrive |
+| --- | --- |
+| Android | **FCM** through a push relay we run (below), or **UnifiedPush** (for example ntfy) when the device has a distributor app; UnifiedPush needs no Google services |
+| iOS | Web push to the installed web app (PWA), which the app already supports on iOS 16.4 and later |
+| Desktop | The OS notification centre while the app runs; web push otherwise |
+
+FCM only accepts messages signed with the credentials of whoever publishes the app, and a self-hosted server can't hold
+ours, so Android pushes go through a **push relay**:
 
 1. The app registers its device token with the server it signed in to (`POST /api/push/devices`).
 2. When the server notifies someone, it sends the relay a minimal payload: the device token, a title, a short body
    and a link. Nothing else from the ticket.
 3. The relay authenticates the server (managed workspaces: built in; self-hosted: a free relay key from the control
-   plane, rate-limited), then delivers through APNs or FCM.
+   plane, rate-limited), then delivers through FCM.
 
-Self-hosters who publish their own build of the app can point it at their own FCM/APNs credentials instead. Desktop
-apps use the OS notification centre directly while running, and the existing web push otherwise.
+UnifiedPush goes straight from the server to the person's distributor, with no relay. Self-hosters who build their own
+APK can use their own FCM project instead.
 
 What a push may contain follows the rules for people outside the team, and admins choose how much ticket text goes into
 pushes at all (title only, or title and first line).
 
-### Stores
+### Distribution
 
-| Store | What it needs |
-| --- | --- |
-| Apple App Store | Organisation developer account (D-U-N-S number for the LLC); privacy labels; in-app account deletion (exists); Sign in with Apple if we offer other third-party sign-ins in the app; review notes with a demo workspace |
-| Google Play | Organisation account (D-U-N-S); data safety form; a 14-day closed test with 12 testers before the first production release for new personal accounts (organisation accounts are exempt, which is another reason to use one) |
-| Microsoft Store, Mac App Store | Optional; direct downloads with signed installers and the updater come first |
-| Direct downloads | Signed and notarised macOS builds, signed Windows installer (code-signing certificate), AppImage, deb and rpm |
+No app stores for now; every build is a free direct download.
 
-**Purchases in the apps.** Apple and Google require in-app purchase for digital subscriptions bought inside the app,
-and forbid pointing people to the web to pay (with regional exceptions). The apps therefore **don't sell anything**:
-they sign in to workspaces created on the web, like Slack and Linear. Store builds hide pricing and upgrade buttons,
-following a single store-policy module like hello-finueva's.
+| Platform | Distribution | Updates | What people see the first time |
+| --- | --- | --- | --- |
+| Android | Signed APK on GitHub Releases and the Tenzi site | The app checks a `latest.json`, downloads the new APK and hands it to Android's installer (Tauri's updater doesn't cover mobile) | Allow "Install unknown apps" for their browser or file manager |
+| iOS | No native app; the web app installed to the home screen (PWA) | With the server | Add to Home Screen from Safari's Share menu |
+| Windows | Installer on GitHub Releases, unsigned | Tauri updater, signed with our updater key | A SmartScreen "unknown publisher" warning |
+| macOS | App on GitHub Releases, not notarised (that needs the paid Apple membership) | Tauri updater | Right-click the app and choose **Open** |
+| Linux | AppImage, deb, rpm | Tauri updater (AppImage) or the package | Nothing |
+
+- **The Android signing key is permanent.** Android installs an update only if it's signed with the same key, so it's
+  generated once, backed up offline, and kept as a CI secret. Losing it means everyone reinstalls.
+- **F-Droid**, a free store for open-source apps, is possible later for a build without FCM (UnifiedPush only).
+- **Stores later.** Moving to Google Play or the App Store keeps the identifier `llc.chiba.tenzi`. The apps never sell
+  anything in either case: workspaces and plans are bought on the web.
 
 ### CI for the apps
 
 - On every pull request: Rust format, clippy and tests; the shell builds on Linux.
-- On a version tag: desktop bundles on macOS (arm64 and x64), Windows and Linux via `tauri-action`, an Android AAB
-  uploaded to the Play internal track, and an iOS build uploaded to TestFlight. Store promotion stays manual.
-- Signing keys, the updater key and store API keys live in GitHub environment secrets, never in the repository.
+- On a version tag: desktop bundles for macOS (arm64 and x64), Windows and Linux via `tauri-action`, and a signed
+  universal APK, all attached to a GitHub release with `latest.json` for the updaters.
+- The Android keystore and the updater key live in GitHub environment secrets, never in the repository.
 
 ## Database
 
@@ -304,7 +314,7 @@ The hosted service needs more than today's roles and invitations. In this reposi
 | 2 | Native shell for desktop: server picker, OAuth sign-in with PKCE, keychain, realtime with tokens, tray, updater | L |
 | 3 | User management: profiles, avatars, devices, two-factor, suspend, audit log | L |
 | 4 | Managed mode and entitlements; storage prefix; base path support (routing, cookies, links); migration rules in CI | M |
-| 5 | Mobile apps; push relay; store submissions | L |
+| 5 | Android app (sideloaded APK) and the iOS web app; push relay and UnifiedPush | L |
 | 6 | Groups, SCIM, calls RFC | — |
 
 Phases 2 and 3 can run in parallel once the monorepo exists. The private control plane is built alongside phase 4.
@@ -314,7 +324,6 @@ Phases 2 and 3 can run in parallel once the monorepo exists. The private control
 1. **Domain.** `tenzi.app` once bought; workspaces then move from `tenzi-app.chiba.llc/<slug>` with redirects.
 2. **Push relay for self-hosters.** Free with a rate limit (proposed), paid, or not offered (self-hosters build their
    own app)?
-3. **Minimum supported versions.** Proposed: Windows 10, macOS 12, Ubuntu 22.04, Android 8 (API 26), iOS 16.
-4. **Sign in with Apple.** Only needed if the app offers Google or other third-party sign-in. Do we want Google
-   sign-in on the hosted service?
+3. **Minimum supported versions.** Proposed: Windows 10, macOS 12, Ubuntu 22.04, Android 8 (API 26), iOS 16.4 (web app).
+4. **Google sign-in.** Do we want it on the hosted service? (Without the App Store, Sign in with Apple isn't required.)
 5. **Prettier or oxfmt.** Start with Prettier (proposed) or try oxfmt now and accept gaps in Vue formatting?
