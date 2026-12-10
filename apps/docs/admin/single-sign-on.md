@@ -165,6 +165,13 @@ If a hosting service runs your workspace, it may preset sign-in with its own acc
 are marked **Managed by** *the service*. Who gets in, group mapping and **Single sign-on only** are still yours to
 choose. See [Run Ticketer as a hosted service](/guide/managed-mode).
 
+## Two-factor sign-in with single sign-on
+
+Ticketer doesn't ask single sign-on accounts for a second factor: turn on two-factor (MFA) at your identity provider.
+Accounts that sign in with a password, such as admins using `/auth/login?password` as a break-glass, can still use
+Ticketer's own [two-factor sign-in](/admin/two-factor). While **Single sign-on only** is on, **Sign in with a passkey**
+works for admins only, like password sign-in.
+
 ## What's next
 
 - [Single sign-on with Authentik](/admin/sso-authentik)

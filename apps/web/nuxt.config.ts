@@ -168,6 +168,9 @@ export default defineNuxtConfig({
     alias: isCloudflare ? { nodemailer: fileURLToPath(new URL('./server/stubs/nodemailer.ts', import.meta.url)) } : {},
     // Email templates in server/emails are Vue components (Vue Email); the server bundle needs to compile them.
     rollupConfig: { plugins: [vue()] },
+    // Nitro treats packages as free of side effects unless listed. The Reflect metadata polyfill is only a side effect,
+    // and passkey verification (@simplewebauthn/server → tsyringe) needs it loaded: see server/utils/passkeys.ts.
+    moduleSideEffects: ['reflect-metadata'],
     experimental: {
       websocket: true,
       tasks: true,

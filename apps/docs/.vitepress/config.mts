@@ -38,6 +38,7 @@ export default defineConfig({
           { text: 'Control who can sign up', link: '/admin/sign-up' },
           { text: 'Brand your site', link: '/admin/branding' },
           { text: 'Set up email', link: '/admin/email' },
+          { text: 'Require two-factor sign-in', link: '/admin/two-factor' },
           { text: 'Set up single sign-on', link: '/admin/single-sign-on' },
           { text: 'Set up single sign-on with Authentik', link: '/admin/sso-authentik' },
           { text: 'Protect forms from bots', link: '/admin/bot-protection' },

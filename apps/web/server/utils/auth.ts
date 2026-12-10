@@ -41,14 +41,17 @@ export function suspendedError() {
 /**
  * Signs a person in on this browser: records the device (server/utils/sessions.ts) and seals its id into the cookie.
  * Refused for suspended accounts, whichever way they signed in. A session the cookie already held is ended.
+ * `verified`: the person just proved who they are (password or passkey), so security changes don't ask again for a
+ * while (server/utils/two-factor.ts). Accounts with two-factor sign-in must have passed it before this is called.
  */
-export async function startSession(event: H3Event, user: UserRow) {
+export async function startSession(event: H3Event, user: UserRow, options: { verified?: boolean } = {}) {
   if (user.suspendedAt) throw suspendedError()
   const previous = await getUserSession(event)
-  const sid = user.isGuest ? undefined : await createSessionRecord(event, user.id)
+  const sid = user.isGuest ? undefined : await createSessionRecord(event, user.id, undefined, options)
   const previousSid = deviceIdOf(previous)
   if (previousSid && previousSid !== sid) await endSession(previousSid)
-  await replaceUserSession(event, { user: toPublicUser(user), loggedInAt: Date.now(), ...(sid && { secure: { sid } }) })
+  const twoFactorSetup = await mustSetUpTwoFactor(user)
+  await replaceUserSession(event, { user: toPublicUser(user), loggedInAt: Date.now(), ...(twoFactorSetup && { twoFactorSetup }), ...(sid && { secure: { sid } }) })
 }
 
 /** Rewrites the session's copy of the user (after a role or profile change) without starting a new session. */
@@ -56,7 +59,7 @@ export async function refreshSessionUser(event: H3Event, user: UserRow) {
   const session = await getUserSession(event)
   if (session.user?.id !== user.id) return
   const { id: _id, ...data } = session
-  await replaceUserSession(event, { ...data, user: toPublicUser(user) })
+  await replaceUserSession(event, { ...data, user: toPublicUser(user), twoFactorSetup: (await mustSetUpTwoFactor(user)) || undefined })
 }
 
 /**

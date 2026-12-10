@@ -122,6 +122,12 @@ export const AUTH_LIMITS = {
   loginAccount: { limit: 10, windowMs: 15 * MINUTE },
   /** Wrong passwords from one address, across accounts (password spraying). */
   loginAddress: { limit: 30, windowMs: 15 * MINUTE },
+  /** Wrong second factors (app code, recovery code, passkey) per account, and from one address. Success clears the first. */
+  twoFactorAccount: { limit: 5, windowMs: 15 * MINUTE },
+  twoFactorAddress: { limit: 30, windowMs: 15 * MINUTE },
+  /** Passkey sign-ins that fail per address, and passkey prompts started per address. */
+  passkeyFailures: { limit: 30, windowMs: 15 * MINUTE },
+  passkeyOptions: { limit: 60, windowMs: 10 * MINUTE },
   /** Wrong current password when changing it, per account. */
   passwordChange: { limit: 5, windowMs: 15 * MINUTE },
   /** Sign-up attempts per address. */

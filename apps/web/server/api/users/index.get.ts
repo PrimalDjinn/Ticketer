@@ -16,6 +16,9 @@ export default defineEventHandler(async (event) => {
     createdAt: user.createdAt,
     githubLogin,
     suspendedAt: user.suspendedAt,
+    twoFactor: !!user.twoFactorAt,
+    /** Signs in with a password, so two-factor sign-in applies (single sign-on accounts use their provider's). */
+    hasPassword: !!user.passwordHash,
     lastActiveAt: lastActive.get(user.id) ?? null,
   }))
 })

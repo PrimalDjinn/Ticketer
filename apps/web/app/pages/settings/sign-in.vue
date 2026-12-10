@@ -191,6 +191,28 @@ const status = computed(() => {
   return { color: 'neutral' as const, label: 'Off', icon: 'i-lucide-circle-off' }
 })
 
+// Two-factor sign-in for the team: saved straight away, apart from the single sign-on form.
+interface TwoFactorSettings {
+  required: boolean
+  withoutTwoFactor: number
+  selfEnabled: boolean
+}
+const { data: twoFactor, refresh: refreshTwoFactor } = await useFetch<TwoFactorSettings>('/api/settings/two-factor')
+const twoFactorSaving = ref(false)
+async function setTwoFactorRequired(required: boolean) {
+  twoFactorSaving.value = true
+  try {
+    const result = await $fetch<{ required: boolean; withoutTwoFactor: number }>('/api/settings/two-factor', { method: 'PUT', body: { required } })
+    if (twoFactor.value) Object.assign(twoFactor.value, result)
+    toast.add({ color: 'success', title: required ? 'Two-factor sign-in is now required for the team' : 'Two-factor sign-in is no longer required' })
+  } catch (e) {
+    toast.add({ color: 'error', title: errorMessage(e, 'Could not change the setting') })
+    await refreshTwoFactor()
+  } finally {
+    twoFactorSaving.value = false
+  }
+}
+
 const defaultRoleOptions = [
   { value: 'external', label: 'External', description: 'Outside the team: their own and public tickets, support chat' },
   { value: 'viewer', label: 'Viewer', description: 'Joins the team, read-only' },
@@ -202,6 +224,45 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
 
 <template>
   <div v-if="settings" class="mx-auto w-full max-w-3xl space-y-6">
+    <section v-if="twoFactor" aria-labelledby="two-factor-heading" class="space-y-4 rounded-lg border border-default p-4 sm:p-6">
+      <div class="space-y-1">
+        <h2 id="two-factor-heading" class="flex items-center gap-2 font-semibold text-highlighted">
+          <UIcon name="i-lucide-shield-check" class="size-5 text-muted" />
+          Two-factor sign-in
+        </h2>
+        <p class="text-sm text-muted">
+          Anyone with a password can turn on two-factor sign-in under <strong>Account</strong> > <strong>Security</strong>: an authenticator app or a
+          passkey. Single sign-on accounts rely on your identity provider's two-factor instead.
+        </p>
+      </div>
+      <div class="flex items-center justify-between gap-4 rounded-md bg-elevated/50 px-3 py-2.5">
+        <div>
+          <p class="text-sm font-medium text-highlighted">Require two-factor sign-in for the team</p>
+          <p class="text-xs text-muted">
+            Admins, members and viewers who sign in with a password must set it up before they can use Ticketer. People outside the team can still
+            choose.
+          </p>
+          <p v-if="!twoFactor.selfEnabled && !twoFactor.required" class="mt-1 text-xs text-warning">Turn it on for your own account first.</p>
+          <p v-else-if="twoFactor.withoutTwoFactor" class="mt-1 text-xs text-muted">
+            {{ twoFactor.withoutTwoFactor }} team member{{ twoFactor.withoutTwoFactor === 1 ? " hasn't" : "s haven't" }} set it up yet{{
+              twoFactor.required ? ' and will be asked at their next visit' : ''
+            }}.
+          </p>
+        </div>
+        <USwitch
+          :model-value="twoFactor.required"
+          :loading="twoFactorSaving"
+          :disabled="!twoFactor.selfEnabled && !twoFactor.required"
+          aria-label="Require two-factor sign-in for the team"
+          @update:model-value="setTwoFactorRequired"
+        />
+      </div>
+      <p class="flex items-start gap-2 text-sm text-muted">
+        <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" />
+        <span>Someone lost their phone and recovery codes? Reset their two-factor sign-in on <ULink to="/users" class="font-medium text-primary">Members</ULink>.</span>
+      </p>
+    </section>
+
     <section aria-labelledby="sso-heading" class="space-y-5 rounded-lg border border-default p-4 sm:p-6">
       <div class="flex flex-wrap items-start gap-3">
         <div class="min-w-0 flex-1 space-y-1">

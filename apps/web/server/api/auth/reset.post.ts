@@ -36,7 +36,9 @@ export default defineEventHandler(async (event) => {
   // Proving the mailbox lifts a sign-in lock on the account.
   if (user?.email) await clearRateLimit(authLimit('loginAccount', await emailKey(user.email)).key)
 
-  await startSession(event, user!)
-  await audit(event, 'account.password_reset', { type: 'user', id: user!.id, name: user!.email ?? displayName(user!) }, undefined, { actor: personActor(user!) })
+  await audit(event, 'account.password_reset', userTarget(user!), undefined, { actor: personActor(user!) })
+  // A new password doesn't get round two-factor sign-in: the second step is still needed before a session starts.
+  if (user!.twoFactorAt && canUseTwoFactor(user!)) return { twoFactor: await twoFactorChallenge(user!, 'reset') }
+  await startSession(event, user!, { verified: true })
   return toPublicUser(user!)
 })

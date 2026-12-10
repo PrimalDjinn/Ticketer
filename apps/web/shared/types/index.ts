@@ -57,6 +57,38 @@ export interface AccountDTO {
   deletion: { blocker: string | null; privateTickets: number; publicTickets: number; conversations: number; directChats: number }
 }
 
+/** A registered passkey, on the Account page. */
+export interface PasskeyDTO {
+  id: string
+  name: string
+  /** Synced across devices by a password manager (iCloud Keychain, Google Password Manager, 1Password…). */
+  synced: boolean
+  createdAt: string | number | Date
+  lastUsedAt: string | number | Date | null
+}
+
+/** GET /api/account/security: two-factor sign-in and passkeys. */
+export interface SecurityDTO {
+  /** Accounts without a password (single sign-on, app-created) use their identity provider's protection instead. */
+  available: boolean
+  /** Two-factor sign-in is on: an authenticator app or at least one passkey. */
+  enabled: boolean
+  enabledAt: string | number | Date | null
+  authenticator: { enabled: boolean; addedAt: string | number | Date | null }
+  recoveryCodes: { remaining: number; createdAt: string | number | Date | null }
+  passkeys: PasskeyDTO[]
+  /** An admin requires two-factor for the team, and it applies to this account. */
+  required: boolean
+}
+
+/** Returned by sign-in steps when a second factor is needed instead of a session. */
+export interface TwoFactorChallenge {
+  /** Signed, short-lived proof that the first step passed; send it back with the second factor. */
+  token: string
+  expiresAt: number
+  methods: { authenticator: boolean; passkey: boolean; recoveryCode: boolean }
+}
+
 export type UserRole = (typeof USER_ROLES)[number]
 export type SignupMode = (typeof SIGNUP_MODES)[number]
 
