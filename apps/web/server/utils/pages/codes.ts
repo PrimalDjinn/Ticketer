@@ -29,7 +29,9 @@ export function newConfirmCode() {
 
 /** The stored form of a link or confirmation code: only the hash is kept. */
 export async function hashLinkCode(code: string) {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(`ticketer-channel-link:${code.trim()}`)))
+  const digest = new Uint8Array(
+    await crypto.subtle.digest('SHA-256', encoder.encode(`ticketer-channel-link:${code.trim()}`)),
+  )
   return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
@@ -43,7 +45,10 @@ export function telegramStartCode(text: string | undefined | null) {
  * Whether a Telegram webhook request is genuine: its path carries the random hook id and its
  * `X-Telegram-Bot-Api-Secret-Token` header the secret Ticketer registered. Both compared in constant time.
  */
-export function telegramRequestOk(expected: { hookId: string; secret: string } | null, given: { hookId: string; secret: string | null | undefined }) {
+export function telegramRequestOk(
+  expected: { hookId: string; secret: string } | null,
+  given: { hookId: string; secret: string | null | undefined },
+) {
   if (!expected?.hookId || !expected.secret || !given.secret) return false
   const hook = constantTimeEqual(expected.hookId, given.hookId)
   const secret = constantTimeEqual(expected.secret, given.secret)
@@ -66,7 +71,9 @@ export function readPageButtonData(data: string | undefined | null): { action: P
 }
 
 async function hmac(key: Uint8Array, message: string) {
-  const k = await crypto.subtle.importKey('raw', new Uint8Array(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const k = await crypto.subtle.importKey('raw', new Uint8Array(key), { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+  ])
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, encoder.encode(message)))
 }
 

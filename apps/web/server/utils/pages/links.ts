@@ -15,7 +15,9 @@ import { PAGE_LINK_TTL_MS, signPageLink, verifyPageLink, type LinkAction, type P
 let key: Promise<Uint8Array> | undefined
 
 function linkKey() {
-  key ??= deriveSecret('ticketer:page-links').then((hex) => new Uint8Array(hex.match(/../g)!.map((b) => parseInt(b, 16))))
+  key ??= deriveSecret('ticketer:page-links').then(
+    (hex) => new Uint8Array(hex.match(/../g)!.map((b) => parseInt(b, 16))),
+  )
   key.catch(() => (key = undefined))
   return key
 }
@@ -44,11 +46,22 @@ export async function pageLinkUsed(deliveryId: string, action: LinkAction) {
   return !!(await db.query.pageLinkUses.findFirst({ where: eq(schema.pageLinkUses.key, `${deliveryId}:${action}`) }))
 }
 
-const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+const escape = (s: string) =>
+  s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 
 /** A small standalone page for the link: no app, no scripts, works from any phone's browser. */
-export function pageLinkHtml(input: { title: string; text: string; appName: string; form?: { action: string; fields: Record<string, string>; button: string }; openUrl?: string }) {
-  const fields = input.form ? Object.entries(input.form.fields).map(([k, v]) => `<input type="hidden" name="${escape(k)}" value="${escape(v)}">`).join('') : ''
+export function pageLinkHtml(input: {
+  title: string
+  text: string
+  appName: string
+  form?: { action: string; fields: Record<string, string>; button: string }
+  openUrl?: string
+}) {
+  const fields = input.form
+    ? Object.entries(input.form.fields)
+        .map(([k, v]) => `<input type="hidden" name="${escape(k)}" value="${escape(v)}">`)
+        .join('')
+    : ''
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>${escape(input.title)} · ${escape(input.appName)}</title>
@@ -60,7 +73,11 @@ ${input.openUrl ? `<p><a href="${escape(input.openUrl)}">Open ${escape(input.app
 }
 
 const linkParams = z.object({ id: z.string().regex(/^pg_[0-9a-z]{26}$/), action: z.enum(LINK_ACTIONS) })
-const linkQuery = z.object({ d: z.string().regex(/^[0-9A-Z]{26}$/), e: z.coerce.number().int().positive(), t: z.string().regex(/^[A-Za-z0-9_-]{20,100}$/) })
+const linkQuery = z.object({
+  d: z.string().regex(/^[0-9A-Z]{26}$/),
+  e: z.coerce.number().int().positive(),
+  t: z.string().regex(/^[A-Za-z0-9_-]{20,100}$/),
+})
 const ACTION_TEXT: Record<LinkAction, { verb: string; done: string }> = {
   ack: { verb: 'Acknowledge', done: 'Acknowledged' },
   resolve: { verb: 'Resolve', done: 'Resolved' },
@@ -86,7 +103,9 @@ export async function handlePageLink(event: H3Event, method: 'GET' | 'POST') {
       text,
       appName,
       openUrl: publicUrl(event, '/'),
-      ...(extra.form ? { form: { action: `${self.pathname}${self.search}`, fields: {}, button: title.replace(/\?$/, '') } } : {}),
+      ...(extra.form
+        ? { form: { action: `${self.pathname}${self.search}`, fields: {}, button: title.replace(/\?$/, '') } }
+        : {}),
     })
   }
   const p = linkParams.safeParse(getRouterParams(event))
@@ -94,10 +113,13 @@ export async function handlePageLink(event: H3Event, method: 'GET' | 'POST') {
   if (!p.success || !q.success) return answer(400, 'This link isn’t complete', 'Open the page in Ticketer instead.')
   const { id, action } = p.data
   const { d, e, t } = q.data
-  if (!(await pageLinkValid({ pageId: id, deliveryId: d, action, exp: e }, t))) return answer(403, 'This link has expired', 'Links in pages work for 24 hours. Open the page in Ticketer instead.')
+  if (!(await pageLinkValid({ pageId: id, deliveryId: d, action, exp: e }, t)))
+    return answer(403, 'This link has expired', 'Links in pages work for 24 hours. Open the page in Ticketer instead.')
   const [page, delivery] = await Promise.all([
     db.query.pages.findFirst({ where: eq(schema.pages.id, id) }),
-    db.query.pageDeliveries.findFirst({ where: and(eq(schema.pageDeliveries.id, d), eq(schema.pageDeliveries.pageId, id)) }),
+    db.query.pageDeliveries.findFirst({
+      where: and(eq(schema.pageDeliveries.id, d), eq(schema.pageDeliveries.pageId, id)),
+    }),
   ])
   if (!page || !delivery) return answer(404, 'This page no longer exists', 'It may have been deleted.')
   const { personal } = await readPagingSettings()
@@ -109,7 +131,8 @@ export async function handlePageLink(event: H3Event, method: 'GET' | 'POST') {
   const what = view ? pageMessage(view, 'page').headline : 'A page'
   const text = ACTION_TEXT[action]
 
-  if (await pageLinkUsed(d, action)) return answer(410, 'This link was used already', `${what}. Open Ticketer to see where the page is.`)
+  if (await pageLinkUsed(d, action))
+    return answer(410, 'This link was used already', `${what}. Open Ticketer to see where the page is.`)
   if (!actor) {
     if (signedIn && !signedIn.canAct) return answer(403, 'Viewers can’t do this', 'Ask an admin or a member.')
     return answer(401, 'Sign in first', `Sign in to ${appName}, then open this link again.`)
@@ -123,7 +146,8 @@ export async function handlePageLink(event: H3Event, method: 'GET' | 'POST') {
   }
   // POST: refuse forms posted from other sites. ntfy and the service worker send no Origin, or this site's.
   const origin = getHeader(event, 'origin')
-  if (origin && origin !== 'null' && origin !== publicOrigin(event) && origin !== getRequestURL(event).origin) return answer(403, 'Not allowed', 'Open the link itself to act on the page.')
+  if (origin && origin !== 'null' && origin !== publicOrigin(event) && origin !== getRequestURL(event).origin)
+    return answer(403, 'Not allowed', 'Open the link itself to act on the page.')
   if (!(await usePageLink(d, action))) return answer(410, 'This link was used already', `${what}.`)
   const result = await actOnPage(event, page.id, action, { id: actor.id, name: actor.name }, 'link')
   return answer(result.ok ? 200 : 409, result.ok ? text.done : 'Nothing to do', result.message, { ok: result.ok })

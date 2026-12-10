@@ -17,7 +17,10 @@ export interface PagedPerson extends PagingPerson {
 
 const TEAM_ROLES = ['admin', 'member', 'viewer'] as const
 
-export function prefsFromRow(row: typeof schema.pagingPreferences.$inferSelect | undefined | null, role: 'admin' | 'member' | 'viewer'): PagingPrefs {
+export function prefsFromRow(
+  row: typeof schema.pagingPreferences.$inferSelect | undefined | null,
+  role: 'admin' | 'member' | 'viewer',
+): PagingPrefs {
   if (!row) return defaultPagingPrefs(role)
   const { userId: _u, updatedAt: _t, ...prefs } = row
   return prefs
@@ -26,10 +29,25 @@ export function prefsFromRow(row: typeof schema.pagingPreferences.$inferSelect |
 /** Everyone who can be paged, with their preferences. */
 export async function pagingPeople(): Promise<PagedPerson[]> {
   const rows = await db
-    .select({ user: { id: schema.users.id, role: schema.users.role, name: schema.users.name, displayName: schema.users.displayName }, prefs: schema.pagingPreferences })
+    .select({
+      user: {
+        id: schema.users.id,
+        role: schema.users.role,
+        name: schema.users.name,
+        displayName: schema.users.displayName,
+      },
+      prefs: schema.pagingPreferences,
+    })
     .from(schema.users)
     .leftJoin(schema.pagingPreferences, eq(schema.pagingPreferences.userId, schema.users.id))
-    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...TEAM_ROLES]), isNull(schema.users.botAppId), isNull(schema.users.suspendedAt)))
+    .where(
+      and(
+        eq(schema.users.isGuest, false),
+        inArray(schema.users.role, [...TEAM_ROLES]),
+        isNull(schema.users.botAppId),
+        isNull(schema.users.suspendedAt),
+      ),
+    )
   return rows.map(({ user, prefs }) => {
     const role = user.role as 'admin' | 'member' | 'viewer'
     return { id: user.id, role, name: displayName(user), prefs: prefsFromRow(prefs, role) }
@@ -64,7 +82,10 @@ export const pagingPrefsBody = z
     appPush: z.enum(PAGING_PUSH_LEVELS),
   })
   .partial()
-  .refine((p) => p.timeZone === undefined || p.timeZone === null || validTimeZone(p.timeZone), { message: 'Unknown time zone', path: ['timeZone'] })
+  .refine((p) => p.timeZone === undefined || p.timeZone === null || validTimeZone(p.timeZone), {
+    message: 'Unknown time zone',
+    path: ['timeZone'],
+  })
 
 function validTimeZone(zone: string) {
   try {
@@ -80,9 +101,16 @@ export async function readPrefs(userId: string, role: 'admin' | 'member' | 'view
   return { prefs: prefsFromRow(row, role), isDefault: !row }
 }
 
-export async function savePrefs(userId: string, role: 'admin' | 'member' | 'viewer', input: z.output<typeof pagingPrefsBody>) {
+export async function savePrefs(
+  userId: string,
+  role: 'admin' | 'member' | 'viewer',
+  input: z.output<typeof pagingPrefsBody>,
+) {
   const { prefs } = await readPrefs(userId, role)
-  const next: PagingPrefs = { ...prefs, ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)) }
+  const next: PagingPrefs = {
+    ...prefs,
+    ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)),
+  }
   // Quiet hours need both ends.
   if (!next.quietStart || !next.quietEnd) {
     next.quietStart = null
@@ -110,7 +138,16 @@ export interface UserChannelDTO {
 }
 
 export function toUserChannelDTO(r: ChannelRow): UserChannelDTO {
-  return { id: r.id, provider: r.provider, displayName: r.displayName, severities: r.severities, enabled: r.enabled, state: r.state, lastSentAt: r.lastSentAt, lastError: r.lastError }
+  return {
+    id: r.id,
+    provider: r.provider,
+    displayName: r.displayName,
+    severities: r.severities,
+    enabled: r.enabled,
+    state: r.state,
+    lastSentAt: r.lastSentAt,
+    lastError: r.lastError,
+  }
 }
 
 export async function channelsOf(userId: string) {
@@ -118,7 +155,9 @@ export async function channelsOf(userId: string) {
 }
 
 export async function ownChannel(userId: string, id: number) {
-  const row = await db.query.userChannels.findFirst({ where: and(eq(schema.userChannels.id, id), eq(schema.userChannels.userId, userId)) })
+  const row = await db.query.userChannels.findFirst({
+    where: and(eq(schema.userChannels.id, id), eq(schema.userChannels.userId, userId)),
+  })
   if (!row) throw createError({ status: 404, message: 'Channel not found' })
   return row
 }
@@ -135,8 +174,12 @@ export async function startTelegramLink(userId: string) {
   const code = newLinkCode()
   const expiresAt = new Date(Date.now() + LINK_CODE_TTL_MS)
   // One live code per person and provider.
-  await db.delete(schema.channelLinkCodes).where(and(eq(schema.channelLinkCodes.userId, userId), eq(schema.channelLinkCodes.provider, 'telegram')))
-  await db.insert(schema.channelLinkCodes).values({ codeHash: await hashLinkCode(code), userId, provider: 'telegram', expiresAt })
+  await db
+    .delete(schema.channelLinkCodes)
+    .where(and(eq(schema.channelLinkCodes.userId, userId), eq(schema.channelLinkCodes.provider, 'telegram')))
+  await db
+    .insert(schema.channelLinkCodes)
+    .values({ codeHash: await hashLinkCode(code), userId, provider: 'telegram', expiresAt })
   return { link: `https://t.me/${bot.username}?start=${code}`, bot: bot.username, expiresAt }
 }
 
@@ -173,7 +216,10 @@ export const ntfyBody = z.object({
     .trim()
     .url()
     .max(500)
-    .refine((u) => /^https?:\/\/[^/]+\/[A-Za-z0-9_-]{1,64}$/.test(u), 'Use a topic address such as https://ntfy.sh/your-topic'),
+    .refine(
+      (u) => /^https?:\/\/[^/]+\/[A-Za-z0-9_-]{1,64}$/.test(u),
+      'Use a topic address such as https://ntfy.sh/your-topic',
+    ),
   token: z.string().trim().max(500).nullable().default(null),
   severities: z.enum(PAGING_CHANNEL_LEVELS).default('urgent'),
 })
@@ -207,14 +253,38 @@ export async function addNtfyChannel(event: H3Event, userId: string, input: z.ou
 /** Sends a fresh confirmation code to a pending ntfy topic. */
 export async function sendNtfyConfirmation(event: H3Event, row: ChannelRow) {
   const code = newConfirmCode()
-  await db.delete(schema.channelLinkCodes).where(and(eq(schema.channelLinkCodes.userId, row.userId), eq(schema.channelLinkCodes.provider, 'ntfy'), eq(schema.channelLinkCodes.channelId, row.id)))
-  await db.insert(schema.channelLinkCodes).values({ codeHash: await hashLinkCode(code), userId: row.userId, provider: 'ntfy', channelId: row.id, expiresAt: new Date(Date.now() + LINK_CODE_TTL_MS) })
+  await db
+    .delete(schema.channelLinkCodes)
+    .where(
+      and(
+        eq(schema.channelLinkCodes.userId, row.userId),
+        eq(schema.channelLinkCodes.provider, 'ntfy'),
+        eq(schema.channelLinkCodes.channelId, row.id),
+      ),
+    )
+  await db
+    .insert(schema.channelLinkCodes)
+    .values({
+      codeHash: await hashLinkCode(code),
+      userId: row.userId,
+      provider: 'ntfy',
+      channelId: row.id,
+      expiresAt: new Date(Date.now() + LINK_CODE_TTL_MS),
+    })
   const config = await readNtfyConfig(row)
   if (!config) throw createError({ status: 400, message: 'The topic’s settings can’t be read' })
   try {
-    await postNtfy(config, { title: 'Ticketer', message: `Your code to connect this topic to Ticketer: ${code}`, priority: 3, tags: ['key'] })
+    await postNtfy(config, {
+      title: 'Ticketer',
+      message: `Your code to connect this topic to Ticketer: ${code}`,
+      priority: 3,
+      tags: ['key'],
+    })
   } catch (error) {
-    throw createError({ status: 502, message: `Couldn’t send the code to the topic: ${error instanceof Error ? error.message : String(error)}` })
+    throw createError({
+      status: 502,
+      message: `Couldn’t send the code to the topic: ${error instanceof Error ? error.message : String(error)}`,
+    })
   }
 }
 
@@ -222,8 +292,13 @@ export async function confirmNtfyChannel(userId: string, id: number, code: strin
   const row = await ownChannel(userId, id)
   if (row.provider !== 'ntfy') throw createError({ status: 400, message: 'Only ntfy topics are confirmed with a code' })
   const used = await redeemLinkCode(code, 'ntfy', id)
-  if (!used || used.userId !== userId) throw createError({ status: 400, message: 'That code is wrong or expired. Send a new one.' })
-  const [updated] = await db.update(schema.userChannels).set({ state: 'connected', lastError: null }).where(eq(schema.userChannels.id, id)).returning()
+  if (!used || used.userId !== userId)
+    throw createError({ status: 400, message: 'That code is wrong or expired. Send a new one.' })
+  const [updated] = await db
+    .update(schema.userChannels)
+    .set({ state: 'connected', lastError: null })
+    .where(eq(schema.userChannels.id, id))
+    .returning()
   return updated!
 }
 
@@ -237,8 +312,14 @@ export async function prunePagingCodes() {
 /** Admins: who linked what, with the provider's display name, never chat ids. */
 export async function linkedAccounts() {
   const rows = await db
-    .select({ channel: schema.userChannels, user: { id: schema.users.id, name: schema.users.name, displayName: schema.users.displayName } })
+    .select({
+      channel: schema.userChannels,
+      user: { id: schema.users.id, name: schema.users.name, displayName: schema.users.displayName },
+    })
     .from(schema.userChannels)
     .innerJoin(schema.users, eq(schema.users.id, schema.userChannels.userId))
-  return rows.map(({ channel, user }) => ({ ...toUserChannelDTO(channel), user: { id: user.id, name: displayName(user) } }))
+  return rows.map(({ channel, user }) => ({
+    ...toUserChannelDTO(channel),
+    user: { id: user.id, name: displayName(user) },
+  }))
 }

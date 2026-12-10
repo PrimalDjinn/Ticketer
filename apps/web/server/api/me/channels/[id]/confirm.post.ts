@@ -1,7 +1,12 @@
 import { z } from 'zod'
 
 const params = z.object({ id: z.coerce.number().int().positive() })
-const body = z.object({ code: z.string().trim().regex(/^\d{6}$/, 'Enter the six digits') })
+const body = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the six digits'),
+})
 
 /** Confirms an ntfy topic with the code sent to it. Five wrong codes an hour at most. */
 export default defineEventHandler(async (event) => {

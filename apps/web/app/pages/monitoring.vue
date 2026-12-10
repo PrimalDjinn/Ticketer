@@ -5,7 +5,7 @@ useSeoMeta({ title: 'Monitoring' })
 
 type MonitorView = MonitorDTO & { days: MonitorDayDTO[] }
 const toast = useToast()
-const { admin } = useAccess()
+const { admin, staff } = useAccess()
 const { data, refresh } = await useFetch<{ monitors: MonitorView[] }>('/api/monitors', { default: () => ({ monitors: [] }) })
 const { data: channels, refresh: refreshChannels } = await useFetch<AlertChannelDTO[]>('/api/alert-channels', { default: () => [] })
 // Checks run every minute: keep the page current while it's open.
@@ -15,19 +15,20 @@ onBeforeUnmount(() => clearInterval(timer.value))
 
 // `?tab=channels` opens the alert channels: notifications about a failing channel link there, maybe while it's open.
 const route = useRoute()
-type Tab = 'monitors' | 'channels' | 'paging'
-const tabFrom = (t: unknown): Tab => (t === 'channels' || t === 'paging' ? t : 'monitors')
+type Tab = 'monitors' | 'pages' | 'channels' | 'paging'
+const tabFrom = (t: unknown): Tab => (t === 'channels' || t === 'paging' || t === 'pages' ? t : 'monitors')
 const tab = ref<Tab>(tabFrom(route.query.tab))
 watch(
   () => route.query.tab,
   (t) => {
-    if (t === 'channels' || t === 'paging') tab.value = t
+    if (t === 'channels' || t === 'paging' || t === 'pages') tab.value = t
   },
 )
 const tabs = computed(() => [
   { label: 'Monitors', value: 'monitors', icon: 'i-lucide-activity' },
+  { label: 'Pages', value: 'pages', icon: 'i-lucide-siren' },
   { label: 'Alert channels', value: 'channels', icon: 'i-lucide-bell-ring' },
-  ...(admin.value ? [{ label: 'Paging', value: 'paging', icon: 'i-lucide-siren' }] : []),
+  ...(admin.value ? [{ label: 'Paging', value: 'paging', icon: 'i-lucide-settings-2' }] : []),
 ])
 const STATE = {
   up: { label: 'Up', dot: 'bg-success', text: 'text-success' },
@@ -47,6 +48,23 @@ function barClass(d: MonitorDayDTO) {
   return d.uptime >= 0.999 ? 'bg-success' : d.uptime >= 0.95 ? 'bg-warning' : 'bg-error'
 }
 const barTitle = (d: MonitorDayDTO) => (d.uptime === null ? `${d.day}: no data` : `${d.day}: ${pct(d.uptime)} up${d.downMinutes ? `, down ${d.downMinutes} min` : ''}`)
+
+// --- following and paging ---------------------------------------------------------------------------------------------
+const followBusy = ref<number | null>(null)
+async function toggleFollow(m: MonitorDTO) {
+  followBusy.value = m.id
+  try {
+    const url: string = '/api/monitors/' + m.id + '/follow'
+    await $fetch<unknown>(url, { method: m.following ? 'DELETE' : 'POST' })
+    await refresh()
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    followBusy.value = null
+  }
+}
+const pageMonitor = ref<MonitorDTO | null>(null)
+const pageMonitorOpen = computed({ get: () => !!pageMonitor.value, set: (v) => !v && (pageMonitor.value = null) })
 
 // --- detail -----------------------------------------------------------------------------------------------------------
 interface Detail {
@@ -101,6 +119,7 @@ function blank() {
     enabled: true,
     channelIds: [] as number[],
     remindMinutes: null as number | null,
+    severity: 'critical' as PageSeverity,
   }
 }
 const editing = ref<MonitorDTO | null>(null)
@@ -154,6 +173,7 @@ function body() {
     enabled: d.enabled,
     channelIds: d.channelIds,
     remindMinutes: d.remindMinutes || null,
+    severity: d.severity,
   }
 }
 async function tryIt() {
@@ -399,6 +419,8 @@ async function removeChannel(c: AlertChannelDTO) {
                 <span class="flex flex-wrap items-center gap-2">
                   <span class="font-medium text-highlighted">{{ m.name }}</span>
                   <UBadge v-if="m.public" label="Public" size="sm" color="info" variant="subtle" />
+                  <UBadge v-if="m.severity === 'urgent'" label="Urgent" size="sm" color="warning" variant="subtle" />
+                  <UBadge v-if="m.following" label="Following" size="sm" color="neutral" variant="subtle" icon="i-lucide-bell" />
                   <span class="text-sm" :class="STATE[stateOf(m)].text">{{ STATE[stateOf(m)].label }}</span>
                   <span v-if="m.stateSince && m.enabled && m.state !== 'pending'" class="text-xs text-dimmed">since <NuxtTime :datetime="m.stateSince" relative /></span>
                 </span>
@@ -416,6 +438,7 @@ async function removeChannel(c: AlertChannelDTO) {
             </button>
 
             <div v-if="open === m.id" class="space-y-4 border-t border-default p-4 text-sm">
+              <PagingBanner subject-type="monitor" :subject-id="m.id" :label="m.name" />
               <p v-if="!detail" class="text-muted">Loading…</p>
               <template v-else>
                 <div v-if="chart">
@@ -439,8 +462,23 @@ async function removeChannel(c: AlertChannelDTO) {
                 <p class="text-xs text-muted">
                   {{ INTERVALS.find((i) => i.value === m.intervalSec)?.label }} · down after {{ m.confirmAfter }} failed check{{ m.confirmAfter === 1 ? '' : 's' }} ·
                   alerts: {{ m.channelIds.map((id) => channels.find((c) => c.id === id)?.name).filter(Boolean).join(', ') || 'none' }}
-                  <span v-if="!m.channelIds.some((id) => channels.find((c) => c.id === id)?.enabled)" class="text-warning">· nobody outside Ticketer is told when it goes down</span>
+                  <span v-if="!m.channelIds.some((id) => channels.find((c) => c.id === id)?.enabled)" class="text-warning">· no alert channel: only people’s own pages go out</span>
                 </p>
+                <p class="text-xs text-muted">
+                  Pages: {{ pageSeverityMeta[m.severity].label }} · {{ m.followers === 1 ? '1 follower' : `${m.followers} followers` }}
+                </p>
+                <div class="flex flex-wrap gap-2">
+                  <UButton
+                    size="sm"
+                    color="neutral"
+                    :variant="m.following ? 'soft' : 'outline'"
+                    :icon="m.following ? 'i-lucide-bell-off' : 'i-lucide-bell'"
+                    :label="m.following ? 'Unfollow' : 'Follow'"
+                    :loading="followBusy === m.id"
+                    @click="toggleFollow(m)"
+                  />
+                  <UButton v-if="staff" size="sm" color="neutral" variant="outline" icon="i-lucide-siren" label="Page the team" @click="pageMonitor = m" />
+                </div>
                 <div v-if="admin" class="flex gap-2">
                   <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-pencil" label="Edit" @click="openEdit(m)" />
                   <UButton size="sm" color="error" variant="ghost" icon="i-lucide-trash-2" label="Delete" @click="deleting = m" />
@@ -448,6 +486,10 @@ async function removeChannel(c: AlertChannelDTO) {
               </template>
             </div>
           </div>
+        </template>
+
+        <template v-else-if="tab === 'pages'">
+          <PagingPageList />
         </template>
 
         <template v-else-if="tab === 'channels'">
@@ -547,9 +589,13 @@ async function removeChannel(c: AlertChannelDTO) {
                 <UButton v-if="paging.heartbeat" label="Remove" color="error" variant="ghost" @click="removeHeartbeat" />
               </div>
             </section>
+
+            <PagingAdminSettings />
           </template>
         </template>
       </div>
+
+      <PagingPageTeamModal v-if="pageMonitor" v-model:open="pageMonitorOpen" subject-type="monitor" :subject-id="pageMonitor.id" :label="pageMonitor.name" />
 
       <!-- Monitor editor -->
       <UModal v-model:open="formOpen" :title="editing ? 'Edit monitor' : 'Add monitor'" :ui="{ content: 'sm:max-w-2xl' }">
@@ -598,10 +644,20 @@ async function removeChannel(c: AlertChannelDTO) {
                 color="warning"
                 variant="subtle"
                 icon="i-lucide-triangle-alert"
-                title="Nobody outside Ticketer will be told"
-                :description="channels.length ? 'Choose a channel that’s on, so an outage reaches someone who isn’t looking at Ticketer. Without one, only the in-app notification goes out.' : 'Add an alert channel first, under Alert channels, so an outage reaches someone who isn’t looking at Ticketer. Without one, only the in-app notification goes out.'"
+                title="No alert channel"
+                :description="`${channels.length ? 'Choose a channel that’s on' : 'Add an alert channel first, under Alert channels'}, so an outage reaches a shared place. Without one, only the in-app notification and people’s own pages (Account > Paging) go out.`"
               />
               <UFormField label="Remind every (minutes) while down" hint="Optional"><UInputNumber v-model="draft.remindMinutes" :min="5" class="w-40" /></UFormField>
+              <UFormField label="Severity" help="For people’s own pages: Critical goes through quiet hours, Urgent waits for them to end.">
+                <USelect
+                  v-model="draft.severity"
+                  :items="[
+                    { value: 'critical', label: 'Critical' },
+                    { value: 'urgent', label: 'Urgent' },
+                  ]"
+                  class="w-40"
+                />
+              </UFormField>
             </fieldset>
             <fieldset class="space-y-3">
               <legend class="text-sm font-medium text-default">Status page</legend>

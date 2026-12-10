@@ -50,7 +50,9 @@ export async function insertPageDeliveries(rows: NewPageDelivery[]): Promise<Pag
       createdAt: new Date(now),
     }
   })
-  return inChunks(values, rowsPerInsert(schema.pageDeliveries), (part) => db.insert(schema.pageDeliveries).values(part).returning())
+  return inChunks(values, rowsPerInsert(schema.pageDeliveries), (part) =>
+    db.insert(schema.pageDeliveries).values(part).returning(),
+  )
 }
 
 /**
@@ -62,17 +64,33 @@ export async function planPageDeliveries(
   page: Pick<PageRow, 'id' | 'severity'>,
   recipients: { userId: string; reason: string; prefs: PagingPrefs }[],
   kind: Kind,
-  options: { everyChannel?: boolean; escalation?: boolean; only?: { channel: PageChannelKind; userChannelId: number | null }[] } = {},
+  options: {
+    everyChannel?: boolean
+    escalation?: boolean
+    only?: { channel: PageChannelKind; userChannelId: number | null }[]
+  } = {},
 ): Promise<NewPageDelivery[]> {
   if (!recipients.length) return []
   const ids = recipients.map((r) => r.userId)
   const now = Date.now()
   const [channelRows, browsers, phones, recent] = await Promise.all([
     db.select().from(schema.userChannels).where(inList(schema.userChannels.userId, ids)),
-    db.selectDistinct({ userId: schema.pushSubscriptions.userId }).from(schema.pushSubscriptions).where(inList(schema.pushSubscriptions.userId, ids)),
-    db.selectDistinct({ userId: schema.pushDevices.userId }).from(schema.pushDevices).where(inList(schema.pushDevices.userId, ids)),
     db
-      .select({ userId: schema.pageDeliveries.userId, channel: schema.pageDeliveries.channel, userChannelId: schema.pageDeliveries.userChannelId, kind: schema.pageDeliveries.kind, n: count() })
+      .selectDistinct({ userId: schema.pushSubscriptions.userId })
+      .from(schema.pushSubscriptions)
+      .where(inList(schema.pushSubscriptions.userId, ids)),
+    db
+      .selectDistinct({ userId: schema.pushDevices.userId })
+      .from(schema.pushDevices)
+      .where(inList(schema.pushDevices.userId, ids)),
+    db
+      .select({
+        userId: schema.pageDeliveries.userId,
+        channel: schema.pageDeliveries.channel,
+        userChannelId: schema.pageDeliveries.userChannelId,
+        kind: schema.pageDeliveries.kind,
+        n: count(),
+      })
       .from(schema.pageDeliveries)
       .where(
         and(
@@ -81,7 +99,12 @@ export async function planPageDeliveries(
           gt(schema.pageDeliveries.createdAt, new Date(now - PERSON_WINDOW_MS)),
         ),
       )
-      .groupBy(schema.pageDeliveries.userId, schema.pageDeliveries.channel, schema.pageDeliveries.userChannelId, schema.pageDeliveries.kind),
+      .groupBy(
+        schema.pageDeliveries.userId,
+        schema.pageDeliveries.channel,
+        schema.pageDeliveries.userChannelId,
+        schema.pageDeliveries.kind,
+      ),
   ])
   const withBrowser = new Set(browsers.map((b) => b.userId))
   const withPhone = new Set(phones.map((p) => p.userId))
@@ -96,24 +119,53 @@ export async function planPageDeliveries(
       severity: page.severity,
       everyChannel: options.everyChannel,
     })
-    if (options.only) targets = targets.filter((t) => options.only!.some((o) => o.channel === t.channel && o.userChannelId === t.userChannelId))
+    if (options.only)
+      targets = targets.filter((t) =>
+        options.only!.some((o) => o.channel === t.channel && o.userChannelId === t.userChannelId),
+      )
     const quiet = quietDecision(r.prefs, page.severity, now, { escalation: options.escalation })
     for (const t of targets) {
-      const base = { pageId: page.id, userId: r.userId, channel: t.channel, userChannelId: t.userChannelId, kind, reason: r.reason }
+      const base = {
+        pageId: page.id,
+        userId: r.userId,
+        channel: t.channel,
+        userChannelId: t.userChannelId,
+        kind,
+        reason: r.reason,
+      }
       if (!quiet.send) {
-        out.push(followUp ? { ...base, status: 'skipped', error: 'Quiet hours' } : { ...base, status: 'held', nextAttemptAt: new Date(quiet.until), error: 'Held for quiet hours' })
+        out.push(
+          followUp
+            ? { ...base, status: 'skipped', error: 'Quiet hours' }
+            : { ...base, status: 'held', nextAttemptAt: new Date(quiet.until), error: 'Held for quiet hours' },
+        )
         continue
       }
-      const mine = recent.filter((x) => x.userId === r.userId && x.channel === t.channel && x.userChannelId === t.userChannelId)
-      const sentHere = out.filter((x) => x.userId === r.userId && x.channel === t.channel && x.userChannelId === t.userChannelId && x.status !== 'skipped' && x.status !== 'held').length
+      const mine = recent.filter(
+        (x) => x.userId === r.userId && x.channel === t.channel && x.userChannelId === t.userChannelId,
+      )
+      const sentHere = out.filter(
+        (x) =>
+          x.userId === r.userId &&
+          x.channel === t.channel &&
+          x.userChannelId === t.userChannelId &&
+          x.status !== 'skipped' &&
+          x.status !== 'held',
+      ).length
       const decision = personCapDecision({
         recent: mine.reduce((n, x) => n + Number(x.n), 0) + sentHere,
-        summarySent: mine.some((x) => x.kind === 'summary') || out.some((x) => x.userId === r.userId && x.channel === t.channel && x.kind === 'summary'),
+        summarySent:
+          mine.some((x) => x.kind === 'summary') ||
+          out.some((x) => x.userId === r.userId && x.channel === t.channel && x.kind === 'summary'),
       })
       if (decision === 'send') out.push(base)
       else {
         if (decision === 'summary') out.push({ ...base, kind: 'summary' })
-        out.push({ ...base, status: 'skipped', error: `Over ${PERSON_PAGE_LIMIT} messages in ${PERSON_WINDOW_MS / 60_000} minutes` })
+        out.push({
+          ...base,
+          status: 'skipped',
+          error: `Over ${PERSON_PAGE_LIMIT} messages in ${PERSON_WINDOW_MS / 60_000} minutes`,
+        })
       }
     }
   }
@@ -132,21 +184,39 @@ interface SendContext {
 }
 
 function newContext(): SendContext {
-  return { pages: new Map(), views: new Map(), people: new Map(), prefs: new Map(), appName: null, personalStandard: null }
+  return {
+    pages: new Map(),
+    views: new Map(),
+    people: new Map(),
+    prefs: new Map(),
+    appName: null,
+    personalStandard: null,
+  }
 }
 
 async function pageOf(ctx: SendContext, id: string) {
-  if (!ctx.pages.has(id)) ctx.pages.set(id, (await db.query.pages.findFirst({ where: eq(schema.pages.id, id) })) ?? null)
+  if (!ctx.pages.has(id))
+    ctx.pages.set(id, (await db.query.pages.findFirst({ where: eq(schema.pages.id, id) })) ?? null)
   return ctx.pages.get(id)!
 }
 
 /** The page as a recipient at `level` may see it. Never email addresses, internal notes, attachments or tasks. */
-export async function buildPageView(event: H3Event, page: PageRow, level: PagingContentLevel): Promise<PageView | null> {
+export async function buildPageView(
+  event: H3Event,
+  page: PageRow,
+  level: PagingContentLevel,
+): Promise<PageView | null> {
   const standard = level === 'standard'
   if (page.subjectType === 'ticket') {
     const ticket = await db.query.tickets.findFirst({ where: eq(schema.tickets.id, Number(page.subjectId)) })
     if (!ticket) return null
-    const creator = standard && ticket.creatorId ? await db.query.users.findFirst({ where: eq(schema.users.id, ticket.creatorId), columns: { id: true, name: true, displayName: true, isGuest: true } }) : null
+    const creator =
+      standard && ticket.creatorId
+        ? await db.query.users.findFirst({
+            where: eq(schema.users.id, ticket.creatorId),
+            columns: { id: true, name: true, displayName: true, isGuest: true },
+          })
+        : null
     const flat = ticket.info.replace(/\s+/g, ' ').trim()
     return {
       id: page.id,
@@ -155,7 +225,12 @@ export async function buildPageView(event: H3Event, page: PageRow, level: Paging
       subject: { type: 'ticket', ref: ticket.reference.slice(-8), urgency: ticket.urgency },
       title: standard ? ticket.title?.trim() || flat.slice(0, 80) || null : null,
       reporter: standard && creator ? displayName(creator) : null,
-      excerpt: standard && flat ? (flat.length > PAGE_EXCERPT_CHARS ? `${flat.slice(0, PAGE_EXCERPT_CHARS - 1)}…` : flat) : null,
+      excerpt:
+        standard && flat
+          ? flat.length > PAGE_EXCERPT_CHARS
+            ? `${flat.slice(0, PAGE_EXCERPT_CHARS - 1)}…`
+            : flat
+          : null,
       reason: standard ? page.reason : null,
       link: publicUrl(event, ticketLink(ticket)),
     }
@@ -192,15 +267,29 @@ async function viewFor(event: H3Event, ctx: SendContext, page: PageRow, userId: 
 async function messageFor(page: PageRow, view: PageView, kind: Kind) {
   if (kind === 'acknowledged' || kind === 'resolved') {
     const id = kind === 'acknowledged' ? page.acknowledgedById : page.resolvedById
-    const user = id ? await db.query.users.findFirst({ where: eq(schema.users.id, id), columns: { id: true, name: true, displayName: true } }) : null
+    const user = id
+      ? await db.query.users.findFirst({
+          where: eq(schema.users.id, id),
+          columns: { id: true, name: true, displayName: true },
+        })
+      : null
     const via = kind === 'acknowledged' ? page.acknowledgedVia : page.resolvedVia
-    return pageMessage(view, kind, { by: user ? displayName(user) : null, via: via ? VIA_LABEL[via] ?? via : null })
+    return pageMessage(view, kind, { by: user ? displayName(user) : null, via: via ? (VIA_LABEL[via] ?? via) : null })
   }
-  if (kind === 'escalation') return pageMessage(view, 'escalation', { minutes: Math.round(((page.nextEscalationAt?.getTime() ?? Date.now()) - page.createdAt.getTime()) / 60_000) || undefined })
+  if (kind === 'escalation')
+    return pageMessage(view, 'escalation', {
+      minutes:
+        Math.round(((page.nextEscalationAt?.getTime() ?? Date.now()) - page.createdAt.getTime()) / 60_000) || undefined,
+    })
   return pageMessage(view, kind)
 }
 
-export const VIA_LABEL: Record<string, string> = { app: 'in Ticketer', telegram: 'Telegram', link: 'a link', system: 'Ticketer' }
+export const VIA_LABEL: Record<string, string> = {
+  app: 'in Ticketer',
+  telegram: 'Telegram',
+  link: 'a link',
+  system: 'Ticketer',
+}
 
 // --- sending ---------------------------------------------------------------------------------------------------------
 
@@ -209,7 +298,14 @@ class GoneError extends Error {}
 /** ntfy's JSON publishing: POST to the server's root with the topic in the body, so titles and buttons may be any text. */
 export async function postNtfy(
   config: NtfyConfig,
-  message: { title: string; message: string; priority: number; tags?: string[]; click?: string; actions?: Record<string, unknown>[] },
+  message: {
+    title: string
+    message: string
+    priority: number
+    tags?: string[]
+    click?: string
+    actions?: Record<string, unknown>[]
+  },
 ) {
   const url = new URL(config.url)
   const topic = url.pathname.split('/').filter(Boolean).pop()!
@@ -220,12 +316,16 @@ export async function postNtfy(
     method: 'POST',
     redirect: 'manual',
     signal: AbortSignal.timeout(NTFY_TIMEOUT_MS),
-    headers: { 'content-type': 'application/json', ...(config.token ? { authorization: `Bearer ${config.token}` } : {}) },
+    headers: {
+      'content-type': 'application/json',
+      ...(config.token ? { authorization: `Bearer ${config.token}` } : {}),
+    },
     body: JSON.stringify({ topic, ...message }),
   })
   if (response.ok) return
   const text = (await response.text().catch(() => '')).slice(0, 200)
-  if (response.status === 401 || response.status === 403 || response.status === 404) throw new GoneError(`${response.status} ${text}`.trim())
+  if (response.status === 401 || response.status === 403 || response.status === 404)
+    throw new GoneError(`${response.status} ${text}`.trim())
   throw new Error(`${response.status} ${text}`.trim())
 }
 
@@ -245,14 +345,18 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
 
   switch (d.channel) {
     case 'telegram': {
-      const channel = d.userChannelId ? await db.query.userChannels.findFirst({ where: eq(schema.userChannels.id, d.userChannelId) }) : null
-      if (!channel?.externalChatId || channel.state !== 'connected' || !channel.enabled) throw new GoneError('The Telegram link was removed or turned off')
+      const channel = d.userChannelId
+        ? await db.query.userChannels.findFirst({ where: eq(schema.userChannels.id, d.userChannelId) })
+        : null
+      if (!channel?.externalChatId || channel.state !== 'connected' || !channel.enabled)
+        throw new GoneError('The Telegram link was removed or turned off')
       const buttons: TelegramButton[][] = []
       if (actions) {
         const row: TelegramButton[] = []
         if (canAck) row.push({ text: 'Acknowledge', data: pageButtonData('ack', page.id) })
         row.push({ text: 'Resolve', data: pageButtonData('resolve', page.id) })
-        if (page.subjectType === 'ticket' && view.subject.type === 'ticket' && view.subject.urgency !== 'Default') row.push({ text: 'Not urgent', data: pageButtonData('not-urgent', page.id) })
+        if (page.subjectType === 'ticket' && view.subject.type === 'ticket' && view.subject.urgency !== 'Default')
+          row.push({ text: 'Not urgent', data: pageButtonData('not-urgent', page.id) })
         buttons.push(row)
       }
       if (telegramLinkButtonOk(link)) buttons.push([{ text: `Open ${ctx.appName}`, url: link }])
@@ -267,13 +371,30 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
       }
     }
     case 'ntfy': {
-      const channel = d.userChannelId ? await db.query.userChannels.findFirst({ where: eq(schema.userChannels.id, d.userChannelId) }) : null
-      if (!channel || channel.state !== 'connected' || !channel.enabled) throw new GoneError('The ntfy topic was removed or turned off')
+      const channel = d.userChannelId
+        ? await db.query.userChannels.findFirst({ where: eq(schema.userChannels.id, d.userChannelId) })
+        : null
+      if (!channel || channel.state !== 'connected' || !channel.enabled)
+        throw new GoneError('The ntfy topic was removed or turned off')
       const config = await readNtfyConfig(channel)
       if (!config) throw new GoneError('The topic’s settings can’t be read')
       const buttons: Record<string, unknown>[] = []
-      if (canAck) buttons.push({ action: 'http', label: 'Acknowledge', url: await pageActionUrl(event, page.id, d.id, 'ack'), method: 'POST', clear: true })
-      if (actions) buttons.push({ action: 'http', label: 'Resolve', url: await pageActionUrl(event, page.id, d.id, 'resolve'), method: 'POST', clear: true })
+      if (canAck)
+        buttons.push({
+          action: 'http',
+          label: 'Acknowledge',
+          url: await pageActionUrl(event, page.id, d.id, 'ack'),
+          method: 'POST',
+          clear: true,
+        })
+      if (actions)
+        buttons.push({
+          action: 'http',
+          label: 'Resolve',
+          url: await pageActionUrl(event, page.id, d.id, 'resolve'),
+          method: 'POST',
+          clear: true,
+        })
       buttons.push({ action: 'view', label: 'Open', url: link })
       try {
         await postNtfy(config, {
@@ -286,7 +407,11 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
           actions: buttons,
         })
       } catch (error) {
-        if (error instanceof GoneError) await db.update(schema.userChannels).set({ state: 'disconnected', lastError: error.message }).where(eq(schema.userChannels.id, channel.id))
+        if (error instanceof GoneError)
+          await db
+            .update(schema.userChannels)
+            .set({ state: 'disconnected', lastError: error.message })
+            .where(eq(schema.userChannels.id, channel.id))
         throw error
       }
       return null
@@ -310,7 +435,11 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
       const gone: number[] = []
       let sent = 0
       for (const sub of subs) {
-        const result = await sendPush(sub, message, { subject: siteOrigin(event), urgency: m.actionable ? 'high' : 'normal', ttl: 3600 })
+        const result = await sendPush(sub, message, {
+          subject: siteOrigin(event),
+          urgency: m.actionable ? 'high' : 'normal',
+          ttl: 3600,
+        })
         if (result === 'gone') gone.push(sub.id)
         if (result === 'sent') sent++
       }
@@ -322,9 +451,21 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
       const devices = await devicesOf(d.userId)
       if (!devices.length) throw new GoneError('No phone is registered')
       const path = new URL(link).pathname.replace(new RegExp(`^${basePath().replace(/\/$/, '')}`), '') || '/'
-      const content: PushContent = { title: `${ctx.appName}: ${m.title}`, body: m.headline.slice(0, 240), link: path, server: publicRoot(event), tag: path }
-      const result = await sendToDevices(event, devices.map((device) => ({ device, content })))
-      if (!result.sent) throw new Error(result.removed === devices.length ? 'The phones are no longer registered' : 'No phone took the push')
+      const content: PushContent = {
+        title: `${ctx.appName}: ${m.title}`,
+        body: m.headline.slice(0, 240),
+        link: path,
+        server: publicRoot(event),
+        tag: path,
+      }
+      const result = await sendToDevices(
+        event,
+        devices.map((device) => ({ device, content })),
+      )
+      if (!result.sent)
+        throw new Error(
+          result.removed === devices.length ? 'The phones are no longer registered' : 'No phone took the push',
+        )
       return null
     }
   }
@@ -345,19 +486,48 @@ async function attempt(event: H3Event, ctx: SendContext, d: PageDeliveryRow): Pr
   try {
     if (!page) throw new GoneError('The page was deleted')
     const key = await sendOne(event, ctx, d, page)
-    await db.update(schema.pageDeliveries).set({ status: 'sent', attempts, nextAttemptAt: null, error: null, sentAt: new Date(now), providerMessageKey: key }).where(eq(schema.pageDeliveries.id, d.id))
-    if (d.userChannelId) await db.update(schema.userChannels).set({ lastSentAt: new Date(now), lastError: null }).where(eq(schema.userChannels.id, d.userChannelId))
+    await db
+      .update(schema.pageDeliveries)
+      .set({
+        status: 'sent',
+        attempts,
+        nextAttemptAt: null,
+        error: null,
+        sentAt: new Date(now),
+        providerMessageKey: key,
+      })
+      .where(eq(schema.pageDeliveries.id, d.id))
+    if (d.userChannelId)
+      await db
+        .update(schema.userChannels)
+        .set({ lastSentAt: new Date(now), lastError: null })
+        .where(eq(schema.userChannels.id, d.userChannelId))
     return { delivery: d, ok: true, gaveUp: false, error: null }
   } catch (error) {
     const message = (error instanceof Error ? error.message : String(error)).slice(0, 300)
     const retryAfter = error instanceof TelegramError && error.retryAfter ? now + error.retryAfter * 1000 : null
     const next = error instanceof GoneError ? null : (retryAfter ?? pageRetryAt(now, attempts))
-    log.warn('page delivery failed', { page: d.pageId, channel: d.channel, kind: d.kind, attempt: attempts, error: message })
+    log.warn('page delivery failed', {
+      page: d.pageId,
+      channel: d.channel,
+      kind: d.kind,
+      attempt: attempts,
+      error: message,
+    })
     await db
       .update(schema.pageDeliveries)
-      .set({ status: next ? 'pending' : 'failed', attempts, nextAttemptAt: next ? new Date(next) : null, error: message })
+      .set({
+        status: next ? 'pending' : 'failed',
+        attempts,
+        nextAttemptAt: next ? new Date(next) : null,
+        error: message,
+      })
       .where(eq(schema.pageDeliveries.id, d.id))
-    if (d.userChannelId && !(error instanceof GoneError)) await db.update(schema.userChannels).set({ lastError: message }).where(eq(schema.userChannels.id, d.userChannelId))
+    if (d.userChannelId && !(error instanceof GoneError))
+      await db
+        .update(schema.userChannels)
+        .set({ lastError: message })
+        .where(eq(schema.userChannels.id, d.userChannelId))
     return { delivery: d, ok: false, gaveUp: !next, error: message }
   }
 }
@@ -374,7 +544,11 @@ export async function sendPageDeliveries(event: H3Event, rows: PageDeliveryRow[]
 export async function queueAndSend(event: H3Event, rows: NewPageDelivery[]) {
   const inserted = await insertPageDeliveries(rows)
   if (inserted.some((r) => r.status === 'pending')) {
-    event.waitUntil(sendPageDeliveries(event, inserted).catch((error) => log.error('sending pages failed', error instanceof Error ? error.message : String(error))))
+    event.waitUntil(
+      sendPageDeliveries(event, inserted).catch((error) =>
+        log.error('sending pages failed', error instanceof Error ? error.message : String(error)),
+      ),
+    )
   }
   return inserted
 }
@@ -382,17 +556,41 @@ export async function queueAndSend(event: H3Event, rows: NewPageDelivery[]) {
 /** A page that couldn't reach a person on a channel, after every try: they and the admins hear in the app, once an hour. */
 async function noticeGivenUp(event: H3Event, results: PageDeliveryResult[]) {
   for (const r of results.filter((x) => x.gaveUp && (x.delivery.kind === 'page' || x.delivery.kind === 'escalation'))) {
-    const { allowed } = await hitRateLimit(`page-notice:${r.delivery.userId}:${r.delivery.channel}:${r.delivery.userChannelId ?? ''}`, 1, 60 * 60_000)
+    const { allowed } = await hitRateLimit(
+      `page-notice:${r.delivery.userId}:${r.delivery.channel}:${r.delivery.userChannelId ?? ''}`,
+      1,
+      60 * 60_000,
+    )
     if (!allowed) continue
     const channel = PAGE_CHANNEL_LABEL[r.delivery.channel]
     const person = await pageResponder(r.delivery.userId)
-    await notify(event, r.delivery.userId, { type: 'paging', message: `A page couldn’t reach you on ${channel}: ${r.error}`, link: '/account#paging' }, { push: false })
+    await notify(
+      event,
+      r.delivery.userId,
+      { type: 'paging', message: `A page couldn’t reach you on ${channel}: ${r.error}`, link: '/account#paging' },
+      { push: false },
+    )
     const admins = (await adminIds()).filter((id) => id !== r.delivery.userId)
-    if (admins.length && person) await notify(event, admins, { type: 'paging', message: `A page couldn’t reach ${person.name} on ${channel}: ${r.error}`, link: `/monitoring?tab=pages&page=${r.delivery.pageId}` }, { push: false })
+    if (admins.length && person)
+      await notify(
+        event,
+        admins,
+        {
+          type: 'paging',
+          message: `A page couldn’t reach ${person.name} on ${channel}: ${r.error}`,
+          link: `/monitoring?tab=pages&page=${r.delivery.pageId}`,
+        },
+        { push: false },
+      )
   }
 }
 
-export const PAGE_CHANNEL_LABEL: Record<PageChannelKind, string> = { telegram: 'Telegram', ntfy: 'ntfy', webpush: 'browser push', app: 'the phone app' }
+export const PAGE_CHANNEL_LABEL: Record<PageChannelKind, string> = {
+  telegram: 'Telegram',
+  ntfy: 'ntfy',
+  webpush: 'browser push',
+  app: 'the phone app',
+}
 
 /** The every-minute job: held deliveries whose quiet hours ended, and retries that are due. */
 export async function retryDuePageDeliveries(event: H3Event, limit: number) {
@@ -400,7 +598,9 @@ export async function retryDuePageDeliveries(event: H3Event, limit: number) {
   const due = await db
     .select()
     .from(schema.pageDeliveries)
-    .where(and(inArray(schema.pageDeliveries.status, ['pending', 'held']), lte(schema.pageDeliveries.nextAttemptAt, now)))
+    .where(
+      and(inArray(schema.pageDeliveries.status, ['pending', 'held']), lte(schema.pageDeliveries.nextAttemptAt, now)),
+    )
     .orderBy(asc(schema.pageDeliveries.nextAttemptAt))
     .limit(limit)
   const ctx = newContext()
@@ -409,13 +609,22 @@ export async function retryDuePageDeliveries(event: H3Event, limit: number) {
     const [claimed] = await db
       .update(schema.pageDeliveries)
       .set({ status: 'pending', nextAttemptAt: new Date(now.getTime() + LEASE_MS) })
-      .where(and(eq(schema.pageDeliveries.id, d.id), eq(schema.pageDeliveries.status, d.status), lte(schema.pageDeliveries.nextAttemptAt, now)))
+      .where(
+        and(
+          eq(schema.pageDeliveries.id, d.id),
+          eq(schema.pageDeliveries.status, d.status),
+          lte(schema.pageDeliveries.nextAttemptAt, now),
+        ),
+      )
       .returning()
     if (!claimed) continue
     const page = await pageOf(ctx, d.pageId)
     const stale = !page ? 'The page was deleted' : staleReason(page, d)
     if (stale) {
-      await db.update(schema.pageDeliveries).set({ status: 'skipped', nextAttemptAt: null, error: stale }).where(eq(schema.pageDeliveries.id, d.id))
+      await db
+        .update(schema.pageDeliveries)
+        .set({ status: 'skipped', nextAttemptAt: null, error: stale })
+        .where(eq(schema.pageDeliveries.id, d.id))
       continue
     }
     results.push(await attempt(event, ctx, claimed))
@@ -433,7 +642,11 @@ function staleReason(page: PageRow, d: PageDeliveryRow) {
 }
 
 /** Account > Paging > Test: a sample page to one channel, without buttons, never queued or escalated. Throws its error. */
-export async function sendPagingTest(event: H3Event, userId: string, target: { channel: typeof schema.userChannels.$inferSelect } | { push: 'webpush' | 'app' }) {
+export async function sendPagingTest(
+  event: H3Event,
+  userId: string,
+  target: { channel: typeof schema.userChannels.$inferSelect } | { push: 'webpush' | 'app' },
+) {
   const appName = brandName(await readBranding(), event)
   const link = publicUrl(event, '/account#paging')
   const headline = `✅ Test page from ${appName}. Pages for you arrive like this.`
@@ -442,12 +655,38 @@ export async function sendPagingTest(event: H3Event, userId: string, target: { c
       if (target.push === 'webpush') {
         const subs = await db.select().from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, userId))
         if (!subs.length) throw new Error('Turn on push notifications on this device first')
-        const results = await Promise.all(subs.map((sub) => sendPush(sub, { title: `${appName}: test page`, body: headline, link: '/account#paging', tag: 'paging-test', page: { id: 'test', critical: false } }, { subject: siteOrigin(event), urgency: 'high', ttl: 600 })))
+        const results = await Promise.all(
+          subs.map((sub) =>
+            sendPush(
+              sub,
+              {
+                title: `${appName}: test page`,
+                body: headline,
+                link: '/account#paging',
+                tag: 'paging-test',
+                page: { id: 'test', critical: false },
+              },
+              { subject: siteOrigin(event), urgency: 'high', ttl: 600 },
+            ),
+          ),
+        )
         if (!results.includes('sent')) throw new Error('No browser took the push')
       } else {
         const devices = await devicesOf(userId)
         if (!devices.length) throw new Error('Sign in to the app on your phone first')
-        const result = await sendToDevices(event, devices.map((device) => ({ device, content: { title: `${appName}: test page`, body: headline, link: '/account#paging', server: publicRoot(event), tag: 'paging-test' } })))
+        const result = await sendToDevices(
+          event,
+          devices.map((device) => ({
+            device,
+            content: {
+              title: `${appName}: test page`,
+              body: headline,
+              link: '/account#paging',
+              server: publicRoot(event),
+              tag: 'paging-test',
+            },
+          })),
+        )
         if (!result.sent) throw new Error('No phone took the push')
       }
       return
@@ -459,14 +698,27 @@ export async function sendPagingTest(event: H3Event, userId: string, target: { c
     } else {
       const config = await readNtfyConfig(c)
       if (!config) throw new Error('The topic’s settings can’t be read')
-      await postNtfy(config, { title: `${appName}: test page`, message: headline, priority: 4, tags: ['white_check_mark'], click: link })
+      await postNtfy(config, {
+        title: `${appName}: test page`,
+        message: headline,
+        priority: 4,
+        tags: ['white_check_mark'],
+        click: link,
+      })
     }
-    await db.update(schema.userChannels).set({ lastSentAt: new Date(), lastError: null }).where(eq(schema.userChannels.id, c.id))
+    await db
+      .update(schema.userChannels)
+      .set({ lastSentAt: new Date(), lastError: null })
+      .where(eq(schema.userChannels.id, c.id))
   } catch (error) {
     const message = (error instanceof Error ? error.message : String(error)).slice(0, 300)
     if ('channel' in target) {
-      await db.update(schema.userChannels).set({ lastError: message }).where(eq(schema.userChannels.id, target.channel.id))
-      if (error instanceof TelegramError && error.gone) await markTelegramGone(event, target.channel.externalUserId!, message)
+      await db
+        .update(schema.userChannels)
+        .set({ lastError: message })
+        .where(eq(schema.userChannels.id, target.channel.id))
+      if (error instanceof TelegramError && error.gone)
+        await markTelegramGone(event, target.channel.externalUserId!, message)
     }
     throw createError({ status: 502, message: `The test failed: ${message}` })
   }

@@ -8,7 +8,10 @@ export default defineEventHandler(async (event) => {
   const [{ prefs, isDefault }, rows, browsers, phones, bot, settings] = await Promise.all([
     readPrefs(user.id, role),
     channelsOf(user.id),
-    db.select({ id: schema.pushSubscriptions.id }).from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, user.id)),
+    db
+      .select({ id: schema.pushSubscriptions.id })
+      .from(schema.pushSubscriptions)
+      .where(eq(schema.pushSubscriptions.userId, user.id)),
     devicesOf(user.id),
     telegramConfig(),
     readPagingSettings(),

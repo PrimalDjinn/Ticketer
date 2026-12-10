@@ -10,6 +10,11 @@ export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const { botToken } = await readValidatedBody(event, body.parse)
   const { username } = await connectTelegram(event, botToken)
-  await audit(event, 'settings.paging.telegram_connected', { type: 'settings', id: 'paging', name: 'Paging' }, { username })
+  await audit(
+    event,
+    'settings.paging.telegram_connected',
+    { type: 'settings', id: 'paging', name: 'Paging' },
+    { username },
+  )
   return telegramStatus()
 })

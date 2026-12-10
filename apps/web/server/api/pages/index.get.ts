@@ -20,7 +20,11 @@ export default defineEventHandler(async (event) => {
     .from(schema.pages)
     .where(
       and(
-        q.state === 'active' ? inArray(schema.pages.state, ['held', 'open', 'acknowledged']) : q.state === 'all' ? undefined : eq(schema.pages.state, q.state),
+        q.state === 'active'
+          ? inArray(schema.pages.state, ['held', 'open', 'acknowledged'])
+          : q.state === 'all'
+            ? undefined
+            : eq(schema.pages.state, q.state),
         q.subjectType ? eq(schema.pages.subjectType, q.subjectType) : undefined,
         q.subjectId ? eq(schema.pages.subjectId, q.subjectId) : undefined,
         q.before ? lt(schema.pages.id, q.before) : undefined,

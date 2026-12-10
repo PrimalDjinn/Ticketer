@@ -138,7 +138,12 @@ export function localMinutes(now: number, timeZone: string | null) {
   } catch {
     zone = 'UTC'
   }
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(now))
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(now))
   const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0)
   const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0)
   return (hour % 24) * 60 + minute
@@ -149,7 +154,10 @@ export function localMinutes(now: number, timeZone: string | null) {
  * cross midnight (22:00 to 07:00). Precise to the minute; a daylight-saving change inside the window can move the end
  * by an hour.
  */
-export function quietUntil(prefs: Pick<PagingPrefs, 'quietStart' | 'quietEnd' | 'timeZone'>, now: number): number | null {
+export function quietUntil(
+  prefs: Pick<PagingPrefs, 'quietStart' | 'quietEnd' | 'timeZone'>,
+  now: number,
+): number | null {
   if (!prefs.quietStart || !prefs.quietEnd) return null
   const start = minutesOf(prefs.quietStart)
   const end = minutesOf(prefs.quietEnd)
@@ -187,10 +195,10 @@ export interface PagingPerson {
 }
 
 export type PageSubjectInput =
-  | { type: 'ticket'; assigneeId: string | null }
-  | { type: 'monitor'; followerIds: readonly string[] }
+  { type: 'ticket'; assigneeId: string | null } | { type: 'monitor'; followerIds: readonly string[] }
 
-export type RouteReason = 'assignee' | 'on_call' | 'preferences' | 'follows' | 'all_monitors' | 'page_the_team' | 'escalation' | 'nobody_else'
+export type RouteReason =
+  'assignee' | 'on_call' | 'preferences' | 'follows' | 'all_monitors' | 'page_the_team' | 'escalation' | 'nobody_else'
 
 export interface RoutedPerson {
   userId: string
@@ -235,7 +243,8 @@ export function routePageRecipients(input: {
           if (!takes(p)) continue
           const scope = p.prefs.ticketScope
           const mine = subject.assigneeId === p.id
-          if (scope === 'all' || mine || (scope === 'mine_or_unassigned' && !subject.assigneeId)) add(p.id, 'preferences')
+          if (scope === 'all' || mine || (scope === 'mine_or_unassigned' && !subject.assigneeId))
+            add(p.id, 'preferences')
         }
       }
     }
@@ -285,9 +294,12 @@ export function channelsForPage(input: {
   severity: PageSeverity
   everyChannel?: boolean
 }): { channel: PageChannelKind; userChannelId: number | null }[] {
-  const takes = (level: PagingChannelLevel | PagingPushLevel) => level !== 'off' && (input.everyChannel || channelLevelTakes(level, input.severity))
+  const takes = (level: PagingChannelLevel | PagingPushLevel) =>
+    level !== 'off' && (input.everyChannel || channelLevelTakes(level, input.severity))
   const out: { channel: PageChannelKind; userChannelId: number | null }[] = []
-  for (const c of input.channels) if (c.enabled && c.state === 'connected' && takes(c.severities)) out.push({ channel: c.provider, userChannelId: c.id })
+  for (const c of input.channels)
+    if (c.enabled && c.state === 'connected' && takes(c.severities))
+      out.push({ channel: c.provider, userChannelId: c.id })
   if (input.hasBrowser && takes(input.prefs.browserPush)) out.push({ channel: 'webpush', userChannelId: null })
   if (input.hasPhone && takes(input.prefs.appPush)) out.push({ channel: 'app', userChannelId: null })
   return out
@@ -300,7 +312,11 @@ export const PERSON_PAGE_LIMIT = 10
 export const PERSON_WINDOW_MS = 10 * 60_000
 
 /** For one more message to a person's channel, given how many it had in the window and whether it got the summary. */
-export function personCapDecision(input: { recent: number; summarySent: boolean; limit?: number }): 'send' | 'summary' | 'skip' {
+export function personCapDecision(input: {
+  recent: number
+  summarySent: boolean
+  limit?: number
+}): 'send' | 'summary' | 'skip' {
   const limit = input.limit ?? PERSON_PAGE_LIMIT
   if (input.recent < limit) return 'send'
   return input.summarySent ? 'skip' : 'summary'
@@ -391,16 +407,30 @@ function about(v: PageView) {
 }
 
 /** What a message says, for every provider. Never email addresses, internal notes, attachments or linked tasks. */
-export function pageMessage(v: PageView, kind: PageMessageKind, extra: { by?: string | null; via?: string | null; minutes?: number } = {}): PageMessage {
+export function pageMessage(
+  v: PageView,
+  kind: PageMessageKind,
+  extra: { by?: string | null; via?: string | null; minutes?: number } = {},
+): PageMessage {
   const sev = pageSeverityMeta[v.severity]
   const subject = about(v)
-  const details = [v.title, v.reporter ? `From ${v.reporter}` : null, v.excerpt, v.reason ? `Reason: ${v.reason}` : null].filter((x): x is string => !!x)
+  const details = [
+    v.title,
+    v.reporter ? `From ${v.reporter}` : null,
+    v.excerpt,
+    v.reason ? `Reason: ${v.reason}` : null,
+  ].filter((x): x is string => !!x)
   const by = extra.by ? ` by ${extra.by}${extra.via ? ` (${extra.via})` : ''}` : ''
   switch (kind) {
     case 'page':
       return { title: `${sev.label} page`, headline: `${sev.icon} ${sev.label}: ${subject}`, details, actionable: true }
     case 'reminder':
-      return { title: `${sev.label} page: still open`, headline: `⏰ Not acknowledged yet: ${subject}`, details, actionable: true }
+      return {
+        title: `${sev.label} page: still open`,
+        headline: `⏰ Not acknowledged yet: ${subject}`,
+        details,
+        actionable: true,
+      }
     case 'escalation':
       return {
         title: `${sev.label} page: escalated`,
@@ -409,9 +439,19 @@ export function pageMessage(v: PageView, kind: PageMessageKind, extra: { by?: st
         actionable: true,
       }
     case 'update':
-      return { title: `Now ${sev.label}`, headline: `${sev.icon} Now ${sev.label}: ${subject}`, details, actionable: true }
+      return {
+        title: `Now ${sev.label}`,
+        headline: `${sev.icon} Now ${sev.label}: ${subject}`,
+        details,
+        actionable: true,
+      }
     case 'acknowledged':
-      return { title: 'Page acknowledged', headline: `✅ Acknowledged${by}: ${subject}`, details: [], actionable: false }
+      return {
+        title: 'Page acknowledged',
+        headline: `✅ Acknowledged${by}: ${subject}`,
+        details: [],
+        actionable: false,
+      }
     case 'resolved':
       return { title: 'Page resolved', headline: `☑️ Resolved${by}: ${subject}`, details: [], actionable: false }
     case 'summary':

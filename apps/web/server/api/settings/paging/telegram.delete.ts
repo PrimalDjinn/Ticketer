@@ -2,6 +2,11 @@
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const { username } = await disconnectTelegram()
-  await audit(event, 'settings.paging.telegram_removed', { type: 'settings', id: 'paging', name: 'Paging' }, { username })
+  await audit(
+    event,
+    'settings.paging.telegram_removed',
+    { type: 'settings', id: 'paging', name: 'Paging' },
+    { username },
+  )
   return telegramStatus()
 })
