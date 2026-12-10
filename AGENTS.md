@@ -52,9 +52,24 @@ Match the existing pages:
 - **Keep the project generic.** Configuration for a particular deployment (domains, account IDs, email addresses)
   belongs in that deployment's environment or CI, not in this repository.
 
+## Branches
+
+Work flows from a feature branch to `staging`, and from `staging` to `main`:
+
+- **Open pull requests against `staging`.** That's where the deep checks run: both builds, the docs, a Cloudflare
+  dry run, D1 migrations, a smoke test of the built server and of the Docker image, and an upgrade from the previous
+  release's database (`scripts/ci/smoke.mjs`). Merging into `staging` publishes the `:staging` image and deploys
+  staging.
+- **Only `staging` is merged into `main`.** A pull request from any other branch into `main` fails the **Only staging
+  merges into main** check. Merging into `main` publishes `:latest` and deploys production.
+- **Migrations must work with the previous release's code**, because the upgrade test runs the new build on the
+  previous release's database: add a column before using it, drop it a release later.
+
 ## Before you open a pull request
 
 - `pnpm typecheck` and `pnpm test` pass.
+- `node scripts/ci/smoke.mjs <url>` passes against a running build (`pnpm build:node`, then start
+  `apps/web/.output/server/index.mjs` with a throwaway `LIBSQL_URL`) when you changed server behaviour.
 - You ran the app (`pnpm dev`) and tried the change, including as a person outside the team when it touches tickets,
   chats or public issues.
 - The docs are updated (see the top of this file).

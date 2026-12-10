@@ -155,8 +155,14 @@ For details, see [Set up email](/admin/email).
 
 ## Deploy from GitHub Actions
 
-The repository's `.github/workflows/ci.yml` deploys to Cloudflare from `main` when your repository has these settings.
-Without them, the deploy job is skipped with a notice.
+The repository's `.github/workflows/ci.yml` deploys to Cloudflare when a branch is pushed:
+
+| Branch | GitHub environment | Deploys when |
+| --- | --- | --- |
+| `main` | `production` | The settings below are set on the repository or the `production` environment |
+| `staging` | `staging` | The `staging` environment sets `DEPLOY_ENVIRONMENT` to `staging`, with its own settings below |
+
+Without the settings, the deploy job is skipped with a notice.
 
 | Kind | Name | Required |
 | --- | --- | --- |
@@ -169,6 +175,10 @@ Without them, the deploy job is skipped with a notice.
 | Variable | `NUXT_MAIL_FROM`, `NUXT_ADMIN_EMAIL` | No |
 
 The job builds, applies D1 migrations with `wrangler d1 migrations apply`, and deploys.
+
+Give staging its own Worker (`CF_WORKER_NAME`), D1 database (`CF_D1_DATABASE_ID`) and bucket (`CF_R2_BUCKET`), so it
+never touches production data. Settings on the repository apply to both environments, which is why staging also
+needs `DEPLOY_ENVIRONMENT`.
 
 ## What's next
 

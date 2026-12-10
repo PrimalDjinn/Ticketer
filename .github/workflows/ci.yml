@@ -1,9 +1,20 @@
 name: CI
 
+# Feature branch → staging → main.
+#
+#   Pull request to staging   every check below, plus the Docker image built and smoke-tested (not pushed)
+#   Push to staging           the same, then the image is published as :staging and staging is deployed
+#   Pull request to main      only from staging (branch-policy.yml); the quick checks
+#   Push to main              the image is published as :latest and production is deployed
+#
+# Deploys use the GitHub environment of the same name (staging, production) and are skipped, successfully, when that
+# environment has no Cloudflare settings, so forks stay green.
+
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: [staging, main]
+  push:
+    branches: [staging, main]
   workflow_dispatch:
 
 concurrency:
@@ -13,74 +24,180 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  NODE_VERSION: 24
+  # Builds and smoke tests need a secret; this one only ever protects throwaway test data.
+  NUXT_APP_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+
 jobs:
+  # Every run: types, unit tests, both builds, the docs. The Node build is kept for the smoke and upgrade tests.
   check:
-    name: Typecheck & build
+    name: Typecheck, test & build
     runs-on: ubuntu-latest
-    # Fails a stuck run instead of billing up to GitHub\'s 6-hour default.
-    timeout-minutes: 30
+    timeout-minutes: 30 # fails a stuck run instead of billing up to GitHub's 6-hour default
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
       - name: Build (Node)
         run: pnpm build:node
+      - uses: actions/upload-artifact@v4
+        with:
+          name: node-build
+          path: apps/web/.output
+          include-hidden-files: true
+          retention-days: 3
       - name: Build (Cloudflare)
         run: pnpm build:cloudflare
+      - name: Cloudflare deploy dry run
+        run: pnpm exec wrangler deploy --dry-run --config apps/web/.output/server/wrangler.json
+      - name: Migrations on D1 (local)
+        run: pnpm exec wrangler d1 migrations apply DB --local --config apps/web/.output/server/wrangler.json
+      - name: Documentation (fails on dead links)
+        run: pnpm docs:build
 
+  # Staging only: the built Node server, end to end.
+  smoke:
+    name: Smoke test (Node build)
+    needs: check
+    if: github.base_ref == 'staging' || github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: node-build
+          path: ${{ runner.temp }}/app/.output
+      - name: Start the server
+        working-directory: ${{ runner.temp }}/app
+        env:
+          LIBSQL_URL: file:${{ runner.temp }}/smoke.db
+          PORT: 3000
+        run: nohup node .output/server/index.mjs > server.log 2>&1 &
+      - run: node scripts/ci/smoke.mjs http://localhost:3000
+      - name: Server log
+        if: always()
+        run: cat ${{ runner.temp }}/app/server.log
+
+  # Staging only: a database made by the release being replaced must migrate and keep working.
+  upgrade:
+    name: Upgrade from ${{ github.base_ref || 'main' }}
+    needs: check
+    if: github.base_ref == 'staging' || github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE: ${{ github.base_ref || 'main' }}
+      LIBSQL_URL: file:${{ github.workspace }}/../upgrade.db
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BASE }}
+          path: base
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: base/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: base/pnpm-lock.yaml
+      - name: Build the base branch
+        working-directory: base
+        run: pnpm install --frozen-lockfile && pnpm build:node
+      - name: Seed data with the base branch's server
+        # The base may predate the monorepo, with its build at the root instead of apps/web.
+        run: |
+          dir=base/apps/web; [ -f base/.output/server/index.mjs ] && dir=base
+          (cd "$dir" && PORT=3001 nohup node .output/server/index.mjs > "$RUNNER_TEMP/base.log" 2>&1 & echo $! > "$RUNNER_TEMP/base.pid")
+          node scripts/ci/smoke.mjs http://localhost:3001 --seed --state "$RUNNER_TEMP/state.json"
+          kill "$(cat "$RUNNER_TEMP/base.pid")"
+      - uses: actions/download-artifact@v4
+        with:
+          name: node-build
+          path: ${{ runner.temp }}/head/.output
+      - name: Same database with this build
+        run: |
+          (cd "$RUNNER_TEMP/head" && PORT=3002 nohup node .output/server/index.mjs > "$RUNNER_TEMP/head.log" 2>&1 &)
+          node scripts/ci/smoke.mjs http://localhost:3002 --state "$RUNNER_TEMP/state.json"
+      - name: Server logs
+        if: always()
+        run: cat "$RUNNER_TEMP/base.log" "$RUNNER_TEMP/head.log" 2>/dev/null || true
+
+  # Pull requests to staging build and test the image; pushes to staging and main also publish it.
   image:
     name: Docker image
     needs: check
+    if: github.base_ref == 'staging' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # Fails a stuck run instead of billing up to GitHub\'s 6-hour default.
     timeout-minutes: 30
     permissions:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ticketer:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test the container
+        run: |
+          docker run -d --name ticketer -p 127.0.0.1:3000:3000 -e NUXT_APP_SECRET ticketer:test
+          node scripts/ci/smoke.mjs http://localhost:3000 || { docker logs ticketer; exit 1; }
       - name: Image name
+        if: github.event_name == 'push'
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/ticketer
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=staging,enable=${{ github.ref == 'refs/heads/staging' }}
             type=sha,format=short
-            type=ref,event=pr
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - name: Publish
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@v7
         with:
           context: .
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
 
   deploy:
-    name: Deploy to Cloudflare
-    needs: check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    name: Deploy to Cloudflare (${{ github.ref_name == 'main' && 'production' || 'staging' }})
+    needs: [check, smoke, upgrade, image]
+    # smoke and upgrade only run for staging; on main they're skipped, which mustn't block the deploy.
+    if: github.event_name == 'push' && !failure() && !cancelled()
     runs-on: ubuntu-latest
-    # Fails a stuck run instead of billing up to GitHub\'s 6-hour default.
     timeout-minutes: 30
-    environment: production
-    # Every deployment (each fork) brings its own Cloudflare account. Without these settings the job ends early and
-    # successfully, so upstream CI stays green.
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    # Each environment brings its own Cloudflare settings. Repository-level secrets and variables are visible here too,
+    # so staging only deploys when its environment sets DEPLOY_ENVIRONMENT=staging (with its own Worker and database);
+    # otherwise a fork's production settings would be used for staging.
     #   secrets: CLOUDFLARE_API_TOKEN, NUXT_APP_SECRET, NUXT_ADMIN_PASSWORD (optional)
     #   vars:    CLOUDFLARE_ACCOUNT_ID, CF_D1_DATABASE_ID, CF_R2_BUCKET (optional), CF_WORKER_NAME (optional),
     #            CF_CUSTOM_DOMAIN (optional, e.g. tickets.example.com), CF_SEND_EMAIL (optional, "true"),
@@ -97,30 +214,36 @@ jobs:
       NUXT_MAIL_FROM: ${{ vars.NUXT_MAIL_FROM }}
       NUXT_ADMIN_EMAIL: ${{ vars.NUXT_ADMIN_EMAIL }}
       NUXT_ADMIN_PASSWORD: ${{ secrets.NUXT_ADMIN_PASSWORD }}
+      DEPLOY_ENVIRONMENT: ${{ vars.DEPLOY_ENVIRONMENT }}
     steps:
       - name: Check deployment settings
         id: settings
         run: |
+          if [ "$GITHUB_REF_NAME" = "staging" ] && [ "$DEPLOY_ENVIRONMENT" != "staging" ]; then
+            echo "::notice title=Staging deploy skipped::Set the variable DEPLOY_ENVIRONMENT=staging in the staging environment, with that environment's own Cloudflare settings."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           missing=""
           for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_D1_DATABASE_ID NUXT_APP_SECRET; do
             eval "value=\${$name:-}"
             [ -n "$value" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
-            echo "::notice title=Cloudflare deploy skipped::Not configured for this repository (missing:$missing)."
+            echo "::notice title=Cloudflare deploy skipped::Not configured for this environment (missing:$missing)."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
 
       - if: steps.settings.outputs.enabled == 'true'
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - if: steps.settings.outputs.enabled == 'true'
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
       - if: steps.settings.outputs.enabled == 'true'
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - if: steps.settings.outputs.enabled == 'true'
         run: pnpm install --frozen-lockfile

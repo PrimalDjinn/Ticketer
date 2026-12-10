@@ -120,13 +120,24 @@ with `CF_SEND_EMAIL=true`, and set the sender in **Settings → Email** (or `NUX
 
 ### CI
 
-`.github/workflows/ci.yml` typechecks, runs the tests and builds both targets on every push, publishes the Docker
-image to GHCR, and deploys to Cloudflare from `main` **only when the repository is configured for it**; otherwise that
-job is skipped with a notice. To enable it in your fork, add:
+Pull requests go to `staging`; only `staging` is merged into `main` (`.github/workflows/branch-policy.yml`).
+
+| Event | `.github/workflows/ci.yml` does |
+| --- | --- |
+| Pull request to `staging` | Typecheck, tests, both builds, docs, Cloudflare dry run, D1 migrations, smoke tests of the built server and the Docker image (built, not published), and an upgrade from the base branch's database |
+| Push to `staging` | The same, then publishes `ghcr.io/<owner>/ticketer:staging` and deploys the `staging` environment |
+| Pull request to `main` | Typecheck, tests, builds, docs (and the branch check) |
+| Push to `main` | Publishes `:latest` and deploys the `production` environment |
+
+Deploys run **only when the environment is configured**; otherwise they're skipped with a notice. To enable
+production in your fork, add these to the repository or to a `production` environment:
 
 - secrets: `CLOUDFLARE_API_TOKEN` (Workers, D1, R2 edit), `NUXT_APP_SECRET`
 - variables: `CLOUDFLARE_ACCOUNT_ID`, `CF_D1_DATABASE_ID`, optionally `CF_R2_BUCKET`, `CF_WORKER_NAME`,
   `CF_CUSTOM_DOMAIN`, `CF_SEND_EMAIL`, `NUXT_MAIL_FROM`, `NUXT_ADMIN_EMAIL` (and the secret `NUXT_ADMIN_PASSWORD`)
+
+For staging, create a `staging` environment with its own Worker name, database and bucket, plus the variable
+`DEPLOY_ENVIRONMENT=staging`.
 
 ## Single sign-on
 

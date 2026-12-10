@@ -1,0 +1,31 @@
+name: Branch policy
+
+# Work flows feature branch → staging → main. Pull requests go to `staging`, where the deep checks run; only `staging`
+# itself is merged into `main`. Make "Only staging merges into main" a required check on `main` (Settings → Rules) so
+# GitHub refuses any other merge.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  staging-only:
+    name: Only staging merges into main
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the source branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" = "staging" ] && [ "$HEAD_REPO" = "$BASE_REPO" ]; then
+            echo "Merging staging into main."
+            exit 0
+          fi
+          echo "::error title=Target staging::Only the staging branch can be merged into main. Change this pull request's base branch to staging (Edit, next to the title)."
+          exit 1
