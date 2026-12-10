@@ -131,6 +131,27 @@ path, and keep workspaces apart in the browser:
 | Safety | One origin means a script running in one workspace could read another's pages in the same browser. User text is already rendered without HTML; on top of that, a strict Content Security Policy, and no customer-supplied HTML or scripts anywhere (custom branding stays images and colours). |
 | Moving later | When a workspace gets a domain or subdomain, the old path redirects permanently. |
 
+### Custom domains
+
+A team can serve its workspace from its own domain, such as `support.acme.com`, through Cloudflare for SaaS custom
+hostnames:
+
+1. An admin enters the domain in the workspace's settings.
+2. The control plane creates the custom hostname and shows two DNS records: a `CNAME` to
+   `customers.tenzi-app.chiba.llc` and a `TXT` record that proves ownership and lets Cloudflare issue the certificate.
+3. The settings page shows the status (**Waiting for DNS**, **Issuing certificate**, **Active**) until it's live.
+4. The dispatch Worker maps the hostname to the workspace and serves it at `/`. The path address redirects there
+   permanently.
+
+| Area | Requirement |
+| --- | --- |
+| Canonical address | The workspace stores its public address; every generated link uses it (emails, OAuth and OIDC redirect URIs, webhooks, the chat widget, public pages). |
+| Sessions | Cookies belong to a host, so people sign in again once on the new domain; native apps follow the redirect and update the saved server. |
+| Takeover | The hostname is removed with the workspace, and changes are rate-limited, so a CNAME left pointing at Tenzi can't be claimed by another team. |
+| Email | Sending from the team's domain is a separate step (SPF and DKIM verification); until then mail comes from Tenzi's address. |
+
+Self-hosted instances already run on their own domain and are unaffected.
+
 The control plane's own pages stay at the root (`/`, `/signup`, `/login`, `/billing`), so workspace slugs can't use
 those names.
 
