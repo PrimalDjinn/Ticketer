@@ -88,7 +88,9 @@ const interval = (sec: number) => (sec >= 60 ? `${Math.round(sec / 60)} min` : `
       <div>
         <h2 class="text-sm font-semibold text-highlighted">Export or delete the workspace</h2>
         <p class="text-sm text-muted">
-          Exports and deleting the whole workspace are handled by {{ managed.managedBy }}, in the account console.
+          Download all the workspace's data in
+          <NuxtLink to="/settings/export" class="text-primary hover:underline">Export data</NuxtLink>. Deleting the
+          whole workspace is handled by {{ managed.managedBy }}, in the account console.
         </p>
       </div>
       <UButton

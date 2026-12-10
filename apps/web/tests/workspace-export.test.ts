@@ -173,7 +173,16 @@ test('the ZIP writer makes archives that read back, stored and deflated, with an
     assert.equal(records[4]!.name, 'escape/manifest.json', 'no absolute or parent paths')
     const { entries, zip64 } = await readZip(zip)
     assert.equal(zip64, forceZip64)
-    assert.deepEqual([...entries.keys()], ['tables/tickets.ndjson', 'files/tickets/01ABC-photo.png', 'files/tickets/Ünïcödé name.txt', 'tables/empty.ndjson', 'escape/manifest.json'])
+    assert.deepEqual(
+      [...entries.keys()],
+      [
+        'tables/tickets.ndjson',
+        'files/tickets/01ABC-photo.png',
+        'files/tickets/Ünïcödé name.txt',
+        'tables/empty.ndjson',
+        'escape/manifest.json',
+      ],
+    )
     assert.deepEqual(entries.get('tables/tickets.ndjson'), text)
     assert.deepEqual(entries.get('files/tickets/01ABC-photo.png'), binary)
     const unzip = systemUnzipTest(zip)
@@ -197,7 +206,8 @@ test('every table in the schema has an export decision, and only real tables and
       continue
     }
     const columns = Object.values(getTableColumns(schema.get(name)!)).map((c) => c.name)
-    for (const column of [...(policy.omit ?? []), ...(policy.redact ?? [])]) assert.ok(columns.includes(column), `${name}.${column} exists`)
+    for (const column of [...(policy.omit ?? []), ...(policy.redact ?? [])])
+      assert.ok(columns.includes(column), `${name}.${column} exists`)
   }
 })
 
@@ -227,32 +237,64 @@ test('no column that looks like a secret is exported', () => {
     ['webhooks', 'secret'],
   ] as const)
     assert.ok(out(table, column), `${table}.${column}`)
-  for (const table of ['sessions', 'totp_authenticators', 'recovery_codes', 'passkeys', 'webauthn_challenges', 'api_tokens', 'oauth_codes', 'oauth_clients', 'push_subscriptions', 'push_devices', 'rate_limits', 'idempotency_keys', 'integration_nonces', 'login_links', 'password_resets', 'email_changes'])
+  for (const table of [
+    'sessions',
+    'totp_authenticators',
+    'recovery_codes',
+    'passkeys',
+    'webauthn_challenges',
+    'api_tokens',
+    'oauth_codes',
+    'oauth_clients',
+    'push_subscriptions',
+    'push_devices',
+    'rate_limits',
+    'idempotency_keys',
+    'integration_nonces',
+    'login_links',
+    'password_resets',
+    'email_changes',
+  ])
     assert.ok(out(table), table)
   assert.deepEqual(EXPORT_POLICY.monitors, { export: true, redact: ['headers'] })
   assert.deepEqual(EXPORT_POLICY.alert_channels, { export: true, redact: ['config'] })
 })
 
 test('rows are scrubbed: omitted columns, redacted columns, encrypted values and secret settings', () => {
-  assert.deepEqual(exportRow('users', { id: 'u1', email: 'jane@example.com', password_hash: 'scrypt$abc', created_at: new Date(0) }), {
-    id: 'u1',
-    email: 'jane@example.com',
-    created_at: '1970-01-01T00:00:00.000Z',
-  })
+  assert.deepEqual(
+    exportRow('users', { id: 'u1', email: 'jane@example.com', password_hash: 'scrypt$abc', created_at: new Date(0) }),
+    {
+      id: 'u1',
+      email: 'jane@example.com',
+      created_at: '1970-01-01T00:00:00.000Z',
+    },
+  )
   assert.equal(exportRow('sessions', { id: 's1' }), null)
   assert.deepEqual(exportRow('monitors', { id: 1, headers: 'enc:v1:aaa.bbb' }), { id: 1, headers: REDACTED })
   assert.deepEqual(exportRow('monitors', { id: 1, headers: null }), { id: 1, headers: null })
-  assert.deepEqual(exportRow('settings', { key: 'mail', value: { host: 'smtp.example.com', user: 'jane', password: 'enc:v1:x.y' } }), {
-    key: 'mail',
-    value: { host: 'smtp.example.com', user: 'jane', password: REDACTED },
-  })
-  assert.deepEqual(exportRow('settings', { key: 'ai', value: { provider: 'openai', apiKey: 'sk-plain', openrouterApiKey: null, cloudflareApiToken: '' } }), {
-    key: 'ai',
-    value: { provider: 'openai', apiKey: REDACTED, openrouterApiKey: null, cloudflareApiToken: '' },
-  })
+  assert.deepEqual(
+    exportRow('settings', { key: 'mail', value: { host: 'smtp.example.com', user: 'jane', password: 'enc:v1:x.y' } }),
+    {
+      key: 'mail',
+      value: { host: 'smtp.example.com', user: 'jane', password: REDACTED },
+    },
+  )
+  assert.deepEqual(
+    exportRow('settings', {
+      key: 'ai',
+      value: { provider: 'openai', apiKey: 'sk-plain', openrouterApiKey: null, cloudflareApiToken: '' },
+    }),
+    {
+      key: 'ai',
+      value: { provider: 'openai', apiKey: REDACTED, openrouterApiKey: null, cloudflareApiToken: '' },
+    },
+  )
   assert.equal(exportRow('settings', { key: 'vapid', value: { publicKey: 'p', privateKey: 'enc:v1:x' } }), null)
   assert.equal(exportRow('settings', { key: 'managed.control.jti.abc', value: { usedAt: 1 } }), null)
-  assert.deepEqual(exportRow('events', { id: 'evt_1', data: { nested: ['enc:v1:x.y', 'plain'] } }), { id: 'evt_1', data: { nested: [REDACTED, 'plain'] } })
+  assert.deepEqual(exportRow('events', { id: 'evt_1', data: { nested: ['enc:v1:x.y', 'plain'] } }), {
+    id: 'evt_1',
+    data: { nested: [REDACTED, 'plain'] },
+  })
 })
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -323,15 +365,34 @@ const ADMIN_HASH = 'scrypt$16384$8$1$c2FsdHNhbHQ$aGFzaGhhc2hoYXNo'
 
 async function seed(db: Awaited<ReturnType<typeof database>>, blobs: Map<string, Uint8Array>) {
   await db.insert(tables.users).values([
-    { id: 'admin1', email: 'admin@example.com', name: 'admin', role: 'admin', isGuest: false, passwordHash: ADMIN_HASH, avatarKey: 'ws_1/avatars/a1.png' },
-    { id: 'jane1', email: 'jane@example.com', name: 'jane', role: 'external', isGuest: false, passwordHash: ADMIN_HASH },
+    {
+      id: 'admin1',
+      email: 'admin@example.com',
+      name: 'admin',
+      role: 'admin',
+      isGuest: false,
+      passwordHash: ADMIN_HASH,
+      avatarKey: 'ws_1/avatars/a1.png',
+    },
+    {
+      id: 'jane1',
+      email: 'jane@example.com',
+      name: 'jane',
+      role: 'external',
+      isGuest: false,
+      passwordHash: ADMIN_HASH,
+    },
   ])
   await db.insert(tables.sessions).values({ id: 'sess_secret', userId: 'admin1', lastSeenAt: new Date() })
   await db.insert(tables.totpAuthenticators).values({ userId: 'admin1', secret: 'enc:v1:totp.secret' })
   await db.insert(tables.recoveryCodes).values({ userId: 'admin1', codeHash: 'recoveryhash' })
-  await db.insert(tables.apiTokens).values({ id: 'tok1', userId: 'admin1', name: 'CI', keyHash: 'tokenhash', keyPrefix: 'tkp_abc', scopes: [] })
+  await db
+    .insert(tables.apiTokens)
+    .values({ id: 'tok1', userId: 'admin1', name: 'CI', keyHash: 'tokenhash', keyPrefix: 'tkp_abc', scopes: [] })
   await db.insert(tables.invites).values({ email: 'new@example.com', tokenHash: 'invitehash', expiresAt: new Date() })
-  await db.insert(tables.webhooks).values({ id: 'wh_1', name: 'Hook', url: 'https://hooks.example.com', events: ['*'], secret: 'enc:v1:whsec.x' })
+  await db
+    .insert(tables.webhooks)
+    .values({ id: 'wh_1', name: 'Hook', url: 'https://hooks.example.com', events: ['*'], secret: 'enc:v1:whsec.x' })
   await db.insert(tables.settings).values([
     { key: 'mail', value: { host: 'smtp.example.com', password: 'enc:v1:mail.pw' } },
     { key: 'vapid', value: { publicKey: 'BPub', privateKey: 'enc:v1:vapid.private' } },
@@ -339,14 +400,24 @@ async function seed(db: Awaited<ReturnType<typeof database>>, blobs: Map<string,
     { key: 'branding', value: { name: 'Acme', logo: 'ws_1/branding/logo.png' } },
   ])
   await db.insert(tables.tickets).values(
-    Array.from({ length: 30 }, (_, i) => ({ reference: `T-${i + 1}`, title: `Ticket ${i + 1}`, info: `Something broke ${i + 1}`, creatorId: 'jane1' })),
+    Array.from({ length: 30 }, (_, i) => ({
+      reference: `T-${i + 1}`,
+      title: `Ticket ${i + 1}`,
+      info: `Something broke ${i + 1}`,
+      creatorId: 'jane1',
+    })),
   )
   await db.insert(tables.comments).values({ ticketId: 1, authorId: 'admin1', body: 'Internal note', internal: true })
   // Enough rows for several pages and two NDJSON files.
   const project = await db.insert(tables.projects).values({ key: 'SUP', name: 'Support' }).returning()
   const status = await db.insert(tables.projectStatuses).values({ projectId: project[0]!.id, name: 'Todo' }).returning()
   await db.insert(tables.tasks).values({ projectId: project[0]!.id, number: 1, title: 'Task', statusId: status[0]!.id })
-  const activity = Array.from({ length: 5_300 }, (_, i) => ({ taskId: 1, field: 'title', fromValue: `v${i}`, toValue: `v${i + 1}` }))
+  const activity = Array.from({ length: 5_300 }, (_, i) => ({
+    taskId: 1,
+    field: 'title',
+    fromValue: `v${i}`,
+    toValue: `v${i + 1}`,
+  }))
   for (let i = 0; i < activity.length; i += 500) await db.insert(tables.taskActivity).values(activity.slice(i, i + 500))
   const files: [string, string, Uint8Array][] = [
     ['ws_1/tickets/01A-report.pdf', 'report.pdf', randomBytes(150_000)],
@@ -354,14 +425,26 @@ async function seed(db: Awaited<ReturnType<typeof database>>, blobs: Map<string,
     ['ws_1/tickets/01C-gone.png', 'gone.png', new Uint8Array()],
   ]
   for (const [pathname, name, data] of files) {
-    await db.insert(tables.attachments).values({ pathname, name, contentType: 'application/octet-stream', size: data.length, ticketId: 1, uploaderId: 'jane1' })
+    await db.insert(tables.attachments).values({
+      pathname,
+      name,
+      contentType: 'application/octet-stream',
+      size: data.length,
+      ticketId: 1,
+      uploaderId: 'jane1',
+    })
     if (!pathname.includes('gone')) blobs.set(pathname, data)
   }
   blobs.set('ws_1/avatars/a1.png', new Uint8Array([1, 2, 3]))
   blobs.set('ws_1/branding/logo.png', new Uint8Array([4, 5, 6]))
 }
 
-async function runToEnd(db: Awaited<ReturnType<typeof database>>, store: ExportStore, exportId: string, entriesPerStep: number) {
+async function runToEnd(
+  db: Awaited<ReturnType<typeof database>>,
+  store: ExportStore,
+  exportId: string,
+  entriesPerStep: number,
+) {
   let steps = 0
   for (; steps < 1_000; steps++) {
     let entries = 0
@@ -407,7 +490,10 @@ test('an export in one go and one resumed after every entry make the same archiv
     const zip = blobs.get(row.pathname)!
     assert.equal(done!.size, zip.length)
     // The step files were cleaned up.
-    assert.deepEqual([...blobs.keys()].filter((k) => k.includes('.work/')), [])
+    assert.deepEqual(
+      [...blobs.keys()].filter((k) => k.includes('.work/')),
+      [],
+    )
     const unzip = systemUnzipTest(zip)
     if (unzip !== null) assert.match(unzip, /No errors detected/, unzip)
     const { entries } = await readZip(zip)
@@ -430,11 +516,18 @@ test('an export in one go and one resumed after every entry make the same archiv
     assert.ok(manifest.excludedTables.some((t: { name: string }) => t.name === 'sessions'))
     // Every table has its file; a big one continues in a numbered file.
     for (const table of manifest.tables) for (const file of table.files) assert.ok(entries.has(file), file)
-    assert.deepEqual(manifest.tables.find((t: { name: string }) => t.name === 'task_activity').files, ['tables/task_activity.ndjson', 'tables/task_activity.2.ndjson'])
-    const activity = [...ndjson(entries.get('tables/task_activity.ndjson')!), ...ndjson(entries.get('tables/task_activity.2.ndjson')!)]
+    assert.deepEqual(manifest.tables.find((t: { name: string }) => t.name === 'task_activity').files, [
+      'tables/task_activity.ndjson',
+      'tables/task_activity.2.ndjson',
+    ])
+    const activity = [
+      ...ndjson(entries.get('tables/task_activity.ndjson')!),
+      ...ndjson(entries.get('tables/task_activity.2.ndjson')!),
+    ]
     assert.equal(activity.length, 5_300)
     assert.equal(new Set(activity.map((r) => r.id)).size, 5_300, 'no row twice across pages and steps')
-    for (const name of ['sessions', 'totp_authenticators', 'recovery_codes', 'api_tokens']) assert.ok(!entries.has(`tables/${name}.ndjson`), name)
+    for (const name of ['sessions', 'totp_authenticators', 'recovery_codes', 'api_tokens'])
+      assert.ok(!entries.has(`tables/${name}.ndjson`), name)
 
     const users = ndjson(entries.get('tables/users.ndjson')!)
     assert.deepEqual(Object.keys(users[0]!).includes('password_hash'), false)
@@ -444,8 +537,19 @@ test('an export in one go and one resumed after every entry make the same archiv
     assert.deepEqual(settings.find((s) => s.key === 'mail')!.value, { host: 'smtp.example.com', password: REDACTED })
     // Nothing secret anywhere in the archive.
     const everything = new TextDecoder().decode(zip)
-    for (const secret of ['scrypt$', ADMIN_HASH, 'enc:v1:', 'sess_secret', 'recoveryhash', 'tokenhash', 'invitehash', 'whsec', 'vapid.private'])
-      for (const [name, data] of entries) assert.ok(!new TextDecoder().decode(data).includes(secret), `${secret} in ${name}`)
+    for (const secret of [
+      'scrypt$',
+      ADMIN_HASH,
+      'enc:v1:',
+      'sess_secret',
+      'recoveryhash',
+      'tokenhash',
+      'invitehash',
+      'whsec',
+      'vapid.private',
+    ])
+      for (const [name, data] of entries)
+        assert.ok(!new TextDecoder().decode(data).includes(secret), `${secret} in ${name}`)
     assert.ok(!everything.includes('enc:v1:'))
 
     const index = JSON.parse(new TextDecoder().decode(entries.get('files/index.json')!))
@@ -484,15 +588,41 @@ test('only one export runs at a time, and one runner works on it at a time', asy
     .update(tables.workspaceExports)
     .set({ leaseId: 'other', leaseUntil: Date.now() + 60_000 })
     .where(eq(tables.workspaceExports.id, first.row.id))
-  const busy = await runExportStep({ database: db, store, exportId: first.row.id, shouldYield: () => false, leaseMs: 1000, appVersion: 'x', workspaceId: null })
+  const busy = await runExportStep({
+    database: db,
+    store,
+    exportId: first.row.id,
+    shouldYield: () => false,
+    leaseMs: 1000,
+    appVersion: 'x',
+    workspaceId: null,
+  })
   assert.deepEqual(busy, { ran: false, reason: 'busy' })
   assert.equal(await nextExportId(db), null)
   // A lease that ran out (the runner died) no longer blocks.
-  await db.update(tables.workspaceExports).set({ leaseUntil: Date.now() - 1 }).where(eq(tables.workspaceExports.id, first.row.id))
+  await db
+    .update(tables.workspaceExports)
+    .set({ leaseUntil: Date.now() - 1 })
+    .where(eq(tables.workspaceExports.id, first.row.id))
   const { result } = await runToEnd(db, store, first.row.id, 3)
   assert.equal(result.ran && result.status, 'done')
-  assert.deepEqual(await runExportStep({ database: db, store, exportId: first.row.id, shouldYield: () => false, leaseMs: 1000, appVersion: 'x', workspaceId: null }), { ran: false, reason: 'finished' })
-  assert.equal((await queueExport(db, { via: 'admin', requestedById: null, pathnameFor: (p) => p })).created, true, 'a new one once the last finished')
+  assert.deepEqual(
+    await runExportStep({
+      database: db,
+      store,
+      exportId: first.row.id,
+      shouldYield: () => false,
+      leaseMs: 1000,
+      appVersion: 'x',
+      workspaceId: null,
+    }),
+    { ran: false, reason: 'finished' },
+  )
+  assert.equal(
+    (await queueExport(db, { via: 'admin', requestedById: null, pathnameFor: (p) => p })).created,
+    true,
+    'a new one once the last finished',
+  )
 })
 
 test('a failed step is retried from the last saved point; repeated failures give up and clean up', async () => {
@@ -503,10 +633,28 @@ test('a failed step is retried from the last saved point; repeated failures give
   // A few steps succeed, then storage fails once mid-step: the next step carries on from the saved state.
   for (let i = 0; i < 20; i++) {
     let n = 0
-    await runExportStep({ database: db, store: memory.store, exportId: row.id, shouldYield: () => n++ >= 1, leaseMs: 60_000, appVersion: 'x', workspaceId: 'ws_1', partSize: PART })
+    await runExportStep({
+      database: db,
+      store: memory.store,
+      exportId: row.id,
+      shouldYield: () => n++ >= 1,
+      leaseMs: 60_000,
+      appVersion: 'x',
+      workspaceId: 'ws_1',
+      partSize: PART,
+    })
   }
   memory.setFailUploads(1)
-  const failed = await runExportStep({ database: db, store: memory.store, exportId: row.id, shouldYield: () => false, leaseMs: 60_000, appVersion: 'x', workspaceId: 'ws_1', partSize: PART })
+  const failed = await runExportStep({
+    database: db,
+    store: memory.store,
+    exportId: row.id,
+    shouldYield: () => false,
+    leaseMs: 60_000,
+    appVersion: 'x',
+    workspaceId: 'ws_1',
+    partSize: PART,
+  })
   assert.equal(failed.ran && failed.error, 'storage unavailable')
   const [afterFailure] = await db.select().from(tables.workspaceExports).where(eq(tables.workspaceExports.id, row.id))
   assert.equal(afterFailure!.attempts, 1)
@@ -519,15 +667,37 @@ test('a failed step is retried from the last saved point; repeated failures give
   // Storage that keeps failing: the export gives up and its upload and step files go.
   const second = await queueExport(db, { via: 'admin', requestedById: null, pathnameFor: (p) => p })
   let n = 0
-  await runExportStep({ database: db, store: memory.store, exportId: second.row.id, shouldYield: () => n++ >= 3, leaseMs: 60_000, appVersion: 'x', workspaceId: 'ws_1', partSize: PART })
+  await runExportStep({
+    database: db,
+    store: memory.store,
+    exportId: second.row.id,
+    shouldYield: () => n++ >= 3,
+    leaseMs: 60_000,
+    appVersion: 'x',
+    workspaceId: 'ws_1',
+    partSize: PART,
+  })
   memory.setFailUploads(1_000)
   for (let i = 0; i < EXPORT_MAX_ATTEMPTS; i++)
-    await runExportStep({ database: db, store: memory.store, exportId: second.row.id, shouldYield: () => false, leaseMs: 60_000, appVersion: 'x', workspaceId: 'ws_1', partSize: PART })
+    await runExportStep({
+      database: db,
+      store: memory.store,
+      exportId: second.row.id,
+      shouldYield: () => false,
+      leaseMs: 60_000,
+      appVersion: 'x',
+      workspaceId: 'ws_1',
+      partSize: PART,
+    })
   const [gaveUp] = await db.select().from(tables.workspaceExports).where(eq(tables.workspaceExports.id, second.row.id))
   assert.equal(gaveUp!.status, 'failed')
   assert.match(gaveUp!.error!, /Stopped after 5 failed attempts: storage unavailable/)
   assert.equal(memory.uploads.size, 0, 'the upload was aborted')
-  assert.deepEqual([...memory.blobs.keys()].filter((k) => k.includes('.work/')), [], 'step files removed')
+  assert.deepEqual(
+    [...memory.blobs.keys()].filter((k) => k.includes('.work/')),
+    [],
+    'step files removed',
+  )
 })
 
 test('housekeeping deletes expired archives and gives up stuck exports', async () => {
@@ -538,11 +708,22 @@ test('housekeeping deletes expired archives and gives up stuck exports', async (
   assert.ok(memory.blobs.has(row.pathname))
   assert.deepEqual(await pruneExports(db, memory.store), { expired: 0, stuck: 0 })
   const later = Date.now() + EXPORT_TTL_MS + 1
-  const stuck = await queueExport(db, { via: 'admin', requestedById: null, pathnameFor: (p) => p, now: Date.now() - 4 * 86_400_000 })
+  const stuck = await queueExport(db, {
+    via: 'admin',
+    requestedById: null,
+    pathnameFor: (p) => p,
+    now: Date.now() - 4 * 86_400_000,
+  })
   assert.deepEqual(await pruneExports(db, memory.store, later), { expired: 1, stuck: 1 })
   assert.ok(!memory.blobs.has(row.pathname))
   const rows = await db.select().from(tables.workspaceExports)
-  assert.deepEqual(rows.map((r) => [r.id, r.status]).sort(), [[row.id, 'expired'], [stuck.row.id, 'failed']].sort())
+  assert.deepEqual(
+    rows.map((r) => [r.id, r.status]).sort(),
+    [
+      [row.id, 'expired'],
+      [stuck.row.id, 'failed'],
+    ].sort(),
+  )
   // A month on, the rows go too.
   await pruneExports(db, memory.store, Date.now() + 40 * 86_400_000)
   assert.equal((await db.select().from(tables.workspaceExports)).length, 0)
@@ -564,11 +745,21 @@ test('control tokens: `export` is an audience of its own', async () => {
   const sign = async (payload: unknown) => {
     const head = enc({ alg: 'EdDSA', typ: CONTROL_TYP })
     const body = enc(payload)
-    const sig = await crypto.subtle.sign({ name: 'Ed25519' }, pair.privateKey, new TextEncoder().encode(`${head}.${body}`))
+    const sig = await crypto.subtle.sign(
+      { name: 'Ed25519' },
+      pair.privateKey,
+      new TextEncoder().encode(`${head}.${body}`),
+    )
     return `${head}.${body}.${base64UrlEncode(sig)}`
   }
   const now = Math.floor(Date.now() / 1000)
-  const claims = (aud: string) => ({ workspaceId: 'ws_1', aud, jti: `ctl_${crypto.randomUUID()}`, iat: now, exp: now + 120 })
+  const claims = (aud: string) => ({
+    workspaceId: 'ws_1',
+    aud,
+    jti: `ctl_${crypto.randomUUID()}`,
+    iat: now,
+    exp: now + 120,
+  })
   const check = async (aud: string, audience: 'usage' | 'cron' | 'export') => {
     const result = await verifyControlToken(await sign(claims(aud)), { audience, publicKeys, workspaceId: 'ws_1' })
     return result.ok ? 'ok' : result.reason

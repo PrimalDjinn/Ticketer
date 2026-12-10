@@ -61,7 +61,9 @@ export async function workOnExports(options: { exportId?: string; budgetMs?: num
   const deadline = Date.now() + budgetMs
   const m = managedConfig()
   const store = exportStore()
-  const results: { id: string; status: string; error?: string }[] = []
+  let steps = 0
+  let finished = 0
+  let failed = 0
   while (Date.now() < deadline) {
     const id = options.exportId ?? (await nextExportId(db))
     if (!id) break
@@ -75,11 +77,14 @@ export async function workOnExports(options: { exportId?: string; budgetMs?: num
       workspaceId: m.managed ? m.workspaceId : null,
     })
     if (!result.ran) break
-    results.push({ id, status: result.status, ...(result.error ? { error: result.error } : {}) })
+    steps++
+    if (result.status === 'done') finished++
+    if (result.status === 'failed') failed++
     if (result.error) log.warn('export step failed', { id, error: result.error })
     if (result.status !== 'running' || result.error) break
   }
-  return { steps: results.length, results }
+  // Counts only: the scheduled-run report goes to the control plane.
+  return { steps, finished, failed }
 }
 
 /** Hourly housekeeping (the reminders job): deletes expired archives. */
@@ -91,7 +96,10 @@ export async function pruneWorkspaceExports() {
  * Starts an export, or returns the one in progress. The first step starts straight away in the background; the
  * every-minute job continues it.
  */
-export async function startWorkspaceExport(event: H3Event, input: { via: 'admin' | 'control'; requestedById: string | null }) {
+export async function startWorkspaceExport(
+  event: H3Event,
+  input: { via: 'admin' | 'control'; requestedById: string | null },
+) {
   const { row, created } = await queueExport(db, { ...input, pathnameFor: storedBlobPath })
   if (created) {
     await audit(event, 'workspace.export_started', { type: 'export', id: row.id }, { via: input.via })
@@ -118,8 +126,10 @@ const b64url = (bytes: Uint8Array) =>
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '')
-const fromB64url = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
-const linkMessage = (exportId: string, subject: string, expiry: number) => new TextEncoder().encode(`export:${exportId}.${subject}.${expiry}`)
+const fromB64url = (text: string) =>
+  Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+const linkMessage = (exportId: string, subject: string, expiry: number) =>
+  new TextEncoder().encode(`export:${exportId}.${subject}.${expiry}`)
 
 /**
  * A download token for one export: `<subject>.<expiry>.<signature>`, an HMAC under a key derived from the app secret.
@@ -127,7 +137,9 @@ const linkMessage = (exportId: string, subject: string, expiry: number) => new T
  */
 export async function signExportLink(exportId: string, subject: string, now = Date.now()) {
   const expiry = now + EXPORT_LINK_TTL_MS
-  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', await key(), linkMessage(exportId, subject, expiry)))
+  const signature = new Uint8Array(
+    await crypto.subtle.sign('HMAC', await key(), linkMessage(exportId, subject, expiry)),
+  )
   return { token: `${subject}.${expiry}.${b64url(signature)}`, expiresAt: new Date(expiry) }
 }
 
@@ -138,7 +150,12 @@ export async function exportLinkSubject(exportId: string, token: string) {
   const [, subject, expiry, signature] = match
   if (Number(expiry) < Date.now()) return null
   try {
-    const valid = await crypto.subtle.verify('HMAC', await key(), fromB64url(signature!), linkMessage(exportId, subject!, Number(expiry)))
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      await key(),
+      fromB64url(signature!),
+      linkMessage(exportId, subject!, Number(expiry)),
+    )
     return valid ? subject! : null
   } catch {
     return null
@@ -152,7 +169,13 @@ export function exportFileName(row: { pathname: string }) {
 /** The full download address of a finished export, signed for `subject`. */
 export async function exportDownloadUrl(event: H3Event, row: { id: string; pathname: string }, subject: string) {
   const { token, expiresAt } = await signExportLink(row.id, subject)
-  return { url: publicUrl(event, `/exports/${row.id}/${encodeURIComponent(exportFileName(row))}?t=${encodeURIComponent(token)}`), expiresAt }
+  return {
+    url: publicUrl(
+      event,
+      `/exports/${row.id}/${encodeURIComponent(exportFileName(row))}?t=${encodeURIComponent(token)}`,
+    ),
+    expiresAt,
+  }
 }
 
 type ExportRow = typeof schema.workspaceExports.$inferSelect
@@ -176,6 +199,12 @@ export async function toExportDTO(event: H3Event, row: ExportRow, subject: strin
   }
 }
 
+/** The control plane's view: the same, plus `exportId` and the archive's key in the bucket while it can be downloaded. */
+export async function controlExportDTO(event: H3Event, row: ExportRow) {
+  const dto = await toExportDTO(event, row, 'control')
+  return { ...dto, exportId: dto.id, key: dto.download ? row.pathname : null }
+}
+
 export async function listWorkspaceExports(limit = 10) {
   return db.select().from(schema.workspaceExports).orderBy(desc(schema.workspaceExports.createdAt)).limit(limit)
 }
@@ -193,10 +222,15 @@ interface R2Like {
  * The stored archive as a stream, without loading it into memory: R2's object body on Workers; on Node, a read stream
  * of the file under the blob directory. Falls back to NuxtHub's blob.get (in memory) for other drivers.
  */
-export async function openExportStream(event: H3Event, pathname: string): Promise<{ body: ReadableStream; size: number } | null> {
-  const driver = (blob as unknown as { driver?: { name?: string; options?: { dir?: string; binding?: string } } }).driver
+export async function openExportStream(
+  event: H3Event,
+  pathname: string,
+): Promise<{ body: ReadableStream; size: number } | null> {
+  const driver = (blob as unknown as { driver?: { name?: string; options?: { dir?: string; binding?: string } } })
+    .driver
   if (driver?.name === 'cloudflare-r2') {
-    const env = (event.context.cloudflare?.env ?? (globalThis as { __env__?: Record<string, unknown> }).__env__) as Record<string, unknown> | undefined
+    const env = (event.context.cloudflare?.env ?? (globalThis as { __env__?: Record<string, unknown> }).__env__) as
+      Record<string, unknown> | undefined
     const bucket = env?.[driver.options?.binding ?? 'BLOB'] as R2Like | undefined
     if (bucket) {
       const object = await bucket.get(pathname)

@@ -45,7 +45,12 @@ export interface ExportStore {
   put(key: string, body: Uint8Array, contentType: string): Promise<void>
   del(keys: string[]): Promise<void>
   createMultipartUpload(key: string, contentType: string): Promise<string>
-  uploadPart(key: string, uploadId: string, partNumber: number, body: Uint8Array): Promise<{ partNumber: number; etag: string }>
+  uploadPart(
+    key: string,
+    uploadId: string,
+    partNumber: number,
+    body: Uint8Array,
+  ): Promise<{ partNumber: number; etag: string }>
   completeMultipartUpload(key: string, uploadId: string, parts: { partNumber: number; etag: string }[]): Promise<void>
   abortMultipartUpload(key: string, uploadId: string): Promise<void>
 }
@@ -141,21 +146,40 @@ export function exportedColumns(name: string) {
     .map((c) => ({ name: c.name, type: columnType(c), ...(policy.redact?.includes(c.name) ? { redacted: true } : {}) }))
 }
 
-const initialProgress = (): ExportProgress => ({ phase: 'queued', tablesDone: 0, tablesTotal: EXPORTED_TABLES.length, rows: 0, files: 0, bytes: 0 })
+const initialProgress = (): ExportProgress => ({
+  phase: 'queued',
+  tablesDone: 0,
+  tablesTotal: EXPORTED_TABLES.length,
+  rows: 0,
+  files: 0,
+  bytes: 0,
+})
 
 /** `exports/<UTC timestamp>-<id>.zip` (prefixing for managed mode is the caller's). */
 export function exportPathname(id: string, date: Date) {
-  const stamp = date.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
+  const stamp = date
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d+Z$/, 'Z')
   return `exports/${stamp}-${id}.zip`
 }
 
 /** The export in progress, if any; otherwise a new one, queued. `pathnameFor` turns the plain pathname into the stored key. */
 export async function queueExport(
   database: UsageDatabase,
-  input: { via: 'admin' | 'control'; requestedById: string | null; pathnameFor: (pathname: string) => string; now?: number },
+  input: {
+    via: 'admin' | 'control'
+    requestedById: string | null
+    pathnameFor: (pathname: string) => string
+    now?: number
+  },
 ): Promise<{ row: ExportRow; created: boolean }> {
   const t = tables.workspaceExports
-  const [active] = await database.select().from(t).where(inArray(t.status, ['queued', 'running'])).limit(1)
+  const [active] = await database
+    .select()
+    .from(t)
+    .where(inArray(t.status, ['queued', 'running']))
+    .limit(1)
   if (active) return { row: active, created: false }
   const now = new Date(input.now ?? Date.now())
   const id = `exp_${ulid(now.getTime()).toLowerCase()}`
@@ -196,15 +220,30 @@ export type StepResult =
 export async function runExportStep(options: StepOptions): Promise<StepResult> {
   const t = tables.workspaceExports
   const now = options.now ?? Date.now
-  const existing = await options.database.select({ status: t.status }).from(t).where(eq(t.id, options.exportId)).limit(1)
+  const existing = await options.database
+    .select({ status: t.status })
+    .from(t)
+    .where(eq(t.id, options.exportId))
+    .limit(1)
   if (!existing[0]) return { ran: false, reason: 'not_found' }
   if (existing[0].status !== 'queued' && existing[0].status !== 'running') return { ran: false, reason: 'finished' }
   const leaseId = crypto.randomUUID()
   const claimedAt = now()
   const [row] = await options.database
     .update(t)
-    .set({ leaseId, leaseUntil: claimedAt + options.leaseMs, status: 'running', startedAt: sql`coalesce(${t.startedAt}, ${claimedAt})` })
-    .where(and(eq(t.id, options.exportId), inArray(t.status, ['queued', 'running']), or(isNull(t.leaseUntil), lt(t.leaseUntil, claimedAt))))
+    .set({
+      leaseId,
+      leaseUntil: claimedAt + options.leaseMs,
+      status: 'running',
+      startedAt: sql`coalesce(${t.startedAt}, ${claimedAt})`,
+    })
+    .where(
+      and(
+        eq(t.id, options.exportId),
+        inArray(t.status, ['queued', 'running']),
+        or(isNull(t.leaseUntil), lt(t.leaseUntil, claimedAt)),
+      ),
+    )
     .returning()
   if (!row) return { ran: false, reason: 'busy' }
   const writer = new ExportWriter(options, row, leaseId)
@@ -232,7 +271,14 @@ async function failExport(database: UsageDatabase, store: ExportStore, row: Expo
   await store.del([state?.journalKey, state?.pendingKey].filter((k): k is string => !!k)).catch(() => {})
   await database
     .update(tables.workspaceExports)
-    .set({ status: 'failed', error: error.slice(0, 500), state: null, leaseId: null, leaseUntil: null, finishedAt: new Date() })
+    .set({
+      status: 'failed',
+      error: error.slice(0, 500),
+      state: null,
+      leaseId: null,
+      leaseUntil: null,
+      finishedAt: new Date(),
+    })
     .where(eq(tables.workspaceExports.id, row.id))
 }
 
@@ -431,12 +477,29 @@ class ExportWriter {
     this.journal.files.push(entry)
   }
 
-  private async nextFileOf(source: FileSource): Promise<{ cursor: number; pathname: string; date: Date; entry: Omit<FileIndexEntry, 'storedPath' | 'path'> } | null> {
+  private async nextFileOf(source: FileSource): Promise<{
+    cursor: number
+    pathname: string
+    date: Date
+    entry: Omit<FileIndexEntry, 'storedPath' | 'path'>
+  } | null> {
     if (source === 'attachments') {
       const a = tables.attachments
-      const [row] = await this.db.select().from(a).where(sql`${a.id} > ${this.state.fileCursor}`).orderBy(a.id).limit(1)
+      const [row] = await this.db
+        .select()
+        .from(a)
+        .where(sql`${a.id} > ${this.state.fileCursor}`)
+        .orderBy(a.id)
+        .limit(1)
       if (!row) return null
-      const owners = { ticketId: row.ticketId, commentId: row.commentId, messageId: row.messageId, taskId: row.taskId, taskCommentId: row.taskCommentId, conversationMessageId: row.conversationMessageId }
+      const owners = {
+        ticketId: row.ticketId,
+        commentId: row.commentId,
+        messageId: row.messageId,
+        taskId: row.taskId,
+        taskCommentId: row.taskCommentId,
+        conversationMessageId: row.conversationMessageId,
+      }
       return {
         cursor: row.id,
         pathname: row.pathname,
@@ -473,7 +536,12 @@ class ExportWriter {
     const [row] = await this.db.select().from(tables.settings).where(eq(tables.settings.key, 'branding')).limit(1)
     const logo = (row?.value as { logo?: unknown } | undefined)?.logo
     if (typeof logo !== 'string' || !logo) return null
-    return { cursor: 1, pathname: logo, date: this.startDate(), entry: { kind: 'logo', name: logo.split('/').pop()!, contentType: null, size: 0 } }
+    return {
+      cursor: 1,
+      pathname: logo,
+      date: this.startDate(),
+      entry: { kind: 'logo', name: logo.split('/').pop()!, contentType: null, size: 0 },
+    }
   }
 
   private progress(phase: ExportProgress['phase']): ExportProgress {
@@ -489,7 +557,9 @@ class ExportWriter {
 
   private async schemaMigration() {
     try {
-      const rows = await this.db.all<{ name: string }>(sql.raw('SELECT name FROM _hub_migrations ORDER BY name DESC LIMIT 1'))
+      const rows = await this.db.all<{ name: string }>(
+        sql.raw('SELECT name FROM _hub_migrations ORDER BY name DESC LIMIT 1'),
+      )
       return rows[0]?.name.replace(/\.sql$/, '') ?? null
     } catch {
       return null
@@ -515,7 +585,12 @@ class ExportWriter {
       excludedTables: Object.entries(EXPORT_POLICY)
         .filter(([, p]) => !p.export)
         .map(([name, p]) => ({ name, reason: p.export ? '' : p.reason })),
-      files: { index: 'files/index.json', count: this.state.files, bytes: this.state.fileBytes, missing: this.state.missingFiles },
+      files: {
+        index: 'files/index.json',
+        count: this.state.files,
+        bytes: this.state.fileBytes,
+        missing: this.state.missingFiles,
+      },
       notes: [
         'Each table is newline-delimited JSON, one row per line, keyed by its SQL column names. Large tables continue in numbered files (tables/<name>.2.ndjson, …).',
         'Timestamps are ISO 8601 (UTC); booleans are true/false; JSON columns are JSON.',
@@ -527,8 +602,18 @@ class ExportWriter {
 
   private async finish(): Promise<StepResult> {
     const finishedAt = new Date(this.options.now?.() ?? Date.now())
-    await this.addEntry('files/index.json', encoder.encode(JSON.stringify(this.journal.files, null, 2)), finishedAt, true)
-    await this.addEntry('manifest.json', encoder.encode(JSON.stringify(this.manifest(finishedAt, await this.schemaMigration()), null, 2)), finishedAt, true)
+    await this.addEntry(
+      'files/index.json',
+      encoder.encode(JSON.stringify(this.journal.files, null, 2)),
+      finishedAt,
+      true,
+    )
+    await this.addEntry(
+      'manifest.json',
+      encoder.encode(JSON.stringify(this.manifest(finishedAt, await this.schemaMigration()), null, 2)),
+      finishedAt,
+      true,
+    )
     const directory = centralDirectory(this.journal.records, this.state.offset)
     await this.write(directory)
     const rest = concatBytes(this.pending)
@@ -573,7 +658,14 @@ class ExportWriter {
     const t = tables.workspaceExports
     const saved = await this.db
       .update(t)
-      .set({ state: state as unknown as Record<string, unknown>, progress, attempts: 0, error: null, leaseId: null, leaseUntil: null })
+      .set({
+        state: state as unknown as Record<string, unknown>,
+        progress,
+        attempts: 0,
+        error: null,
+        leaseId: null,
+        leaseUntil: null,
+      })
       .where(and(eq(t.id, this.row.id), eq(t.leaseId, this.leaseId)))
       .returning({ id: t.id })
     if (!saved.length) {
@@ -615,8 +707,16 @@ export async function pruneExports(database: UsageDatabase, store: ExportStore, 
   const stuck = await database
     .select()
     .from(t)
-    .where(and(inArray(t.status, ['queued', 'running']), lt(t.createdAt, new Date(now - EXPORT_GIVE_UP_MS)), or(isNull(t.leaseUntil), lt(t.leaseUntil, now))))
+    .where(
+      and(
+        inArray(t.status, ['queued', 'running']),
+        lt(t.createdAt, new Date(now - EXPORT_GIVE_UP_MS)),
+        or(isNull(t.leaseUntil), lt(t.leaseUntil, now)),
+      ),
+    )
   for (const row of stuck) await failExport(database, store, row, 'The export did not finish in time')
-  await database.delete(t).where(and(inArray(t.status, ['failed', 'expired']), lt(t.createdAt, new Date(now - EXPORT_KEEP_ROWS_MS))))
+  await database
+    .delete(t)
+    .where(and(inArray(t.status, ['failed', 'expired']), lt(t.createdAt, new Date(now - EXPORT_KEEP_ROWS_MS))))
   return { expired: expired.length, stuck: stuck.length }
 }

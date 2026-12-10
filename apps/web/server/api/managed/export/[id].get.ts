@@ -12,6 +12,5 @@ export default defineEventHandler(async (event) => {
   const { id } = await getValidatedRouterParams(event, params.parse)
   const row = await findWorkspaceExport(id)
   if (!row) throw createError({ status: 404, message: 'No such export', data: { code: 'not_found' } })
-  const dto = await toExportDTO(event, row, 'control')
-  return { ...dto, exportId: dto.id, key: dto.download ? row.pathname : null }
+  return controlExportDTO(event, row)
 })

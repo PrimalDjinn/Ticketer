@@ -146,7 +146,8 @@ export function scrub(value: unknown, secretNames = false): unknown {
   if (value && typeof value === 'object' && !(value instanceof Date)) {
     const result: Record<string, unknown> = {}
     for (const [key, item] of Object.entries(value)) {
-      result[key] = secretNames && SECRET_FIELD.test(key) && typeof item === 'string' && item ? REDACTED : scrub(item, secretNames)
+      result[key] =
+        secretNames && SECRET_FIELD.test(key) && typeof item === 'string' && item ? REDACTED : scrub(item, secretNames)
     }
     return result
   }
@@ -168,7 +169,12 @@ export function exportRow(table: string, row: Record<string, unknown>): Record<s
       result[column] = value === null || value === undefined || value === '' ? value : REDACTED
       continue
     }
-    result[column] = value instanceof Date ? (Number.isNaN(value.getTime()) ? null : value.toISOString()) : scrub(value, table === 'settings')
+    result[column] =
+      value instanceof Date
+        ? Number.isNaN(value.getTime())
+          ? null
+          : value.toISOString()
+        : scrub(value, table === 'settings')
   }
   return result
 }
