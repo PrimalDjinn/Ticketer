@@ -167,6 +167,7 @@ export async function toCommentDTOs(rows: CommentRow[], viewer?: TicketViewer | 
       internal: c.internal,
       body: c.body,
       createdAt: c.createdAt,
+      editedAt: c.editedAt,
       attachments: files.get(c.id) ?? [],
     }
   })
@@ -304,12 +305,17 @@ export async function broadcastPublicIssue(event: H3Event, ticket: TicketRow, ch
   else publish(event, channels.all, { type: 'issue.updated', body: dto! })
 }
 
-/** A new or deleted comment, with internal notes kept to the team. */
-export async function broadcastComment(event: H3Event, ticket: TicketRow, comment: CommentRow) {
+/** A new or edited comment, with internal notes kept to the team (replies under an internal note are internal too). */
+export async function broadcastComment(
+  event: H3Event,
+  ticket: TicketRow,
+  comment: CommentRow,
+  type: 'comment.created' | 'comment.updated' = 'comment.created',
+) {
   const [full] = await toCommentDTOs([comment])
-  if (comment.internal) return publish(event, channels.members, { type: 'comment.created', body: full! })
-  await publishToTicket(event, ticket, { type: 'comment.created', body: full! }, (userId) => ({
-    type: 'comment.created',
+  if (comment.internal) return publish(event, channels.members, { type, body: full! })
+  await publishToTicket(event, ticket, { type, body: full! }, (userId) => ({
+    type,
     body: { ...full!, authorId: full!.authorId === userId ? userId : null },
   }))
 }
@@ -403,6 +409,7 @@ export async function publicTicketDetail(ticket: TicketRow, viewer: TicketViewer
         fromTeam: author?.internal ?? false,
         body: c.body,
         createdAt: c.createdAt,
+        editedAt: c.editedAt,
         attachments: commentFiles.get(c.id) ?? [],
       }
     }),

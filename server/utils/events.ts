@@ -34,6 +34,7 @@ const REALTIME: Record<string, { type: (body: Body, isNew: boolean) => WebhookEv
   'ticket.updated': { type: () => 'ticket.updated', subject: 'ticket', id: (b) => b.id },
   'ticket.deleted': { type: () => 'ticket.deleted', subject: 'ticket', id: (b) => b.id },
   'comment.created': { type: () => 'ticket.comment.created', subject: 'ticket.comment', id: (b) => b.id },
+  'comment.updated': { type: () => 'ticket.comment.updated', subject: 'ticket.comment', id: (b) => b.id },
   'comment.deleted': { type: () => 'ticket.comment.deleted', subject: 'ticket.comment', id: (b) => b.id },
   'conversation.updated': { type: (_, isNew) => (isNew ? 'conversation.created' : 'conversation.updated'), subject: 'conversation', id: (b) => b.id },
   'conversation.message': { type: () => 'conversation.message.created', subject: 'conversation.message', id: (b) => b.id },
@@ -43,6 +44,7 @@ const REALTIME: Record<string, { type: (body: Body, isNew: boolean) => WebhookEv
   'task.updated': { type: () => 'task.updated', subject: 'task', id: (b) => b.id },
   'task.deleted': { type: () => 'task.deleted', subject: 'task', id: (b) => b.id },
   'task.comment.created': { type: () => 'task.comment.created', subject: 'task.comment', id: (b) => b.id },
+  'task.comment.updated': { type: () => 'task.comment.updated', subject: 'task.comment', id: (b) => b.id },
   'task.comment.deleted': { type: () => 'task.comment.deleted', subject: 'task.comment', id: (b) => b.id },
 }
 type Body = Record<string, unknown>

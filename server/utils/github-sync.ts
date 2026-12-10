@@ -193,6 +193,27 @@ export function pushComment(event: H3Event, commentId: number, author: string) {
   event.waitUntil(work)
 }
 
+/**
+ * Updates the GitHub copy of an edited task comment (one posted with `pushComment`), while the project still posts
+ * comments to GitHub. Runs after the response.
+ */
+export function pushCommentEdit(event: H3Event, commentId: number, author: string) {
+  const work = (async () => {
+    const comment = await db.query.taskComments.findFirst({ where: eq(schema.taskComments.id, commentId) })
+    if (!comment?.githubCommentId || comment.externalAuthor || !comment.body.trim()) return
+    const task = await db.query.tasks.findFirst({ where: eq(schema.tasks.id, comment.taskId) })
+    const link = task && (await projectGithubLink(task.projectId))
+    if (!link?.commentsToGithub) return
+    const config = await githubConfig(event)
+    if (config.problem) return
+    await asInstallation(config, link.installationId, `/repositories/${link.repoId}/issues/comments/${comment.githubCommentId}`, {
+      method: 'PATCH',
+      body: { body: `**${author}** wrote:\n\n${await githubContextLinks(event, await mentionsToGithub(comment.body), 'github')}` },
+    })
+  })().catch((error) => logGithubError(`could not update comment ${commentId} on GitHub`, error))
+  event.waitUntil(work)
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // GitHub → Ticketer
 // ---------------------------------------------------------------------------------------------------------------------
@@ -397,14 +418,15 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
     if (!mirrored) return 'ignored: comment not mirrored'
     if (payload.action === 'edited') {
       const body = (await githubContextLinks(event, await mentionsFromGithub(comment.body ?? ''), 'ticketer')).slice(0, 10_000)
-      await db.update(schema.taskComments).set({ body }).where(eq(schema.taskComments.id, mirrored.id))
-      const [dto] = await toTaskCommentDTOs([{ ...mirrored, body }])
-      publishTask(event, { type: 'task.comment.created', body: { ...dto!, taskId: task.id } })
+      if (body === mirrored.body) return `comment on ${ref} unchanged`
+      const [updated] = await db.update(schema.taskComments).set({ body, editedAt: new Date() }).where(eq(schema.taskComments.id, mirrored.id)).returning()
+      const [dto] = await toTaskCommentDTOs([updated!])
+      publishTask(event, { type: 'task.comment.updated', body: { ...dto!, taskId: task.id } })
       return `comment on ${ref} edited`
     }
     if (payload.action === 'deleted') {
-      await db.delete(schema.taskComments).where(eq(schema.taskComments.id, mirrored.id))
-      publishTask(event, { type: 'task.comment.deleted', body: { id: mirrored.id, taskId: task.id } })
+      // Replies written in Ticketer stay; the comment is kept as a "removed" placeholder when it has any.
+      publishTaskCommentRemoval(event, task.id, mirrored.id, await removeComment(event, 'task', task.id, mirrored.id))
       return `comment on ${ref} deleted`
     }
   }

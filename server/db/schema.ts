@@ -136,6 +136,8 @@ export const comments = sqliteTable(
     /** Internal notes are only ever shown to internal people. */
     internal: integer('internal', { mode: 'boolean' }).notNull().default(false),
     createdAt: createdAt(),
+    /** Last time the author changed the text; null when never edited. */
+    editedAt: integer('edited_at', { mode: 'timestamp_ms' }),
   },
   (t) => [index('comments_ticket_idx').on(t.ticketId)],
 )
@@ -431,6 +433,8 @@ export const taskComments = sqliteTable(
     authorId: text('author_id').references(() => users.id, { onDelete: 'set null' }),
     body: text('body').notNull().default(''),
     createdAt: createdAt(),
+    /** Last time the text changed (in Ticketer by its author, or on GitHub for mirrored comments); null when never edited. */
+    editedAt: integer('edited_at', { mode: 'timestamp_ms' }),
     /** Comments mirrored from GitHub: the GitHub comment, its author's login and link (`authorId` is null). */
     githubCommentId: integer('github_comment_id'),
     externalAuthor: text('external_author'),

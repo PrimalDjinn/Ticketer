@@ -1,47 +1,36 @@
-import { eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
+/**
+ * Deletes a comment: yours, or anyone's as an admin. A comment with replies stays as a "removed" placeholder so the
+ * replies (often other people's) stay; see server/utils/comments.ts.
+ */
 export default defineEventHandler(async (event) => {
   const user = await ticketViewer(event)
   const { id, commentId } = await getValidatedRouterParams(event, commentParams.parse)
   const ticket = await loadTicketFor(user, id)
   const all = await db
-    .select({ id: schema.comments.id, parentId: schema.comments.parentId, internal: schema.comments.internal })
+    .select({ id: schema.comments.id, parentId: schema.comments.parentId, internal: schema.comments.internal, authorId: schema.comments.authorId })
     .from(schema.comments)
     .where(eq(schema.comments.ticketId, id))
   const comment = all.find((c) => c.id === commentId)
-  const visible = isInternal(user) ? all : visibleComments(all)
-  if (!comment || !visible.some((c) => c.id === commentId)) throw createError({ status: 404, message: 'Comment not found' })
-  const row = await db.query.comments.findFirst({ where: eq(schema.comments.id, commentId), columns: { authorId: true } })
-  if (row?.authorId !== user.id && !user.isAdmin) throw createError({ status: 403, message: 'You can only delete your own comments' })
+  const outsideVisible = new Set(visibleComments(all).map((c) => c.id))
+  if (!comment || (!isInternal(user) && !outsideVisible.has(commentId))) throw createError({ status: 404, message: 'Comment not found' })
+  if (comment.authorId !== user.id && !user.isAdmin) throw createError({ status: 403, message: 'You can only delete your own comments' })
 
-  // Collect the whole reply thread so its files can be removed from storage after the rows cascade away.
-  const thread = commentThread(all, commentId)
-  const files = await db
-    .select({ pathname: schema.attachments.pathname })
-    .from(schema.attachments)
-    .where(inArray(schema.attachments.commentId, [...thread]))
-
-  await db.delete(schema.comments).where(eq(schema.comments.id, commentId))
-  event.waitUntil(deleteBlobs(files.map((f) => f.pathname)))
+  const result = await removeComment(event, 'ticket', id, commentId)
+  if (!result.changed) return { ok: true, kept: result.kept, deleted: result.deleted }
 
   // Outside people only hear about comments they could see.
-  const outsideVisible = new Set(visibleComments(all).map((c) => c.id))
   const outside = (await outsideAudience(ticket)).map(channels.user)
-  for (const removed of thread) {
-    publish(event, outsideVisible.has(removed) ? [channels.members, ...outside] : channels.members, {
+  const removals = [{ id: commentId, kept: result.kept }, ...result.deleted.filter((d) => d !== commentId).map((d) => ({ id: d, kept: false }))]
+  for (const removal of removals) {
+    const internal = !outsideVisible.has(removal.id)
+    publish(event, internal ? channels.members : [channels.members, ...outside], {
       type: 'comment.deleted',
-      body: { id: removed, ticketId: id },
+      body: { ...removal, ticketId: id, internal },
     })
   }
-  return { ok: true }
+  if (ticket.visibility === 'public' && outsideVisible.has(commentId)) await broadcastPublicIssue(event, ticket, 'updated')
+  return { ok: true, kept: result.kept, deleted: result.deleted }
 })
-
-function commentThread(all: { id: number; parentId: number | null }[], rootId: number) {
-  const thread = new Set([rootId])
-  for (let grew = true; grew; ) {
-    grew = false
-    for (const c of all) if (c.parentId && thread.has(c.parentId) && !thread.has(c.id)) (thread.add(c.id), (grew = true))
-  }
-  return thread
-}

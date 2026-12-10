@@ -94,8 +94,11 @@ export interface CommentDTO {
   authorIsInternal: boolean
   /** Internal note: only internal people ever receive these. */
   internal: boolean
+  /** Empty with no attachments: the comment was deleted but kept as "removed" because it has replies. */
   body: string
   createdAt: string | number | Date
+  /** When the text was last changed; null when never edited. */
+  editedAt: string | number | Date | null
   attachments: AttachmentDTO[]
   /** Mirrored from elsewhere (a GitHub issue comment): `authorName` is the GitHub login. */
   external?: { source: 'github'; url: string | null } | null
@@ -146,6 +149,7 @@ export interface PublicCommentDTO {
   fromTeam: boolean
   body: string
   createdAt: string | number | Date
+  editedAt: string | number | Date | null
   attachments: AttachmentDTO[]
 }
 
@@ -199,13 +203,24 @@ export interface TicketStats {
   Closed: number
 }
 
+/**
+ * A deleted comment. `kept`: it has replies, so it stays in the thread as an empty "removed" placeholder (no text, no
+ * files) and the replies stay; otherwise the comment is gone. `internal` (ticket comments) marks internal notes.
+ */
+export interface CommentRemoval {
+  id: number
+  kept: boolean
+  internal?: boolean
+}
+
 /** Every realtime event the server can publish. */
 export type RealtimeEvent =
   | { type: 'ticket.created'; body: TicketDTO }
   | { type: 'ticket.updated'; body: TicketDTO }
   | { type: 'ticket.deleted'; body: { id: number } }
   | { type: 'comment.created'; body: CommentDTO }
-  | { type: 'comment.deleted'; body: { id: number; ticketId: number } }
+  | { type: 'comment.updated'; body: CommentDTO }
+  | { type: 'comment.deleted'; body: CommentRemoval & { ticketId: number } }
   | { type: 'message.created'; body: MessageDTO }
   | { type: 'messages.read'; body: { chatId: string; readerId: string } }
   | { type: 'notification'; body: NotificationDTO }
@@ -387,7 +402,8 @@ export type TaskRealtime =
   | { type: 'task.updated'; body: TaskDTO }
   | { type: 'task.deleted'; body: { id: number; projectId: number } }
   | { type: 'task.comment.created'; body: CommentDTO & { taskId: number } }
-  | { type: 'task.comment.deleted'; body: { id: number; taskId: number } }
+  | { type: 'task.comment.updated'; body: CommentDTO & { taskId: number } }
+  | { type: 'task.comment.deleted'; body: CommentRemoval & { taskId: number } }
   | { type: 'task.followers'; body: { taskId: number; followers: TaskFollowerDTO[] } }
   | { type: 'project.updated'; body: ProjectDTO }
   | { type: 'project.deleted'; body: { id: number } }

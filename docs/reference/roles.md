@@ -32,6 +32,8 @@ A role change applies immediately, without the person signing out.
 | Make public or private, or open as public | Yes | Yes | No | No | No |
 | Be assigned | Yes | Yes | No | No | No |
 | Create a task from a ticket | Yes | Yes | No | No | No |
+| Edit own comment | Yes | Yes | No | Own and public | Own |
+| Edit someone else's comment | No | No | No | No | No |
 | Delete own comment | Yes | Yes | Yes | Yes | Yes |
 | Delete any comment | Yes | No | No | No | No |
 | Delete a ticket | Yes | No | No | No | No |
@@ -56,6 +58,9 @@ People outside the team never receive internal notes, other people's user IDs, o
 | --- | --- | --- | --- | --- | --- |
 | See projects, tasks and **My tasks** | Yes | Yes | Yes | No | No |
 | Create and edit tasks, comment on tasks | Yes | Yes | No | No | No |
+| Edit own task comment | Yes | Yes | No | No | No |
+| Delete own task comment | Yes | Yes | Yes | No | No |
+| Delete any task comment | Yes | No | No | No | No |
 | Create projects; edit workflow, fields and labels | Yes | Yes | No | No | No |
 | Archive a project | Yes | Yes | No | No | No |
 | Delete a project | Yes | No | No | No | No |
