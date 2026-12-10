@@ -307,6 +307,10 @@ export type RealtimeEvent =
   | { type: 'agent.session.updated'; body: AgentSessionDTO }
   | { type: 'ai.suggestions'; body: { ticketId: number; suggestions: AiSuggestionDTO[] } }
   | { type: 'ticket.duplicates'; body: { ticketIds: number[] } }
+  /** A page opened, changed or resolved (team only). */
+  | { type: 'page.updated'; body: PageDTO }
+  /** The person's paging channels changed (a Telegram link completed): to that person only. */
+  | { type: 'paging.channels'; body: { userId: string } }
   | TaskRealtime
 
 export type RealtimeEventType = RealtimeEvent['type']
@@ -616,6 +620,11 @@ export interface MonitorDTO {
   enabled: boolean
   channelIds: number[]
   remindMinutes: number | null
+  /** How loud its outage pages are (rfcs/0004-urgent-paging.md). */
+  severity: 'urgent' | 'critical'
+  /** Whether the person asking follows it, and how many people do. */
+  following: boolean
+  followers: number
   state: 'pending' | 'up' | 'down'
   degraded: boolean
   stateSince: string | number | Date | null
@@ -641,6 +650,32 @@ export interface PublicServiceDTO {
   uptime90d: number | null
   days: MonitorDayDTO[]
 }
+/** A page (rfcs/0004-urgent-paging.md): something that needs a person now. Team only. */
+export interface PageDTO {
+  id: string
+  source: 'ticket' | 'monitor' | 'manual'
+  subject: { type: 'ticket' | 'monitor'; id: string; label: string; link: string }
+  severity: 'urgent' | 'critical'
+  state: 'held' | 'open' | 'acknowledged' | 'resolved'
+  /** 1: as routed; 2: escalated to every admin. */
+  step: number
+  /** What the person who pressed Page the team wrote. */
+  reason: string | null
+  /** Why it opened or was held: who declared it, the policy, the outcome. */
+  decision: Record<string, unknown>
+  /** People it was sent to. */
+  people: number
+  openedBy: { id: string; name: string } | null
+  acknowledgedBy: { id: string; name: string } | null
+  acknowledgedAt: string | number | Date | null
+  acknowledgedVia: string | null
+  resolvedBy: { id: string; name: string } | null
+  resolvedAt: string | number | Date | null
+  resolvedVia: string | null
+  nextEscalationAt: string | number | Date | null
+  createdAt: string | number | Date
+}
+
 export interface AlertChannelDTO {
   id: number
   name: string

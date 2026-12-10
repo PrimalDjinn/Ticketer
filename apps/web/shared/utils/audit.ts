@@ -27,7 +27,7 @@ interface AuditActionMeta {
 }
 
 const NO_FIELDS: readonly string[] = []
-const MONITOR_FIELDS = ['name', 'publicName', 'group', 'type', 'method', 'statusMin', 'statusMax', 'keywordAbsent', 'timeoutMs', 'intervalSec', 'confirmAfter', 'degradedMs', 'public', 'enabled', 'channelIds', 'remindMinutes'] as const
+const MONITOR_FIELDS = ['name', 'publicName', 'group', 'type', 'method', 'statusMin', 'statusMax', 'keywordAbsent', 'timeoutMs', 'intervalSec', 'confirmAfter', 'degradedMs', 'public', 'enabled', 'channelIds', 'remindMinutes', 'severity'] as const
 
 /** Every action that can be recorded. Adding one: pick its area, a label, and only the fields that are safe to keep. */
 export const AUDIT_ACTIONS = {
@@ -140,8 +140,26 @@ export const AUDIT_ACTIONS = {
   'settings.paging.updated': {
     area: 'monitoring',
     label: 'Changed paging settings',
-    fields: ['guestTickets', 'customerPerHour', 'customerPerDay', 'customersPerHour', 'heartbeat', 'heartbeatMethod'],
+    fields: [
+      'guestTickets',
+      'customerPerHour',
+      'customerPerDay',
+      'customersPerHour',
+      'heartbeat',
+      'heartbeatMethod',
+      'remindCriticalMinutes',
+      'remindUrgentMinutes',
+      'escalation',
+      'escalateMinutes',
+      'personalStandard',
+      'linksWithoutSignIn',
+      'ntfyServer',
+    ],
   },
+  // The bot token and webhook secret are never recorded: the bot's username only.
+  'settings.paging.telegram_connected': { area: 'monitoring', label: 'Connected the Telegram bot for paging', fields: ['username'] },
+  'settings.paging.telegram_removed': { area: 'monitoring', label: 'Removed the Telegram bot for paging', fields: ['username'] },
+  'paging.link_removed': { area: 'monitoring', label: 'Unlinked someone’s paging channel', fields: ['provider'] },
   'alert_channel.deleted': { area: 'monitoring', label: 'Deleted an alert channel', fields: NO_FIELDS },
 } as const satisfies Record<string, AuditActionMeta>
 

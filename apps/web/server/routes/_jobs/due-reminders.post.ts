@@ -13,6 +13,8 @@ export default defineEventHandler(async (event) => {
   await pruneTwoFactor()
   await pruneAlertDeliveries()
   await pruneTicketPages()
+  await prunePages()
+  await prunePagingCodes()
   await pruneWorkspaceExports()
   return sendDueReminders(event)
 })

@@ -177,6 +177,13 @@ export default defineNuxtConfig({
       relayUrl: '',
       relayKey: '',
     },
+    // Personal pages through Telegram (rfcs/0004-urgent-paging.md): NUXT_TELEGRAM_BOT_TOKEN wins over the bot token an
+    // admin stores under Monitoring > Paging. NUXT_TELEGRAM_API_URL points at another Bot API server (a self-hosted
+    // telegram-bot-api, or a stand-in for tests); default https://api.telegram.org.
+    telegram: {
+      botToken: '',
+      apiUrl: '',
+    },
     // NUXT_FCM_SERVICE_ACCOUNT: a Firebase service account (JSON) to send Android pushes straight to FCM, for servers
     // whose people use their own build of the app. Wins over the relay for FCM; APNs still needs the relay.
     fcmServiceAccount: '',
