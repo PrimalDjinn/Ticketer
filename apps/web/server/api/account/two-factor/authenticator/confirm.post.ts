@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-const body = z.object({ code: z.string().trim().regex(/^\d{3} ?\d{3}$/, 'Enter the 6-digit code from the app') })
+const body = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{3} ?\d{3}$/, 'Enter the 6-digit code from the app'),
+})
 
 /**
  * Confirms the app with a code from it. The first second factor turns two-factor sign-in on and returns recovery
@@ -13,7 +18,10 @@ export default defineEventHandler(async (event) => {
   await refuseWhileLimited(event, limits)
   if (!(await confirmAuthenticatorSetup(user, code))) {
     await countFailure(event, limits)
-    throw createError({ status: 400, message: 'That code isn’t right. Check the time on your phone and try the next one.' })
+    throw createError({
+      status: 400,
+      message: 'That code isn’t right. Check the time on your phone and try the next one.',
+    })
   }
   await clearRateLimit(limits[0]!.key)
   useLogger('two-factor').info('authenticator app added', { userId: user.id })

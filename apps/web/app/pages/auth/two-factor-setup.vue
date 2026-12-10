@@ -11,7 +11,9 @@ const { session, fetch: refreshSession, clear } = useUserSession()
 const enabled = ref(false)
 const redirect = computed(() => {
   const value = route.query.redirect
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/auth/') ? value : '/'
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/auth/')
+    ? value
+    : '/'
 })
 
 async function onChanged(security: SecurityDTO) {
@@ -37,13 +39,19 @@ async function signOut() {
         <div class="space-y-1">
           <h1 class="text-xl font-semibold text-highlighted">Set up two-factor sign-in</h1>
           <p v-if="!enabled" class="text-sm text-muted">
-            Your team's admins require it. Set up an authenticator app or add a passkey; you can use Ticketer as soon as one is set up.
+            Your team's admins require it. Set up an authenticator app or add a passkey; you can use Ticketer as soon as
+            one is set up.
           </p>
         </div>
         <AccountSecurity @changed="onChanged" />
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-default pt-4">
           <UButton color="neutral" variant="ghost" icon="i-lucide-log-out" label="Sign out" @click="signOut" />
-          <UButton v-if="enabled || !session?.twoFactorSetup" :to="redirect" trailing-icon="i-lucide-arrow-right" label="Continue" />
+          <UButton
+            v-if="enabled || !session?.twoFactorSetup"
+            :to="redirect"
+            trailing-icon="i-lucide-arrow-right"
+            label="Continue"
+          />
         </div>
       </div>
     </div>

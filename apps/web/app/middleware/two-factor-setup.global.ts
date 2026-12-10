@@ -6,5 +6,8 @@ export default defineNuxtRouteMiddleware((to) => {
   const { session, loggedIn } = useUserSession()
   if (!loggedIn.value || !session.value?.twoFactorSetup) return
   if (to.path === '/auth/two-factor-setup' || to.path.startsWith('/auth/')) return
-  return navigateTo({ path: '/auth/two-factor-setup', query: to.fullPath !== '/' ? { redirect: to.fullPath } : undefined })
+  return navigateTo({
+    path: '/auth/two-factor-setup',
+    query: to.fullPath !== '/' ? { redirect: to.fullPath } : undefined,
+  })
 })

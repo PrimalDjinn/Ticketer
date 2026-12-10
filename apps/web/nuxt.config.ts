@@ -162,15 +162,15 @@ export default defineNuxtConfig({
     // Evaluated before the rest of the server, so the base path can pick the session cookie's name and path before Nitro
     // reads its runtime config from the environment.
     unenv: { polyfill: [basePathEnv] },
-    // Kept although nothing imports from it: it only sets environment variables.
-    moduleSideEffects: [basePathEnv],
+    // Nitro treats packages as free of side effects unless listed. Kept although nothing uses their exports:
+    //  - basePathEnv only sets environment variables;
+    //  - the Reflect metadata polyfill is needed by passkey verification (@simplewebauthn/server → tsyringe) before it
+    //    loads: see server/utils/passkeys.ts.
+    moduleSideEffects: [basePathEnv, 'reflect-metadata'],
     // Workers send mail through the EMAIL binding; keep the SMTP client out of the Worker bundle.
     alias: isCloudflare ? { nodemailer: fileURLToPath(new URL('./server/stubs/nodemailer.ts', import.meta.url)) } : {},
     // Email templates in server/emails are Vue components (Vue Email); the server bundle needs to compile them.
     rollupConfig: { plugins: [vue()] },
-    // Nitro treats packages as free of side effects unless listed. The Reflect metadata polyfill is only a side effect,
-    // and passkey verification (@simplewebauthn/server → tsyringe) needs it loaded: see server/utils/passkeys.ts.
-    moduleSideEffects: ['reflect-metadata'],
     experimental: {
       websocket: true,
       tasks: true,

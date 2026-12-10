@@ -3,13 +3,13 @@ import { and, count, eq, isNotNull, isNull, lt, or } from 'drizzle-orm'
 import { deriveSecret } from 'nuxt/server'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
-import type { ChallengePayload } from './two-factor-crypto'
+import type { ChallengePayload } from './codes'
 
 /**
  * Two-factor sign-in (docs/use/account.md#two-factor-sign-in): an authenticator app, passkeys and recovery codes. It is
  * on for an account when `users.twoFactorAt` is set, which happens when the first app or passkey is added; removing the
  * last one turns it off. Only accounts with a password can use it: single sign-on accounts rely on their identity
- * provider. The cryptography is in server/utils/two-factor-crypto.ts, passkeys in server/utils/passkeys.ts.
+ * provider. The cryptography is in server/utils/two-factor/codes.ts, passkeys in server/utils/passkeys.ts.
  */
 
 type UserRow = typeof schema.users.$inferSelect

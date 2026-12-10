@@ -26,6 +26,9 @@ sign-in in Ticketer: your app already authenticated them, and Ticketer trusts it
 own two-factor, require it before you create the link. Team accounts, which an admin may require two-factor for, can't
 be signed in by an app at all. See [Require two-factor sign-in](/admin/two-factor).
 
+The same goes for the owner sign-in link a hosting service gets in [managed mode](/guide/managed-mode#create-the-workspace-owner):
+it works once, within 10 minutes, and the hosting service is trusted to have authenticated the owner.
+
 ## Deleting people is opt-in and limited
 
 `DELETE /api/integrations/v1/users` works only when an admin has turned on **Can delete people** for the app; it's off

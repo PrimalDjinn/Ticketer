@@ -18,5 +18,14 @@ export default defineEventHandler(async (event) => {
   await audit(event, 'account.passkey_added', userTarget(user), { name, synced })
   notifyAccount(event, user, 'passkey_added', name)
   const recoveryCodes = await turnOnTwoFactor(event, user, 'passkey')
-  return { passkey: { id: passkey.id, name: passkey.name, synced, createdAt: passkey.createdAt, lastUsedAt: null } satisfies PasskeyDTO, recoveryCodes }
+  return {
+    passkey: {
+      id: passkey.id,
+      name: passkey.name,
+      synced,
+      createdAt: passkey.createdAt,
+      lastUsedAt: null,
+    } satisfies PasskeyDTO,
+    recoveryCodes,
+  }
 })

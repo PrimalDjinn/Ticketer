@@ -15,7 +15,10 @@ const error = ref('')
 const locked = ref(false)
 
 async function finish(body: Record<string, unknown>) {
-  const result = await $fetch<{ recoveryCodesLeft: number | null }>('/api/auth/two-factor', { method: 'POST', body: { token: props.challenge.token, ...body } })
+  const result = await $fetch<{ recoveryCodesLeft: number | null }>('/api/auth/two-factor', {
+    method: 'POST',
+    body: { token: props.challenge.token, ...body },
+  })
   emit('done', { recoveryCodesLeft: result.recoveryCodesLeft })
 }
 
@@ -43,7 +46,10 @@ async function usePasskey() {
   busy.value = 'passkey'
   error.value = ''
   try {
-    const optionsJSON = await $fetch<Parameters<typeof startAuthentication>[0]['optionsJSON']>('/api/auth/two-factor/passkey-options', { method: 'POST', body: { token: props.challenge.token } })
+    const optionsJSON = await $fetch<Parameters<typeof startAuthentication>[0]['optionsJSON']>(
+      '/api/auth/two-factor/passkey-options',
+      { method: 'POST', body: { token: props.challenge.token } },
+    )
     const passkey = await startAuthentication({ optionsJSON })
     await finish({ passkey })
   } catch (e) {
@@ -55,7 +61,12 @@ async function usePasskey() {
 
 onMounted(() => {
   // Only a passkey: offer it straight away.
-  if (!props.challenge.methods.authenticator && props.challenge.methods.passkey && !props.challenge.methods.recoveryCode) usePasskey()
+  if (
+    !props.challenge.methods.authenticator &&
+    props.challenge.methods.passkey &&
+    !props.challenge.methods.recoveryCode
+  )
+    usePasskey()
 })
 </script>
 
@@ -70,7 +81,11 @@ onMounted(() => {
       </p>
     </div>
 
-    <form v-if="challenge.methods.authenticator || challenge.methods.recoveryCode" class="space-y-4" @submit.prevent="submitCode">
+    <form
+      v-if="challenge.methods.authenticator || challenge.methods.recoveryCode"
+      class="space-y-4"
+      @submit.prevent="submitCode"
+    >
       <UFormField :label="mode === 'code' ? 'Code' : 'Recovery code'">
         <UInput
           v-model="code"
@@ -91,7 +106,13 @@ onMounted(() => {
         :description="`${error.replace(/^Too many attempts\.\s*/, '')} Sign-in is paused to protect the account.`"
       />
       <UAlert v-else-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
-      <UButton type="submit" block label="Verify" :loading="busy === 'code'" :disabled="!code.trim() || busy === 'passkey'" />
+      <UButton
+        type="submit"
+        block
+        label="Verify"
+        :loading="busy === 'code'"
+        :disabled="!code.trim() || busy === 'passkey'"
+      />
     </form>
     <UAlert v-else-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
 
@@ -125,6 +146,8 @@ onMounted(() => {
       />
       <UButton block color="neutral" variant="link" label="Cancel" @click="emit('cancel')" />
     </div>
-    <p class="text-center text-xs text-dimmed">Lost your phone and your recovery codes? Ask an admin of your team to reset two-factor sign-in.</p>
+    <p class="text-center text-xs text-dimmed">
+      Lost your phone and your recovery codes? Ask an admin of your team to reset two-factor sign-in.
+    </p>
   </div>
 </template>

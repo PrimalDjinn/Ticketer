@@ -42,7 +42,7 @@ export function suspendedError() {
  * Signs a person in on this browser: records the device (server/utils/sessions.ts) and seals its id into the cookie.
  * Refused for suspended accounts, whichever way they signed in. A session the cookie already held is ended.
  * `verified`: the person just proved who they are (password or passkey), so security changes don't ask again for a
- * while (server/utils/two-factor.ts). Accounts with two-factor sign-in must have passed it before this is called.
+ * while (server/utils/two-factor/accounts.ts). Accounts with two-factor sign-in must have passed it before this is called.
  */
 export async function startSession(event: H3Event, user: UserRow, options: { verified?: boolean } = {}) {
   if (user.suspendedAt) throw suspendedError()

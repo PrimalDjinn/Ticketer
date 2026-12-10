@@ -58,7 +58,9 @@ function showCodes(list: string[] | null) {
   Object.assign(codes, { open: true, list, copied: false })
 }
 const { site } = useSite()
-const codesText = computed(() => `${site.value.name} recovery codes\nEach code works once.\n\n${codes.list.join('\n')}\n`)
+const codesText = computed(
+  () => `${site.value.name} recovery codes\nEach code works once.\n\n${codes.list.join('\n')}\n`,
+)
 async function copyCodes() {
   await navigator.clipboard.writeText(codesText.value)
   codes.copied = true
@@ -75,7 +77,9 @@ function newCodes() {
     color: 'primary',
     run: () =>
       guarded(async () => {
-        const result = await $fetch<{ recoveryCodes: string[] }>('/api/account/two-factor/recovery-codes', { method: 'POST' })
+        const result = await $fetch<{ recoveryCodes: string[] }>('/api/account/two-factor/recovery-codes', {
+          method: 'POST',
+        })
         showCodes(result.recoveryCodes)
         await reload()
       }, 'Could not make new codes'),
@@ -83,8 +87,22 @@ function newCodes() {
 }
 
 // Confirmation for removals --------------------------------------------------------------------------------------------
-const confirm = reactive({ open: false, title: '', description: '', label: '', color: 'error' as 'error' | 'primary', busy: false, run: null as null | (() => Promise<void>) })
-function ask(options: { title: string; description: string; label: string; color?: 'error' | 'primary'; run: () => Promise<void> }) {
+const confirm = reactive({
+  open: false,
+  title: '',
+  description: '',
+  label: '',
+  color: 'error' as 'error' | 'primary',
+  busy: false,
+  run: null as null | (() => Promise<void>),
+})
+function ask(options: {
+  title: string
+  description: string
+  label: string
+  color?: 'error' | 'primary'
+  run: () => Promise<void>
+}) {
   Object.assign(confirm, { open: true, busy: false, color: 'error', ...options })
 }
 async function runConfirmed() {
@@ -102,20 +120,34 @@ const turnsOff = computed(() => {
   const s = security.value
   return (removing: 'authenticator' | 'passkey') => {
     if (!s) return false
-    const left = (s.authenticator.enabled && removing !== 'authenticator' ? 1 : 0) + s.passkeys.length - (removing === 'passkey' ? 1 : 0)
+    const left =
+      (s.authenticator.enabled && removing !== 'authenticator' ? 1 : 0) +
+      s.passkeys.length -
+      (removing === 'passkey' ? 1 : 0)
     return left < 1
   }
 })
 
 // Authenticator app ----------------------------------------------------------------------------------------------------
-const app = reactive({ open: false, secret: '', uri: '', code: '', error: '', busy: false, starting: false, showKey: false })
+const app = reactive({
+  open: false,
+  secret: '',
+  uri: '',
+  code: '',
+  error: '',
+  busy: false,
+  starting: false,
+  showKey: false,
+})
 const qr = computed(() => (app.uri ? encode(app.uri, { ecc: 'M', border: 1 }) : null))
 const groupedSecret = computed(() => app.secret.match(/.{1,4}/g)?.join(' ') ?? '')
 
 async function startApp() {
   app.starting = true
   await guarded(async () => {
-    const result = await $fetch<{ secret: string; uri: string }>('/api/account/two-factor/authenticator', { method: 'POST' })
+    const result = await $fetch<{ secret: string; uri: string }>('/api/account/two-factor/authenticator', {
+      method: 'POST',
+    })
     Object.assign(app, { open: true, secret: result.secret, uri: result.uri, code: '', error: '', showKey: false })
   }, 'Could not start setting up the app')
   app.starting = false
@@ -125,10 +157,17 @@ async function confirmApp() {
   app.busy = true
   app.error = ''
   try {
-    const result = await $fetch<{ recoveryCodes: string[] | null }>('/api/account/two-factor/authenticator/confirm', { method: 'POST', body: { code: app.code } })
+    const result = await $fetch<{ recoveryCodes: string[] | null }>('/api/account/two-factor/authenticator/confirm', {
+      method: 'POST',
+      body: { code: app.code },
+    })
     app.open = false
     Object.assign(app, { secret: '', uri: '', code: '' })
-    toast.add({ title: 'Authenticator app set up', description: 'Sign-in now asks for a code from it.', color: 'success' })
+    toast.add({
+      title: 'Authenticator app set up',
+      description: 'Sign-in now asks for a code from it.',
+      color: 'success',
+    })
     showCodes(result.recoveryCodes)
     await reload()
   } catch (e) {
@@ -171,9 +210,15 @@ async function addPasskey() {
   passkey.open = false
   await guarded(async () => {
     try {
-      const optionsJSON = await $fetch<Parameters<typeof startRegistration>[0]['optionsJSON']>('/api/account/passkeys/options', { method: 'POST' })
+      const optionsJSON = await $fetch<Parameters<typeof startRegistration>[0]['optionsJSON']>(
+        '/api/account/passkeys/options',
+        { method: 'POST' },
+      )
       const response = await startRegistration({ optionsJSON })
-      const result = await $fetch<{ recoveryCodes: string[] | null }>('/api/account/passkeys', { method: 'POST', body: { name, response } })
+      const result = await $fetch<{ recoveryCodes: string[] | null }>('/api/account/passkeys', {
+        method: 'POST',
+        body: { name, response },
+      })
       toast.add({
         title: result.recoveryCodes ? 'Passkey added. Two-factor sign-in is on.' : 'Passkey added',
         description: result.recoveryCodes
@@ -207,8 +252,6 @@ function removePasskey(item: PasskeyDTO) {
       }, 'Could not remove the passkey'),
   })
 }
-
-defineExpose({ refresh: reload })
 </script>
 
 <template>
@@ -217,11 +260,23 @@ defineExpose({ refresh: reload })
       <div>
         <h2 class="flex items-center gap-2 font-semibold text-highlighted">
           Two-factor sign-in
-          <UBadge v-if="security.available" :label="security.enabled ? 'On' : 'Off'" :color="security.enabled ? 'success' : 'neutral'" variant="subtle" size="sm" />
+          <UBadge
+            v-if="security.available"
+            :label="security.enabled ? 'On' : 'Off'"
+            :color="security.enabled ? 'success' : 'neutral'"
+            variant="subtle"
+            size="sm"
+          />
         </h2>
         <p class="mt-1 text-sm text-muted">
-          <template v-if="!security.available">You sign in without a password here (single sign-on or a link from another app). Your identity provider protects your account.</template>
-          <template v-else>After your password, sign-in asks for a code from an authenticator app or a passkey, so a stolen password isn't enough.</template>
+          <template v-if="!security.available"
+            >You sign in without a password here (single sign-on or a link from another app). Your identity provider
+            protects your account.</template
+          >
+          <template v-else
+            >After your password, sign-in asks for a code from an authenticator app or a passkey, so a stolen password
+            isn't enough.</template
+          >
         </p>
       </div>
     </div>
@@ -243,12 +298,25 @@ defineExpose({ refresh: reload })
           <div>
             <p class="text-sm font-medium text-highlighted">Authenticator app</p>
             <p class="text-sm text-muted">
-              <template v-if="security.authenticator.enabled">Set up {{ formatDate(security.authenticator.addedAt!) }}. Sign-in asks for a 6-digit code from it.</template>
-              <template v-else>Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden or any app that shows 6-digit codes.</template>
+              <template v-if="security.authenticator.enabled"
+                >Set up {{ formatDate(security.authenticator.addedAt!) }}. Sign-in asks for a 6-digit code from
+                it.</template
+              >
+              <template v-else
+                >Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden or any app that shows 6-digit
+                codes.</template
+              >
             </p>
           </div>
         </div>
-        <UButton v-if="security.authenticator.enabled" size="sm" color="neutral" variant="outline" label="Remove" @click="removeApp" />
+        <UButton
+          v-if="security.authenticator.enabled"
+          size="sm"
+          color="neutral"
+          variant="outline"
+          label="Remove"
+          @click="removeApp"
+        />
         <UButton v-else size="sm" label="Set up" icon="i-lucide-qr-code" :loading="app.starting" @click="startApp" />
       </div>
 
@@ -259,11 +327,23 @@ defineExpose({ refresh: reload })
             <UIcon name="i-lucide-fingerprint" class="mt-0.5 size-5 shrink-0 text-muted" />
             <div>
               <p class="text-sm font-medium text-highlighted">Passkeys</p>
-              <p class="text-sm text-muted">Your fingerprint, face or screen lock, or a security key. Use one after your password, or on its own with <strong>Sign in with a passkey</strong>.</p>
+              <p class="text-sm text-muted">
+                Your fingerprint, face or screen lock, or a security key. Use one after your password, or on its own
+                with <strong>Sign in with a passkey</strong>.
+              </p>
               <p v-if="!passkeySupported" class="mt-1 text-xs text-warning">This browser doesn't support passkeys.</p>
             </div>
           </div>
-          <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-plus" label="Add a passkey" :loading="passkey.busy" :disabled="!passkeySupported" @click="openAddPasskey" />
+          <UButton
+            size="sm"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-plus"
+            label="Add a passkey"
+            :loading="passkey.busy"
+            :disabled="!passkeySupported"
+            @click="openAddPasskey"
+          />
         </div>
         <ul v-if="security.passkeys.length" class="divide-y divide-default rounded-md border border-default">
           <li v-for="item in security.passkeys" :key="item.id" class="flex items-center gap-3 px-3 py-2">
@@ -278,7 +358,14 @@ defineExpose({ refresh: reload })
                 <template v-else>not used yet</template>
               </p>
             </div>
-            <UButton size="xs" color="neutral" variant="ghost" label="Remove" :aria-label="`Remove ${item.name}`" @click="removePasskey(item)" />
+            <UButton
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              label="Remove"
+              :aria-label="`Remove ${item.name}`"
+              @click="removePasskey(item)"
+            />
           </li>
         </ul>
       </div>
@@ -290,28 +377,58 @@ defineExpose({ refresh: reload })
           <div>
             <p class="text-sm font-medium text-highlighted">Recovery codes</p>
             <p class="text-sm" :class="security.recoveryCodes.remaining < 3 ? 'text-warning' : 'text-muted'">
-              {{ security.recoveryCodes.remaining }} of 10 left. Each signs you in once if you lose your phone or passkeys.
+              {{ security.recoveryCodes.remaining }} of 10 left. Each signs you in once if you lose your phone or
+              passkeys.
             </p>
           </div>
         </div>
-        <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-refresh-cw" label="Make new codes" @click="newCodes" />
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-refresh-cw"
+          label="Make new codes"
+          @click="newCodes"
+        />
       </div>
     </div>
 
     <!-- Confirm the password -->
-    <UModal v-model:open="reauth.open" title="Confirm your password" description="Security changes need your password. You won't be asked again for 15 minutes.">
+    <UModal
+      v-model:open="reauth.open"
+      title="Confirm your password"
+      description="Security changes need your password. You won't be asked again for 15 minutes."
+    >
       <template #body>
         <form id="reauth-form" class="space-y-4" @submit.prevent="confirmPassword">
           <UFormField label="Password">
-            <UInput v-model="reauth.password" type="password" autocomplete="current-password" class="w-full" autofocus />
+            <UInput
+              v-model="reauth.password"
+              type="password"
+              autocomplete="current-password"
+              class="w-full"
+              autofocus
+            />
           </UFormField>
-          <UAlert v-if="reauth.error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="reauth.error" />
+          <UAlert
+            v-if="reauth.error"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-circle-alert"
+            :title="reauth.error"
+          />
         </form>
       </template>
       <template #footer>
         <div class="flex w-full justify-end gap-2">
           <UButton label="Cancel" color="neutral" variant="ghost" @click="reauth.open = false" />
-          <UButton type="submit" form="reauth-form" label="Confirm" :loading="reauth.busy" :disabled="!reauth.password" />
+          <UButton
+            type="submit"
+            form="reauth-form"
+            label="Confirm"
+            :loading="reauth.busy"
+            :disabled="!reauth.password"
+          />
         </div>
       </template>
     </UModal>
@@ -322,21 +439,42 @@ defineExpose({ refresh: reload })
         <form id="app-form" class="space-y-4 text-sm" @submit.prevent="confirmApp">
           <p class="text-muted">1. Scan this QR code with your authenticator app.</p>
           <div class="flex justify-center">
-            <svg v-if="qr" :viewBox="`0 0 ${qr.size} ${qr.size}`" class="size-48 rounded-md bg-white p-2" role="img" aria-label="QR code for your authenticator app" shape-rendering="crispEdges">
+            <svg
+              v-if="qr"
+              :viewBox="`0 0 ${qr.size} ${qr.size}`"
+              class="size-48 rounded-md bg-white p-2"
+              role="img"
+              aria-label="QR code for your authenticator app"
+              shape-rendering="crispEdges"
+            >
               <template v-for="(row, y) in qr.data" :key="y">
                 <rect v-for="(on, x) in row" v-show="on" :key="x" :x="x" :y="y" width="1" height="1" fill="black" />
               </template>
             </svg>
           </div>
           <div class="text-center">
-            <UButton v-if="!app.showKey" size="xs" variant="link" color="neutral" label="Can't scan it? Enter a key instead" @click="app.showKey = true" />
+            <UButton
+              v-if="!app.showKey"
+              size="xs"
+              variant="link"
+              color="neutral"
+              label="Can't scan it? Enter a key instead"
+              @click="app.showKey = true"
+            />
             <div v-else class="space-y-1">
               <p class="text-xs text-muted">Enter this key in the app (time-based, 6 digits):</p>
               <p class="font-mono text-sm break-all text-highlighted select-all">{{ groupedSecret }}</p>
             </div>
           </div>
           <UFormField label="2. Enter the 6-digit code the app shows">
-            <UInput v-model="app.code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="7" class="w-full font-mono" />
+            <UInput
+              v-model="app.code"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              placeholder="123456"
+              maxlength="7"
+              class="w-full font-mono"
+            />
           </UFormField>
           <UAlert v-if="app.error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="app.error" />
         </form>
@@ -344,13 +482,23 @@ defineExpose({ refresh: reload })
       <template #footer>
         <div class="flex w-full justify-end gap-2">
           <UButton label="Cancel" color="neutral" variant="ghost" @click="app.open = false" />
-          <UButton type="submit" form="app-form" label="Turn on" :loading="app.busy" :disabled="app.code.replace(/\s/g, '').length !== 6" />
+          <UButton
+            type="submit"
+            form="app-form"
+            label="Turn on"
+            :loading="app.busy"
+            :disabled="app.code.replace(/\s/g, '').length !== 6"
+          />
         </div>
       </template>
     </UModal>
 
     <!-- Name a new passkey -->
-    <UModal v-model:open="passkey.open" title="Add a passkey" description="Your browser or password manager will ask you to create it.">
+    <UModal
+      v-model:open="passkey.open"
+      title="Add a passkey"
+      description="Your browser or password manager will ask you to create it."
+    >
       <template #body>
         <form id="passkey-form" class="space-y-4" @submit.prevent="addPasskey">
           <UAlert
@@ -369,7 +517,13 @@ defineExpose({ refresh: reload })
       <template #footer>
         <div class="flex w-full justify-end gap-2">
           <UButton label="Cancel" color="neutral" variant="ghost" @click="passkey.open = false" />
-          <UButton type="submit" form="passkey-form" label="Continue" icon="i-lucide-fingerprint" :disabled="!passkey.name.trim()" />
+          <UButton
+            type="submit"
+            form="passkey-form"
+            label="Continue"
+            icon="i-lucide-fingerprint"
+            :disabled="!passkey.name.trim()"
+          />
         </div>
       </template>
     </UModal>
@@ -379,14 +533,29 @@ defineExpose({ refresh: reload })
       <template #body>
         <div class="space-y-4 text-sm">
           <p class="text-muted">
-            If you lose your phone or passkeys, each code signs you in once. Keep them somewhere safe, like a password manager. <strong>They won't be shown again.</strong>
+            If you lose your phone or passkeys, each code signs you in once. Keep them somewhere safe, like a password
+            manager. <strong>They won't be shown again.</strong>
           </p>
           <ul class="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-md bg-elevated/60 p-4 font-mono text-highlighted">
             <li v-for="code in codes.list" :key="code" class="select-all">{{ code }}</li>
           </ul>
           <div class="flex flex-wrap gap-2">
-            <UButton size="sm" color="neutral" variant="outline" :icon="codes.copied ? 'i-lucide-check' : 'i-lucide-copy'" :label="codes.copied ? 'Copied' : 'Copy'" @click="copyCodes" />
-            <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-download" label="Download" @click="downloadCodes" />
+            <UButton
+              size="sm"
+              color="neutral"
+              variant="outline"
+              :icon="codes.copied ? 'i-lucide-check' : 'i-lucide-copy'"
+              :label="codes.copied ? 'Copied' : 'Copy'"
+              @click="copyCodes"
+            />
+            <UButton
+              size="sm"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-download"
+              label="Download"
+              @click="downloadCodes"
+            />
           </div>
         </div>
       </template>

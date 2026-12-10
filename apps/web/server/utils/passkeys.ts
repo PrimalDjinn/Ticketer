@@ -1,6 +1,7 @@
 // First: @simplewebauthn/server's certificate code (@peculiar/x509, tsyringe) needs the Reflect metadata polyfill before
 // it loads, and only some of the library's modules import it. On Workers, where everything is one bundle, a different
 // order stops the Worker from starting.
+// oxlint-disable-next-line import/no-unassigned-import -- a polyfill: importing it is the point
 import 'reflect-metadata'
 import type { H3Event } from 'h3'
 import { and, asc, eq, gt } from 'drizzle-orm'
@@ -31,13 +32,19 @@ const CHALLENGE_TTL_MS = 5 * 60_000
 export const MAX_PASSKEYS = 20
 
 /** What the browser sends back, as @simplewebauthn/browser produces it. Checked in depth by the library. */
-const base64url = z.string().max(16_384).regex(/^[A-Za-z0-9_-]*$/)
+const base64url = z
+  .string()
+  .max(16_384)
+  .regex(/^[A-Za-z0-9_-]*$/)
 const credentialFields = {
   id: base64url.min(1).max(1400),
   rawId: base64url,
   type: z.literal('public-key'),
   // Only what verification reads; anything else is dropped.
-  clientExtensionResults: z.object({ credProps: z.object({ rk: z.boolean().optional() }).optional() }).catch({}).default({}),
+  clientExtensionResults: z
+    .object({ credProps: z.object({ rk: z.boolean().optional() }).optional() })
+    .catch({})
+    .default({}),
   authenticatorAttachment: z.enum(['platform', 'cross-platform']).optional().catch(undefined),
 }
 export const registrationResponseShape = z.object({
@@ -67,25 +74,29 @@ function knownTransports(list: string[] | null) {
   return list?.filter((t): t is AuthenticatorTransport => (TRANSPORTS as readonly string[]).includes(t))
 }
 
-/** The RP ID (the host) and the origins a ceremony may come from. */
+/**
+ * The RP ID (the host the browser is on) and the origins a ceremony may come from: this request's origin, and
+ * NUXT_SITE_URL's when it is the same host (a proxy may hide the scheme the browser used). Origins are scheme and host
+ * only, so the base path (NUXT_APP_BASE_URL) never changes them; two workspaces under different paths of one host share
+ * an RP ID, but a passkey is only looked up among the accounts of the workspace whose database answered.
+ */
 export function relyingParty(event: H3Event) {
   const origin = siteOrigin(event)
+  const rpId = new URL(origin).hostname
   const origins = new Set([origin])
-  // NUXT_SITE_URL, when a proxy hides the scheme the browser used.
-  const configured = useRuntimeConfig(event).siteUrl
-  if (configured) {
-    try {
-      const url = new URL(configured)
-      if (url.hostname === new URL(origin).hostname) origins.add(url.origin)
-    } catch {
-      // ignored: an invalid NUXT_SITE_URL is reported where it is used for links
-    }
-  }
-  return { rpId: new URL(origin).hostname, origins: [...origins] }
+  const configured = configuredSiteOrigin()
+  if (configured && new URL(configured).hostname === rpId) origins.add(configured)
+  return { rpId, origins: [...origins] }
 }
 
-async function saveChallenge(challenge: string, purpose: 'register' | 'sign_in' | 'second_factor', userId: string | null) {
-  await db.insert(schema.webauthnChallenges).values({ challenge, purpose, userId, expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS) })
+async function saveChallenge(
+  challenge: string,
+  purpose: 'register' | 'sign_in' | 'second_factor',
+  userId: string | null,
+) {
+  await db
+    .insert(schema.webauthnChallenges)
+    .values({ challenge, purpose, userId, expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS) })
 }
 
 /** Uses up a challenge: true once, for the right purpose and account, before it expires. */
@@ -101,14 +112,28 @@ function consumeChallenge(purpose: 'register' | 'sign_in' | 'second_factor', use
 }
 
 export async function listPasskeys(userId: string): Promise<PasskeyDTO[]> {
-  const rows = await db.select().from(schema.passkeys).where(eq(schema.passkeys.userId, userId)).orderBy(asc(schema.passkeys.createdAt))
-  return rows.map((p) => ({ id: p.id, name: p.name, synced: p.backedUp || p.deviceType === 'multiDevice', createdAt: p.createdAt, lastUsedAt: p.lastUsedAt }))
+  const rows = await db
+    .select()
+    .from(schema.passkeys)
+    .where(eq(schema.passkeys.userId, userId))
+    .orderBy(asc(schema.passkeys.createdAt))
+  return rows.map((p) => ({
+    id: p.id,
+    name: p.name,
+    synced: p.backedUp || p.deviceType === 'multiDevice',
+    createdAt: p.createdAt,
+    lastUsedAt: p.lastUsedAt,
+  }))
 }
 
 /** Options for adding a passkey to the signed-in account. Its existing ones are excluded. */
 export async function passkeyRegistrationOptions(event: H3Event, user: UserRow) {
-  const existing = await db.select({ id: schema.passkeys.id, transports: schema.passkeys.transports }).from(schema.passkeys).where(eq(schema.passkeys.userId, user.id))
-  if (existing.length >= MAX_PASSKEYS) throw createError({ status: 409, message: `You can have up to ${MAX_PASSKEYS} passkeys. Remove one first.` })
+  const existing = await db
+    .select({ id: schema.passkeys.id, transports: schema.passkeys.transports })
+    .from(schema.passkeys)
+    .where(eq(schema.passkeys.userId, user.id))
+  if (existing.length >= MAX_PASSKEYS)
+    throw createError({ status: 409, message: `You can have up to ${MAX_PASSKEYS} passkeys. Remove one first.` })
   const { rpId } = relyingParty(event)
   const options = await generateRegistrationOptions({
     rpName: brandName(await readBranding(), event),
@@ -139,10 +164,14 @@ export async function registerPasskey(event: H3Event, user: UserRow, response: R
       requireUserVerification: true,
     })
   } catch (error) {
-    useLogger('passkeys').warn('passkey registration refused', { userId: user.id, reason: error instanceof Error ? error.message : String(error) })
+    useLogger('passkeys').warn('passkey registration refused', {
+      userId: user.id,
+      reason: error instanceof Error ? error.message : String(error),
+    })
     throw createError({ status: 400, message: 'The passkey could not be verified. Try again.' })
   }
-  if (!verification.verified || !verification.registrationInfo) throw createError({ status: 400, message: 'The passkey could not be verified. Try again.' })
+  if (!verification.verified || !verification.registrationInfo)
+    throw createError({ status: 400, message: 'The passkey could not be verified. Try again.' })
   const info = verification.registrationInfo
   const [row] = await db
     .insert(schema.passkeys)
@@ -167,7 +196,11 @@ export async function registerPasskey(event: H3Event, user: UserRow, response: R
  * Options for using a passkey: any passkey for this site (`sign_in`, the browser offers the ones it has), or one of
  * this account's (`second_factor`).
  */
-export async function passkeyAuthenticationOptions(event: H3Event, purpose: 'sign_in' | 'second_factor', userId: string | null) {
+export async function passkeyAuthenticationOptions(
+  event: H3Event,
+  purpose: 'sign_in' | 'second_factor',
+  userId: string | null,
+) {
   const { rpId } = relyingParty(event)
   const allow = userId
     ? await db
@@ -175,7 +208,8 @@ export async function passkeyAuthenticationOptions(event: H3Event, purpose: 'sig
         .from(schema.passkeys)
         .where(and(eq(schema.passkeys.userId, userId), eq(schema.passkeys.rpId, rpId)))
     : []
-  if (purpose === 'second_factor' && !allow.length) throw createError({ status: 400, message: 'No passkey for this account works on this address' })
+  if (purpose === 'second_factor' && !allow.length)
+    throw createError({ status: 400, message: 'No passkey for this account works on this address' })
   const options = await generateAuthenticationOptions({
     rpID: rpId,
     allowCredentials: allow.map((p) => ({ id: p.id, transports: knownTransports(p.transports) })),
@@ -190,7 +224,12 @@ export async function passkeyAuthenticationOptions(event: H3Event, purpose: 'sig
  * Checks a passkey's answer. For `second_factor` it must belong to `userId`; for `sign_in` it must have verified the
  * person (PIN or biometrics). Resolves to the account and passkey, or null.
  */
-export async function verifyPasskey(event: H3Event, purpose: 'sign_in' | 'second_factor', response: AuthenticationResponseJSON, userId: string | null) {
+export async function verifyPasskey(
+  event: H3Event,
+  purpose: 'sign_in' | 'second_factor',
+  response: AuthenticationResponseJSON,
+  userId: string | null,
+) {
   const log = useLogger('passkeys')
   const { rpId, origins } = relyingParty(event)
   const passkey = await db.query.passkeys.findFirst({ where: eq(schema.passkeys.id, response.id) })
@@ -199,7 +238,10 @@ export async function verifyPasskey(event: H3Event, purpose: 'sign_in' | 'second
     return null
   }
   // A discoverable credential names its account: it must be the passkey's.
-  if (response.response.userHandle && response.response.userHandle !== toBase64url(new TextEncoder().encode(passkey.userId))) {
+  if (
+    response.response.userHandle &&
+    response.response.userHandle !== toBase64url(new TextEncoder().encode(passkey.userId))
+  ) {
     log.warn('passkey user handle mismatch', { purpose })
     return null
   }
@@ -209,13 +251,22 @@ export async function verifyPasskey(event: H3Event, purpose: 'sign_in' | 'second
       expectedChallenge: consumeChallenge(purpose, userId),
       expectedOrigin: origins,
       expectedRPID: rpId,
-      credential: { id: passkey.id, publicKey: fromBase64url(passkey.publicKey), counter: passkey.counter, transports: knownTransports(passkey.transports) },
+      credential: {
+        id: passkey.id,
+        publicKey: fromBase64url(passkey.publicKey),
+        counter: passkey.counter,
+        transports: knownTransports(passkey.transports),
+      },
       requireUserVerification: purpose === 'sign_in',
     })
     if (!result.verified) return null
     await db
       .update(schema.passkeys)
-      .set({ counter: result.authenticationInfo.newCounter, lastUsedAt: new Date(), backedUp: result.authenticationInfo.credentialBackedUp })
+      .set({
+        counter: result.authenticationInfo.newCounter,
+        lastUsedAt: new Date(),
+        backedUp: result.authenticationInfo.credentialBackedUp,
+      })
       .where(eq(schema.passkeys.id, passkey.id))
   } catch (error) {
     log.warn('passkey refused', { purpose, reason: error instanceof Error ? error.message : String(error) })

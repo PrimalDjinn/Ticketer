@@ -1,6 +1,6 @@
 // The cryptography behind two-factor sign-in: authenticator app codes (TOTP, RFC 6238), recovery codes and the signed
 // sign-in challenge. WebCrypto only, so it runs on Node and Workers alike. Pure: no auto-imports, so
-// tests/two-factor.test.ts can load it directly. The database side is in server/utils/two-factor.ts.
+// tests/two-factor.test.ts can load it directly. The database side is in server/utils/two-factor/accounts.ts.
 
 const encoder = new TextEncoder()
 

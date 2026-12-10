@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import {
   base32Decode,
   base32Encode,
@@ -15,7 +15,7 @@ import {
   totp,
   totpStep,
   verifyTotp,
-} from '../server/utils/two-factor-crypto.ts'
+} from '../server/utils/two-factor/codes.ts'
 
 const RFC_SECRET = new TextEncoder().encode('12345678901234567890')
 

@@ -177,6 +177,10 @@ What the call does:
   hand a workspace over.
 - Either way it returns a sign-in link that works once, within 10 minutes. The link signs the owner in and opens the
   home page. Send the browser there directly; don't email it.
+- The link doesn't ask for a second factor, even if the owner turned on
+  [two-factor sign-in](/admin/two-factor): your control plane authenticated them, as an integration does for its login
+  links. Require your own two-factor before you call this endpoint. Changing their two-factor settings afterwards still
+  asks for their password.
 
 The owner can set a password with **Forgot password**, or use "Sign in with *your service*". The call is recorded in
 **Settings** > **Audit log** as **Hosting service set the workspace owner**.

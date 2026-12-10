@@ -119,8 +119,9 @@ A passkey works two ways:
   screen lock, so it counts as both factors.
 
 Passkeys synced by a password manager (iCloud Keychain, Google Password Manager, 1Password) show **Synced**. A passkey
-works only on the address you added it on, for example `https://tickets.example.com`. You get an email whenever a
-passkey is added to your account.
+works only on the host you added it on, for example `tickets.example.com`. If several workspaces share that host under
+different paths (`/acme`, `/globex`), your browser may offer passkeys from all of them: pick the one for this
+workspace. You get an email whenever a passkey is added to your account.
 
 To remove one, select **Remove** in its row.
 
@@ -167,6 +168,7 @@ get an email; then your password alone signs you in. Set up two-factor sign-in a
 | **Sign in with a passkey** | No: the passkey is both factors |
 | Single sign-on | No: your identity provider decides |
 | A login link or signed link from another app your team connected | No: that app signed you in. Team accounts can't sign in this way. |
+| The owner sign-in link from your hosting service (hosted workspaces) | No: the hosting service signed you in. The link works once, within 10 minutes. |
 | Access tokens and connected AI assistants | No: they were created after you signed in. Revoke them under **Access tokens** if you no longer trust them. |
 
 ## See where you're signed in

@@ -41,13 +41,30 @@ export default defineEventHandler(async (event) => {
     useLogger('auth').warn('second sign-in step failed', { userId: user.id, method, reason: failure })
     await auditFailedSignIn(event, { action: 'auth.two_factor_failed', method, reason: failure, user })
     await countFailure(event, limits)
-    const message = failure === 'code_reused' ? 'That code was already used. Wait for the next one.' : failure === 'passkey_refused' ? 'That passkey didn’t work. Try again or use a code.' : 'That code isn’t right'
+    const message =
+      failure === 'code_reused'
+        ? 'That code was already used. Wait for the next one.'
+        : failure === 'passkey_refused'
+          ? 'That passkey didn’t work. Try again or use a code.'
+          : 'That code isn’t right'
     throw createError({ status: 401, message, data: { code: failure } })
   }
 
   await clearRateLimit(limits[0]!.key)
   await startSession(event, user, { verified: true })
-  await audit(event, 'auth.signed_in', userTarget(user), { method: via === 'reset' ? 'password_reset' : 'password', secondFactor: method }, { actor: personActor(user) })
-  if (method === 'recovery_code') notifyAccount(event, user, 'recovery_code_used', `${recoveryCodesLeft} recovery code${recoveryCodesLeft === 1 ? ' is' : 's are'} left.`)
+  await audit(
+    event,
+    'auth.signed_in',
+    userTarget(user),
+    { method: via === 'reset' ? 'password_reset' : 'password', secondFactor: method },
+    { actor: personActor(user) },
+  )
+  if (method === 'recovery_code')
+    notifyAccount(
+      event,
+      user,
+      'recovery_code_used',
+      `${recoveryCodesLeft} recovery code${recoveryCodesLeft === 1 ? ' is' : 's are'} left.`,
+    )
   return { user: toPublicUser(user), recoveryCodesLeft }
 })

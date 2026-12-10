@@ -13,12 +13,13 @@ lost their phone and their recovery codes. How people turn it on for themselves 
 
 ## Who two-factor sign-in applies to
 
-| Account | Two-factor sign-in |
-| --- | --- |
-| Signs in with a password (team or outside the team) | Can turn it on under **Account**. |
-| Signs in with single sign-on only | Not offered: your identity provider's two-factor protects the account. Turn on two-factor at the provider. |
-| Signed in by another app (login links, signed launch links) | That app authenticated the person, so Ticketer doesn't ask again. These links only sign in people outside the team. |
-| Guests | Not offered. |
+| Account                                                                                                                          | Two-factor sign-in                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Signs in with a password (team or outside the team)                                                                              | Can turn it on under **Account**.                                                                                   |
+| Signs in with single sign-on only                                                                                                | Not offered: your identity provider's two-factor protects the account. Turn on two-factor at the provider.          |
+| Signed in by another app (login links, signed launch links)                                                                      | That app authenticated the person, so Ticketer doesn't ask again. These links only sign in people outside the team. |
+| The workspace owner, through the hosting service's sign-in link ([managed mode](/guide/managed-mode#create-the-workspace-owner)) | The hosting service authenticated the owner, so Ticketer doesn't ask again. The link works once, within 10 minutes. |
+| Guests                                                                                                                           | Not offered.                                                                                                        |
 
 Access tokens and AI assistants connected with OAuth keep working with or without two-factor sign-in: they were created
 by someone who was signed in. To cut one off, revoke it under **Settings** > **API**.
@@ -30,12 +31,12 @@ by someone who was signed in. To cut one off, revoke it under **Settings** > **A
 
 The change applies within about 15 seconds. What happens next:
 
-| Who | What they see |
-| --- | --- |
+| Who                                                                           | What they see                                                                                                                                                            |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Admins, members and viewers who sign in with a password and haven't set it up | At their next page or request, the **Set up two-factor sign-in** page. Nothing else opens until they add an authenticator app or a passkey. **Sign out** is still there. |
-| Team members who already use it | Nothing changes. They can't remove their last app or passkey while it's required. |
-| People outside the team | Nothing: they can still choose. |
-| Single sign-on accounts | Nothing: their identity provider handles it. |
+| Team members who already use it                                               | Nothing changes. They can't remove their last app or passkey while it's required.                                                                                        |
+| People outside the team                                                       | Nothing: they can still choose.                                                                                                                                          |
+| Single sign-on accounts                                                       | Nothing: their identity provider handles it.                                                                                                                             |
 
 The page shows how many team members haven't set it up yet. The **2FA** column on **Members** shows who has (**On**),
 who hasn't (**Off**), and who signs in with single sign-on (**SSO**).

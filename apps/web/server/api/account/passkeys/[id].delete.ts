@@ -9,7 +9,9 @@ export default defineEventHandler(async (event) => {
   const user = await requireTwoFactorAccount(event)
   await requireRecentVerification(event)
   const { id } = await getValidatedRouterParams(event, params.parse)
-  const passkey = await db.query.passkeys.findFirst({ where: and(eq(schema.passkeys.id, id), eq(schema.passkeys.userId, user.id)) })
+  const passkey = await db.query.passkeys.findFirst({
+    where: and(eq(schema.passkeys.id, id), eq(schema.passkeys.userId, user.id)),
+  })
   if (!passkey) throw createError({ status: 404, message: 'Passkey not found' })
   await assertMayRemoveLastFactor(user, 'passkey')
   await db.delete(schema.passkeys).where(and(eq(schema.passkeys.id, id), eq(schema.passkeys.userId, user.id)))
