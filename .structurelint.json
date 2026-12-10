@@ -1,0 +1,25 @@
+{
+  "$comment": "Exemptions for scripts/structure/check.mjs. Every entry needs a reason. See scripts/structure/README.md.",
+  "ignoredDirectorySegments": [
+    {
+      "segment": "migrations",
+      "reason": "drizzle-kit names migrations; their names and order are part of the database history."
+    },
+    { "segment": "public", "reason": "Static files are served under their file names." }
+  ],
+  "filenameEntrypoints": [
+    { "pattern": "apps/web/app/pages/**", "reason": "Nuxt page paths are the app's URLs." },
+    { "pattern": "apps/web/app/layouts/**", "reason": "Nuxt layout file names are the names pages ask for." },
+    { "pattern": "apps/web/app/middleware/**", "reason": "Nuxt middleware file names are the names pages ask for." },
+    { "pattern": "apps/web/app/plugins/**", "reason": "Nuxt plugin file names set their load order." },
+    { "pattern": "apps/web/server/api/**", "reason": "Nitro API paths are public URLs (and the integration API)." },
+    { "pattern": "apps/web/server/routes/**", "reason": "Nitro route paths are public URLs." },
+    { "pattern": "apps/web/server/middleware/**", "reason": "Nitro middleware file names set their order." },
+    { "pattern": "apps/web/server/plugins/**", "reason": "Nitro plugin file names set their load order." },
+    { "pattern": "apps/web/server/tasks/**", "reason": "Nitro task paths are the task names in nuxt.config.ts." },
+    { "pattern": "apps/docs/**", "reason": "Documentation page paths are published URLs." },
+    { "pattern": "rfcs/**", "reason": "RFCs are numbered and linked by file name." },
+    { "pattern": "skills/**", "reason": "Skill files follow the agent skill layout and are linked by path." },
+    { "pattern": ".github/**", "reason": "GitHub finds workflows and templates by these names." }
+  ]
+}

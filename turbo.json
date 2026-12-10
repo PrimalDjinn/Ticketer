@@ -44,6 +44,15 @@
     "test": {
       "outputs": []
     },
+    "//#test:scripts": {
+      "cache": false
+    },
+    "//#lint:code": {
+      "cache": false
+    },
+    "//#lint:structure": {
+      "cache": false
+    },
     "dev": {
       "cache": false,
       "persistent": true,

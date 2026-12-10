@@ -97,6 +97,7 @@ function openLongPoll(cb: TransportCallbacks): Transport {
   let closed = false
 
   ;(async () => {
+    // oxlint-disable-next-line no-unmodified-loop-condition -- close() sets it while the request is awaited
     while (!closed) {
       try {
         const events = await $fetch<string[]>('/_realtime/poll', {

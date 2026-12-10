@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import { incomingGithubAssignee, outgoingGithubAssignees } from '../shared/utils/github-assignees.ts'
 
 const members = new Map([[11, 'ana'], [22, 'lee']])

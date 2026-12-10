@@ -1,0 +1,14 @@
+# Generated, vendored or recorded as-is.
+pnpm-lock.yaml
+**/.nuxt/
+**/.output/
+**/.data/
+**/.wrangler/
+**/.turbo/
+**/.vitepress/cache/
+**/.vitepress/dist/
+**/playwright-report/
+**/test-results/
+apps/web/server/db/migrations/
+apps/web/public/
+scripts/structure/baseline.json

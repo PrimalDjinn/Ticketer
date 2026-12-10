@@ -40,6 +40,7 @@ const prefill = z
     // Shown as plain text; control characters dropped.
     source: z
       .string()
+      // oxlint-disable-next-line no-control-regex -- dropping control characters is the point
       .transform((v) => v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 80))
       .optional()
       .catch(undefined),

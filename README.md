@@ -57,7 +57,8 @@ button work on the whole repository.
 pnpm install
 cp apps/web/.env.example apps/web/.env   # optional in dev: Nuxt generates a development NUXT_APP_SECRET
 pnpm dev                                 # http://localhost:3000, data in apps/web/.data/
-pnpm typecheck && pnpm test
+pnpm lint && pnpm typecheck && pnpm test
+pnpm build:node && pnpm e2e              # browser tests against the Node build (Chromium: see the docs)
 pnpm docs:dev                            # the docs, from apps/docs
 ```
 
@@ -69,6 +70,10 @@ on Docker and Cloudflare) or use the CLI on a Node/Docker deployment:
 pnpm admin --email you@example.com                     # prompts for a password; promotes the account if it exists
 docker compose -f docker-compose.prod.yml exec ticketer node scripts/admin.mjs --email you@example.com
 ```
+
+`pnpm lint` runs oxlint, a `v-html` check and a file-naming check; `pnpm format` runs Prettier on the files your branch
+adds; `pnpm install` also sets up Git hooks for both and for Conventional Commit messages. See
+[Local development](apps/docs/guide/local-development.md#check-your-changes).
 
 Schema changes: edit `apps/web/server/db/schema.ts`, then `pnpm db:generate` to write a migration in
 `apps/web/server/db/migrations/sqlite`. Migrations apply automatically in dev, on boot in Docker, and in CI before a
@@ -128,9 +133,9 @@ Pull requests go to `staging`; only `staging` is merged into `main` (`.github/wo
 
 | Event | `.github/workflows/ci.yml` does |
 | --- | --- |
-| Pull request to `staging` | Typecheck, tests, both builds, docs, Cloudflare dry run, D1 migrations, smoke tests of the built server and the Docker image (built, not published), and an upgrade from the base branch's database |
-| Push to `staging` | The same, then publishes `ghcr.io/<owner>/ticketer:staging` and deploys the `staging` environment |
-| Pull request to `main` | Typecheck, tests, builds, docs (and the branch check) |
+| Pull request to `staging` | Lint, format (new files), dependency versions, typecheck, tests, end-to-end tests in Chromium, both builds, docs, Cloudflare dry run, D1 migrations, smoke tests of the built server and the Docker image (built, not published), and an upgrade from the base branch's database |
+| Push to `staging` | The same (without the end-to-end tests), then publishes `ghcr.io/<owner>/ticketer:staging` and deploys the `staging` environment |
+| Pull request to `main` | Lint, typecheck, tests, builds, docs (and the branch check) |
 | Push to `main` | Publishes `:latest` and deploys the `production` environment |
 
 Deploys run **only when the environment is configured**; otherwise they're skipped with a notice. To enable

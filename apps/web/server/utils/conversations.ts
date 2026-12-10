@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, count, eq, gt, inArray, isNull, max, ne, or, sql } from 'drizzle-orm'
+import { and, count, eq, gt, isNull, max, ne, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 

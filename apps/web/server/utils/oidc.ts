@@ -462,6 +462,7 @@ async function loginStateSession(event: H3Event) {
 /** A same-site path to return to after signing in; anything else falls back to the home page. */
 export function safeRedirect(value: unknown) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return '/'
+  // oxlint-disable-next-line no-control-regex -- rejecting control characters is the point
   if (/[\u0000-\u001f]/.test(value)) return '/'
   if (value.startsWith('/auth/oidc')) return '/'
   return value.slice(0, 2000)

@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/syncpack/schema.json",
+  "versionGroups": [
+    {
+      "label": "The workspace packages are private and unversioned",
+      "dependencyTypes": ["local"],
+      "dependencies": ["**"],
+      "isIgnored": true
+    }
+  ]
+}
