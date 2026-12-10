@@ -31,7 +31,8 @@ export async function authenticateNativeToken(event: H3Event, raw: string) {
     throw apiError(401, 'invalid_token', 'Unknown or revoked token')
   }
   if (token.clientId !== NATIVE_APP.clientId || !token.scopes.includes(NATIVE_APP.scope)) return null
-  if (token.expiresAt && token.expiresAt.getTime() < Date.now()) throw apiError(401, 'token_expired', 'The access token has expired; refresh it')
+  if (token.expiresAt && token.expiresAt.getTime() < Date.now())
+    throw apiError(401, 'token_expired', 'The access token has expired; refresh it')
   const owner = await db.query.users.findFirst({ where: eq(schema.users.id, token.userId) })
   if (!owner || owner.isGuest) throw apiError(401, 'invalid_token', 'The account behind this token no longer exists')
   if (owner.suspendedAt) {
@@ -45,7 +46,13 @@ export async function authenticateNativeToken(event: H3Event, raw: string) {
   event.context.sessionAccount = owner
   setEventActor(event, { type: 'user', id: user.id, name: user.name })
   if (!token.lastUsedAt || Date.now() - token.lastUsedAt.getTime() > 60_000) {
-    event.waitUntil(db.update(schema.apiTokens).set({ lastUsedAt: new Date() }).where(eq(schema.apiTokens.id, token.id)).then(() => {}))
+    event.waitUntil(
+      db
+        .update(schema.apiTokens)
+        .set({ lastUsedAt: new Date() })
+        .where(eq(schema.apiTokens.id, token.id))
+        .then(() => {}),
+    )
   }
   return { user, token }
 }
@@ -71,8 +78,13 @@ function key() {
   })
 }
 
-const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-const fromBase64url = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+const base64url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+const fromBase64url = (text: string) =>
+  Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 
 export async function newRealtimeTicket(userId: string) {
   const payload = `${userId}.${Date.now() + TICKET_TTL_MS}.${randomToken(12)}`
@@ -90,7 +102,12 @@ export async function realtimeTicketUser(ticket: string, options: { consume: boo
   const [, userId, expiry, , signature] = match
   let valid = false
   try {
-    valid = await crypto.subtle.verify('HMAC', await key(), fromBase64url(signature!), new TextEncoder().encode(ticket.slice(0, ticket.lastIndexOf('.'))))
+    valid = await crypto.subtle.verify(
+      'HMAC',
+      await key(),
+      fromBase64url(signature!),
+      new TextEncoder().encode(ticket.slice(0, ticket.lastIndexOf('.'))),
+    )
   } catch {
     return null
   }

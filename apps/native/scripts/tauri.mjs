@@ -60,7 +60,9 @@ if (process.env.TENZI_VERSION) overlay.version = process.env.TENZI_VERSION.repla
 if (platform === 'desktop') {
   let privateKey = process.env.TAURI_SIGNING_PRIVATE_KEY
   let password = process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-  let publicKey = process.env.TAURI_UPDATER_PUBKEY || (existsSync(join(root, 'updater.pub')) ? readFileSync(join(root, 'updater.pub'), 'utf8').trim() : '')
+  let publicKey =
+    process.env.TAURI_UPDATER_PUBKEY ||
+    (existsSync(join(root, 'updater.pub')) ? readFileSync(join(root, 'updater.pub'), 'utf8').trim() : '')
 
   if (!privateKey && !isCI && releasing) {
     const keyFile = join(work, 'dev-updater.key')
@@ -76,7 +78,10 @@ if (platform === 'desktop') {
   if (publicKey) {
     overlay.plugins.updater = { pubkey: publicKey, endpoints: [process.env.TENZI_UPDATE_URL || DEFAULT_UPDATE_URL] }
   } else {
-    notice('Updates off', 'No updater public key (TAURI_UPDATER_PUBKEY or updater.pub): this build will not look for updates.')
+    notice(
+      'Updates off',
+      'No updater public key (TAURI_UPDATER_PUBKEY or updater.pub): this build will not look for updates.',
+    )
   }
   if (privateKey && publicKey && releasing) {
     overlay.bundle.createUpdaterArtifacts = true
@@ -96,7 +101,9 @@ if (process.env.TENZI_UPDATE_URL) env.TENZI_UPDATE_URL = process.env.TENZI_UPDAT
 const androidDir = join(srcTauri, 'gen', 'android')
 
 function findKeytool() {
-  for (const candidate of [process.env.JAVA_HOME && join(process.env.JAVA_HOME, 'bin', 'keytool'), 'keytool'].filter(Boolean)) {
+  for (const candidate of [process.env.JAVA_HOME && join(process.env.JAVA_HOME, 'bin', 'keytool'), 'keytool'].filter(
+    Boolean,
+  )) {
     if (spawnSync(candidate, ['-help'], { stdio: 'ignore' }).status === 0) return candidate
   }
   throw new Error('keytool not found: install a JDK (17 or later) or set JAVA_HOME.')
@@ -109,17 +116,48 @@ function androidSigning() {
   if (process.env.ANDROID_KEYSTORE_BASE64) {
     if (!password) throw new Error('ANDROID_KEY_PASSWORD is required with ANDROID_KEYSTORE_BASE64.')
     keystore = join(work, 'release.jks')
-    writeFileSync(keystore, Buffer.from(process.env.ANDROID_KEYSTORE_BASE64.replace(/\s/g, ''), 'base64'), { mode: 0o600 })
+    writeFileSync(keystore, Buffer.from(process.env.ANDROID_KEYSTORE_BASE64.replace(/\s/g, ''), 'base64'), {
+      mode: 0o600,
+    })
   } else {
     keystore = join(work, 'throwaway.jks')
     password = DEV_KEYSTORE_PASSWORD
     if (!existsSync(keystore)) {
-      notice('Throwaway Android key', 'No ANDROID_KEYSTORE_BASE64: signing with a new local key. These APKs cannot update installs signed with another key.')
-      execFileSync(findKeytool(), ['-genkeypair', '-keystore', keystore, '-alias', alias, '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000', '-storepass', password, '-keypass', password, '-dname', 'CN=Tenzi development, O=Tenzi, C=US'], { stdio: 'inherit' })
+      notice(
+        'Throwaway Android key',
+        'No ANDROID_KEYSTORE_BASE64: signing with a new local key. These APKs cannot update installs signed with another key.',
+      )
+      execFileSync(
+        findKeytool(),
+        [
+          '-genkeypair',
+          '-keystore',
+          keystore,
+          '-alias',
+          alias,
+          '-keyalg',
+          'RSA',
+          '-keysize',
+          '2048',
+          '-validity',
+          '10000',
+          '-storepass',
+          password,
+          '-keypass',
+          password,
+          '-dname',
+          'CN=Tenzi development, O=Tenzi, C=US',
+        ],
+        { stdio: 'inherit' },
+      )
     }
   }
   // Read by the signing block below; ignored by git with the rest of gen/android.
-  writeFileSync(join(androidDir, 'keystore.properties'), `storeFile=${keystore}\npassword=${password}\nkeyAlias=${alias}\n`, { mode: 0o600 })
+  writeFileSync(
+    join(androidDir, 'keystore.properties'),
+    `storeFile=${keystore}\npassword=${password}\nkeyAlias=${alias}\n`,
+    { mode: 0o600 },
+  )
 }
 
 const SIGNING_MARKER = '// Tenzi release signing (scripts/tauri.mjs)'
@@ -144,8 +182,12 @@ function patchGradle() {
     }
 `
   gradle = gradle.replace(/android\s*\{\n/, (match) => `${match}${signing}`)
-  gradle = gradle.replace(/getByName\("release"\)\s*\{\n/, (match) => `${match}            signingConfig = signingConfigs.getByName("release")\n`)
-  if (!gradle.includes('signingConfig = signingConfigs.getByName("release")')) throw new Error(`Couldn't add release signing to ${file}; the Tauri template changed.`)
+  gradle = gradle.replace(
+    /getByName\("release"\)\s*\{\n/,
+    (match) => `${match}            signingConfig = signingConfigs.getByName("release")\n`,
+  )
+  if (!gradle.includes('signingConfig = signingConfigs.getByName("release")'))
+    throw new Error(`Couldn't add release signing to ${file}; the Tauri template changed.`)
   writeFileSync(file, gradle)
 }
 
@@ -167,5 +209,12 @@ if (platform === 'ios' && command !== 'init' && !existsSync(join(srcTauri, 'gen'
 const overlayFile = join(work, 'config.json')
 writeFileSync(overlayFile, `${JSON.stringify(overlay, null, 2)}\n`)
 const takesConfig = ['dev', 'build'].includes(command)
-const cliArgs = takesConfig ? [...args.slice(0, platform === 'desktop' ? 1 : 2), '--config', overlayFile, ...args.slice(platform === 'desktop' ? 1 : 2)] : args
+const cliArgs = takesConfig
+  ? [
+      ...args.slice(0, platform === 'desktop' ? 1 : 2),
+      '--config',
+      overlayFile,
+      ...args.slice(platform === 'desktop' ? 1 : 2),
+    ]
+  : args
 tauriCli(cliArgs)

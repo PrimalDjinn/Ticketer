@@ -50,7 +50,8 @@ export const native = {
   info: () => invoke<AppInfo>('app_info'),
   servers: () => invoke<ServerList>('servers_list'),
   checkServer: (address: string) => invoke<CheckedServer>('server_check', { address }),
-  addServer: (server: CheckedServer, kind: SavedServer['kind']) => invoke<SavedServer>('server_add', { base: server.base, name: server.name, kind }),
+  addServer: (server: CheckedServer, kind: SavedServer['kind']) =>
+    invoke<SavedServer>('server_add', { base: server.base, name: server.name, kind }),
   removeServer: (id: string) => invoke<void>('server_remove', { id }),
   activate: (id: string) => invoke<void>('server_activate', { id }),
   /** Opens the server's sign-in page in the system browser and resolves once the app has its tokens. */

@@ -21,5 +21,12 @@
     { "pattern": "rfcs/**", "reason": "RFCs are numbered and linked by file name." },
     { "pattern": "skills/**", "reason": "Skill files follow the agent skill layout and are linked by path." },
     { "pattern": ".github/**", "reason": "GitHub finds workflows and templates by these names." }
+  ],
+  "ignoredMembers": [
+    {
+      "directory": "apps/native/src-tauri/icons/android",
+      "members": ["mipmap-anydpi-v26", "mipmap-hdpi", "mipmap-mdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"],
+      "reason": "Android finds launcher icons in mipmap-<density> folders; `tauri icon` writes them."
+    }
   ]
 }

@@ -27,13 +27,13 @@ The first time you open the app, it shows **Welcome to Tenzi**.
 
 While the app waits, it shows **Finish signing in in your browser**. Select **Cancel** to stop.
 
-| If the app says | What to do |
-| --- | --- |
-| There's no workspace at … | Check the address. On the hosted service, it ends with your workspace's name. |
-| … runs a version of Ticketer the app can't use yet | Ask the server's admin to update Ticketer. |
-| Use an https:// address | The app only uses plain `http://` for this computer (`localhost`) and private networks, and never on Android. |
-| Sign-in was cancelled in the browser | You selected **Cancel** on the sign-in page. Start again. |
-| The sign-in came back from a different server | The browser answered for another server than the one you chose. Start again. |
+| If the app says                                    | What to do                                                                                                    |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| There's no workspace at …                          | Check the address. On the hosted service, it ends with your workspace's name.                                 |
+| … runs a version of Ticketer the app can't use yet | Ask the server's admin to update Ticketer.                                                                    |
+| Use an https:// address                            | The app only uses plain `http://` for this computer (`localhost`) and private networks, and never on Android. |
+| Sign-in was cancelled in the browser               | You selected **Cancel** on the sign-in page. Start again.                                                     |
+| The sign-in came back from a different server      | The browser answered for another server than the one you chose. Start again.                                  |
 
 ## Switch servers
 
@@ -61,11 +61,11 @@ The app then shows the Connect screen the next time it talks to the server.
 
 ## What the app keeps on your device
 
-| What | Where |
-| --- | --- |
-| Your sign-in (a refresh token) | The system's secure storage: Keychain on macOS and iOS, Credential Manager on Windows, the Secret Service or kernel keyring on Linux, and storage encrypted with an Android Keystore key on Android |
-| The current access token | Memory only, for up to an hour |
-| Server addresses and names, and your name and email for the list | The app's settings folder |
+| What                                                             | Where                                                                                                                                                                                               |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Your sign-in (a refresh token)                                   | The system's secure storage: Keychain on macOS and iOS, Credential Manager on Windows, the Secret Service or kernel keyring on Linux, and storage encrypted with an Android Keystore key on Android |
+| The current access token                                         | Memory only, for up to an hour                                                                                                                                                                      |
+| Server addresses and names, and your name and email for the list | The app's settings folder                                                                                                                                                                           |
 
 The app talks only to the servers you add, and to GitHub to check for updates. It sends no analytics.
 

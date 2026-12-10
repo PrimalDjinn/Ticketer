@@ -30,7 +30,8 @@ watch(mode, (value) => {
 /** Errors from the shell are `{ kind, message }` (apps/native/src-tauri/src/error.rs). */
 function describe(error: unknown) {
   if (typeof error === 'string') return error
-  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') return error.message
+  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string')
+    return error.message
   return errorMessage(error)
 }
 
@@ -113,7 +114,9 @@ async function installUpdate() {
     <div class="hero-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem]" aria-hidden="true" />
     <div class="w-full max-w-[24rem] space-y-6">
       <div class="text-center">
-        <span class="mx-auto grid size-12 place-items-center rounded-[10px] bg-inverted text-inverted"><UIcon name="i-lucide-ticket-check" class="size-7" /></span>
+        <span class="mx-auto grid size-12 place-items-center rounded-[10px] bg-inverted text-inverted"
+          ><UIcon name="i-lucide-ticket-check" class="size-7"
+        /></span>
         <h1 class="mt-3 text-xl font-semibold text-highlighted">Welcome to Tenzi</h1>
         <p class="mt-1 text-sm text-muted">Choose where your team works.</p>
       </div>
@@ -123,36 +126,77 @@ async function installUpdate() {
         <UIcon name="i-lucide-external-link" class="mx-auto size-8 text-primary" />
         <div>
           <p class="font-medium text-highlighted">Finish signing in in your browser</p>
-          <p class="mt-1 text-sm text-muted">Sign in to {{ waiting.name }}, then choose <strong>Sign in</strong> to come back here.</p>
+          <p class="mt-1 text-sm text-muted">
+            Sign in to {{ waiting.name }}, then choose <strong>Sign in</strong> to come back here.
+          </p>
         </div>
         <UButton color="neutral" variant="outline" label="Cancel" @click="cancel" />
       </div>
 
       <template v-else>
         <!-- Saved servers -->
-        <div v-if="list.servers.length" class="divide-y divide-default rounded-xl border border-default bg-default shadow-float">
+        <div
+          v-if="list.servers.length"
+          class="divide-y divide-default rounded-xl border border-default bg-default shadow-float"
+        >
           <div v-for="server in list.servers" :key="server.id" class="flex items-center gap-3 px-4 py-3">
-            <UIcon :name="server.kind === 'hosted' ? 'i-lucide-cloud' : 'i-lucide-server'" class="size-5 shrink-0 text-muted" />
+            <UIcon
+              :name="server.kind === 'hosted' ? 'i-lucide-cloud' : 'i-lucide-server'"
+              class="size-5 shrink-0 text-muted"
+            />
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium text-highlighted">{{ server.name }}</p>
-              <p class="truncate text-xs text-muted">{{ server.account ? `${server.account.name} · ` : '' }}{{ server.base }}</p>
+              <p class="truncate text-xs text-muted">
+                {{ server.account ? `${server.account.name} · ` : '' }}{{ server.base }}
+              </p>
             </div>
-            <UButton v-if="server.signedIn" size="sm" :label="server.id === list.active ? 'Open' : 'Switch'" @click="open(server)" />
+            <UButton
+              v-if="server.signedIn"
+              size="sm"
+              :label="server.id === list.active ? 'Open' : 'Switch'"
+              @click="open(server)"
+            />
             <UButton v-else size="sm" variant="outline" label="Sign in" @click="signIn(server)" />
-            <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Remove ${server.name}`" :loading="busy === server.id" @click="remove(server)" />
+            <UButton
+              size="sm"
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-trash-2"
+              :aria-label="`Remove ${server.name}`"
+              :loading="busy === server.id"
+              @click="remove(server)"
+            />
           </div>
         </div>
 
         <div class="space-y-4 rounded-xl border border-default bg-default p-6 shadow-float">
           <div class="grid grid-cols-2 gap-1 rounded-lg bg-elevated p-1 text-sm">
-            <button type="button" class="rounded-md px-2 py-1.5" :class="mode === 'hosted' ? 'bg-default font-medium text-highlighted shadow-sm' : 'text-muted'" @click="mode = 'hosted'">Sign in to Tenzi</button>
-            <button type="button" class="rounded-md px-2 py-1.5" :class="mode === 'self-hosted' ? 'bg-default font-medium text-highlighted shadow-sm' : 'text-muted'" @click="mode = 'self-hosted'">Connect to a server</button>
+            <button
+              type="button"
+              class="rounded-md px-2 py-1.5"
+              :class="mode === 'hosted' ? 'bg-default font-medium text-highlighted shadow-sm' : 'text-muted'"
+              @click="mode = 'hosted'"
+            >
+              Sign in to Tenzi
+            </button>
+            <button
+              type="button"
+              class="rounded-md px-2 py-1.5"
+              :class="mode === 'self-hosted' ? 'bg-default font-medium text-highlighted shadow-sm' : 'text-muted'"
+              @click="mode = 'self-hosted'"
+            >
+              Connect to a server
+            </button>
           </div>
 
           <form class="space-y-4" @submit.prevent="connect">
             <UFormField
               :label="mode === 'hosted' ? 'Workspace address' : 'Server address'"
-              :help="mode === 'hosted' ? 'The address you open your workspace at, with its name at the end.' : 'The address your team opens Ticketer at.'"
+              :help="
+                mode === 'hosted'
+                  ? 'The address you open your workspace at, with its name at the end.'
+                  : 'The address your team opens Ticketer at.'
+              "
             >
               <UInput
                 v-model="address"
@@ -161,14 +205,24 @@ async function installUpdate() {
                 autocapitalize="off"
                 autocorrect="off"
                 spellcheck="false"
-                :placeholder="mode === 'hosted' ? 'https://tenzi-app.chiba.llc/your-team' : 'https://tickets.example.com'"
+                :placeholder="
+                  mode === 'hosted' ? 'https://tenzi-app.chiba.llc/your-team' : 'https://tickets.example.com'
+                "
                 required
                 class="w-full"
               />
             </UFormField>
-            <UButton type="submit" block :label="mode === 'hosted' ? 'Continue' : 'Connect'" :loading="busy === 'connect'" :disabled="!address.trim()" />
+            <UButton
+              type="submit"
+              block
+              :label="mode === 'hosted' ? 'Continue' : 'Connect'"
+              :loading="busy === 'connect'"
+              :disabled="!address.trim()"
+            />
           </form>
-          <p class="text-xs text-muted">You sign in in your browser. The app keeps your sign-in in this device's secure storage.</p>
+          <p class="text-xs text-muted">
+            You sign in in your browser. The app keeps your sign-in in this device's secure storage.
+          </p>
         </div>
       </template>
 
@@ -179,9 +233,23 @@ async function installUpdate() {
         <template v-if="update === null"><span>· Up to date</span></template>
         <template v-else-if="update">
           <span>· {{ update.version }} is available</span>
-          <UButton size="xs" variant="link" :label="update.installable ? 'Install and restart' : 'Download'" :loading="busy === 'install'" @click="installUpdate" />
+          <UButton
+            size="xs"
+            variant="link"
+            :label="update.installable ? 'Install and restart' : 'Download'"
+            :loading="busy === 'install'"
+            @click="installUpdate"
+          />
         </template>
-        <UButton v-else size="xs" color="neutral" variant="link" label="Check for updates" :loading="busy === 'update'" @click="checkUpdate" />
+        <UButton
+          v-else
+          size="xs"
+          color="neutral"
+          variant="link"
+          label="Check for updates"
+          :loading="busy === 'update'"
+          @click="checkUpdate"
+        />
       </div>
     </div>
   </div>

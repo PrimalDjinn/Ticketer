@@ -12,7 +12,8 @@ export default defineEventHandler((event) => {
 
   setResponseHeaders(event, {
     'access-control-allow-origin': origin!,
-    'access-control-expose-headers': 'content-disposition, retry-after, ratelimit-limit, ratelimit-remaining, ratelimit-reset',
+    'access-control-expose-headers':
+      'content-disposition, retry-after, ratelimit-limit, ratelimit-remaining, ratelimit-reset',
     vary: 'Origin',
   })
   if (event.method !== 'OPTIONS') return
@@ -20,7 +21,13 @@ export default defineEventHandler((event) => {
   setResponseHeaders(event, {
     'access-control-allow-methods': 'GET, HEAD, POST, PUT, PATCH, DELETE',
     // Only header names: letters, digits and dashes.
-    'access-control-allow-headers': requested.split(',').map((h) => h.trim()).filter((h) => /^[A-Za-z0-9-]{1,64}$/.test(h)).slice(0, 20).join(', ') || 'authorization, content-type',
+    'access-control-allow-headers':
+      requested
+        .split(',')
+        .map((h) => h.trim())
+        .filter((h) => /^[A-Za-z0-9-]{1,64}$/.test(h))
+        .slice(0, 20)
+        .join(', ') || 'authorization, content-type',
     'access-control-max-age': 600,
   })
   setResponseStatus(event, 204)

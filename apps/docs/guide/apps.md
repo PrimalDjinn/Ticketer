@@ -15,13 +15,13 @@ downloads aren't signed by Apple or Microsoft yet, so your computer warns you th
 - The newest release on [GitHub](https://github.com/ChibaLLC/Ticketer/releases). Each release lists a file per
   platform.
 
-| Platform | File | Requires |
-| --- | --- | --- |
-| Windows | `Tenzi_<version>_x64-setup.exe` (or `.msi`) | Windows 10 or 11, 64-bit |
-| macOS (Apple silicon) | `Tenzi_<version>_aarch64.dmg` | macOS 11 or later |
-| macOS (Intel) | `Tenzi_<version>_x64.dmg` | macOS 11 or later |
-| Linux | `Tenzi_<version>_amd64.deb`, `.rpm` or `.AppImage` | 64-bit, with WebKitGTK 4.1 |
-| Android | `Tenzi_<version>_android.apk` | Android 8 or later |
+| Platform              | File                                               | Requires                   |
+| --------------------- | -------------------------------------------------- | -------------------------- |
+| Windows               | `Tenzi_<version>_x64-setup.exe` (or `.msi`)        | Windows 10 or 11, 64-bit   |
+| macOS (Apple silicon) | `Tenzi_<version>_aarch64.dmg`                      | macOS 11 or later          |
+| macOS (Intel)         | `Tenzi_<version>_x64.dmg`                          | macOS 11 or later          |
+| Linux                 | `Tenzi_<version>_amd64.deb`, `.rpm` or `.AppImage` | 64-bit, with WebKitGTK 4.1 |
+| Android               | `Tenzi_<version>_android.apk`                      | Android 8 or later         |
 
 ## Install on Windows
 
@@ -69,11 +69,11 @@ Use Ticketer in Safari meanwhile.
 
 ## Updates
 
-| Platform | How it updates |
-| --- | --- |
+| Platform                         | How it updates                                                                                                                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Windows, macOS, Linux (AppImage) | The app checks for a new version a minute after it starts and shows a notification. Install it from the Connect screen (tray menu > **Switch server…** > **Check for updates**). |
-| Linux (`.deb`, `.rpm`) | Download and install the new package, as above. |
-| Android | On the Connect screen (user menu > **Switch server**), select **Check for updates**, then **Download**, and install the APK. |
+| Linux (`.deb`, `.rpm`)           | Download and install the new package, as above.                                                                                                                                  |
+| Android                          | On the Connect screen (user menu > **Switch server**), select **Check for updates**, then **Download**, and install the APK.                                                     |
 
 Updates are signed: the app refuses an update that wasn't signed with the project's update key. A build made without
 that key (for example your own) says **Updates aren't set up in this build** instead.

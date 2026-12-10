@@ -38,7 +38,7 @@ jobs:
     name: Check (Linux)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: System libraries for Tauri
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
       - uses: dtolnay/rust-toolchain@stable
@@ -48,9 +48,9 @@ jobs:
         with:
           workspaces: apps/native/src-tauri -> target
       - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Format
@@ -115,7 +115,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Version from the tag
         if: env.RELEASE == 'true'
         shell: bash
@@ -132,9 +132,9 @@ jobs:
           workspaces: apps/native/src-tauri -> target
           key: ${{ matrix.target }}
       - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Signing
@@ -187,7 +187,7 @@ jobs:
           releaseId: ${{ env.RELEASE == 'true' && needs.draft.outputs.release_id || '' }}
           uploadUpdaterJson: ${{ env.RELEASE == 'true' }}
           updaterJsonPreferNsis: true
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.target }}
           path: |
@@ -207,7 +207,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Version from the tag
         if: env.RELEASE == 'true'
         shell: bash
@@ -230,9 +230,9 @@ jobs:
           workspaces: apps/native/src-tauri -> target
           key: android
       - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Signing key
@@ -266,7 +266,7 @@ jobs:
           cp "$apk" "out/Tenzi_${version}_android.apk"
           cp "$aab" "out/Tenzi_${version}_android.aab"
           ls -la out
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: out/*
@@ -283,7 +283,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Version from the tag
         if: env.RELEASE == 'true'
         shell: bash
@@ -297,9 +297,9 @@ jobs:
           workspaces: apps/native/src-tauri -> target
           key: ios-sim
       - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Pages (client-only build)
@@ -321,7 +321,7 @@ jobs:
           version="${TENZI_VERSION:-dev}"
           (cd "$(dirname "$app")" && zip -qry "$GITHUB_WORKSPACE/Tenzi_${version}_ios-simulator.zip" "$(basename "$app")")
           echo "::notice title=iOS::Built for the simulator only. Device and TestFlight builds start once the Apple Developer account exists."
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: ios-simulator
           path: Tenzi_*_ios-simulator.zip

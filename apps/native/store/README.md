@@ -27,19 +27,19 @@ These are the facts the privacy forms below are based on. Re-check them whenever
 
 ## Every store
 
-| Item | Value |
-| --- | --- |
-| Name | Tenzi |
-| Subtitle / short description (≤ 30 / 80 characters) | **TODO**, for example "Tickets, chats and projects for your team" |
-| Full description | **TODO**. Start from the `longDescription` in `src-tauri/tauri.conf.json`. Don't promise features that aren't built (push notifications, offline mode). |
-| Category | Productivity (Business as secondary where offered) |
-| Keywords (Apple, ≤ 100 characters) | **TODO** |
-| Support URL | **TODO**, for example the GitHub issues page or a support page on the hosted service |
-| Marketing URL | **TODO** (optional) |
-| Privacy policy URL | **TODO: required by every store, and none exists yet.** It must cover the hosted service (Chiba LLC as operator) and say that self-hosted servers are run by their own operators. |
-| Contact email | **TODO** (the owner's support address) |
-| Screenshots | **TODO**: the Connect screen, the dashboard, a ticket, a chat, on each form factor below |
-| Test account for review | **TODO**: a workspace on the hosted service with a reviewer account, and its address. Reviewers must be able to sign in without help. |
+| Item                                                | Value                                                                                                                                                                             |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                                                | Tenzi                                                                                                                                                                             |
+| Subtitle / short description (≤ 30 / 80 characters) | **TODO**, for example "Tickets, chats and projects for your team"                                                                                                                 |
+| Full description                                    | **TODO**. Start from the `longDescription` in `src-tauri/tauri.conf.json`. Don't promise features that aren't built (push notifications, offline mode).                           |
+| Category                                            | Productivity (Business as secondary where offered)                                                                                                                                |
+| Keywords (Apple, ≤ 100 characters)                  | **TODO**                                                                                                                                                                          |
+| Support URL                                         | **TODO**, for example the GitHub issues page or a support page on the hosted service                                                                                              |
+| Marketing URL                                       | **TODO** (optional)                                                                                                                                                               |
+| Privacy policy URL                                  | **TODO: required by every store, and none exists yet.** It must cover the hosted service (Chiba LLC as operator) and say that self-hosted servers are run by their own operators. |
+| Contact email                                       | **TODO** (the owner's support address)                                                                                                                                            |
+| Screenshots                                         | **TODO**: the Connect screen, the dashboard, a ticket, a chat, on each form factor below                                                                                          |
+| Test account for review                             | **TODO**: a workspace on the hosted service with a reviewer account, and its address. Reviewers must be able to sign in without help.                                             |
 
 ## Google Play
 
@@ -55,16 +55,16 @@ These are the facts the privacy forms below are based on. Re-check them whenever
   admins.
 - **Data safety** (answers from the facts above):
 
-  | Question | Answer |
-  | --- | --- |
-  | Does the app collect or share user data? | Yes, collected (the hosted service is operated by the developer). Not shared with third parties. |
-  | Personal info | Name, email address, user IDs: collected, required, for app functionality and account management |
-  | Messages | Other in-app messages (comments, chats): collected, for app functionality |
-  | Photos and videos, Files and docs | Collected when the person attaches them, optional, for app functionality |
-  | Location, financial, health, contacts, device IDs, app activity, web history | Not collected |
-  | Encrypted in transit | Yes |
-  | Can people ask for deletion? | Yes: **Account** > delete account, or the server's admin |
-  | Ads | No |
+  | Question                                                                     | Answer                                                                                           |
+  | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+  | Does the app collect or share user data?                                     | Yes, collected (the hosted service is operated by the developer). Not shared with third parties. |
+  | Personal info                                                                | Name, email address, user IDs: collected, required, for app functionality and account management |
+  | Messages                                                                     | Other in-app messages (comments, chats): collected, for app functionality                        |
+  | Photos and videos, Files and docs                                            | Collected when the person attaches them, optional, for app functionality                         |
+  | Location, financial, health, contacts, device IDs, app activity, web history | Not collected                                                                                    |
+  | Encrypted in transit                                                         | Yes                                                                                              |
+  | Can people ask for deletion?                                                 | Yes: **Account** > delete account, or the server's admin                                         |
+  | Ads                                                                          | No                                                                                               |
 
 - **Sideloading note**: Google is introducing developer verification for apps installed outside Play on certified
   devices in some countries. Check its status before relying on APK downloads for those regions.
@@ -83,12 +83,12 @@ These are the facts the privacy forms below are based on. Re-check them whenever
     single sign-on.
 - **App Privacy ("nutrition label")**, from the facts above:
 
-  | Data type | Collected | Linked to the person | Used for tracking | Purpose |
-  | --- | --- | --- | --- | --- |
-  | Contact info: name, email address | Yes | Yes | No | App functionality |
-  | User content: other user content (comments, chats), photos or videos (attachments) | Yes | Yes | No | App functionality |
-  | Identifiers: user ID | Yes | Yes | No | App functionality |
-  | Everything else (location, usage data, diagnostics, contacts, financial, health, purchases, browsing) | No | | | |
+  | Data type                                                                                             | Collected | Linked to the person | Used for tracking | Purpose           |
+  | ----------------------------------------------------------------------------------------------------- | --------- | -------------------- | ----------------- | ----------------- |
+  | Contact info: name, email address                                                                     | Yes       | Yes                  | No                | App functionality |
+  | User content: other user content (comments, chats), photos or videos (attachments)                    | Yes       | Yes                  | No                | App functionality |
+  | Identifiers: user ID                                                                                  | Yes       | Yes                  | No                | App functionality |
+  | Everything else (location, usage data, diagnostics, contacts, financial, health, purchases, browsing) | No        |                      |                   |                   |
 
 - **Export compliance**: the app uses only standard HTTPS encryption (exempt); answer the encryption questions
   accordingly.
