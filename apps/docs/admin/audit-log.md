@@ -76,7 +76,12 @@ Failed single sign-on and failed login links are recorded too, with the reason T
 
 ## How long entries are kept
 
-Entries are kept for 365 days. Ticketer removes older entries every hour.
+| Kept | For |
+| --- | --- |
+| The entry: who, when, what, the target and the details | 365 days |
+| The IP address and browser | 90 days, long enough to look into an incident; then they're removed from the entry |
+
+Ticketer applies both every hour.
 
 ## Deleted accounts
 

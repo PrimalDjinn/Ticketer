@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, eq, gt, isNull, ne } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNull, ne } from 'drizzle-orm'
 import { blob } from 'hub:blob'
 import { db, schema } from 'hub:db'
 
@@ -224,6 +224,27 @@ export async function suspendUser(target: UserRow, adminId: string) {
   await db.delete(schema.emailChanges).where(eq(schema.emailChanges.userId, target.id))
   log.info('account suspended', { userId: target.id, by: adminId, sessions })
   return updated!
+}
+
+/**
+ * A suspended person's open support work goes back to the team's unassigned queue, because customers are waiting on it
+ * (as Zendesk and Freshdesk do when an agent leaves). Tasks stay assigned: they show the assignee as suspended until
+ * someone reassigns them.
+ */
+export async function releaseSupportWork(event: H3Event, userId: string) {
+  const tickets = await db
+    .update(schema.tickets)
+    .set({ assigneeId: null, updatedAt: new Date() })
+    .where(and(eq(schema.tickets.assigneeId, userId), inArray(schema.tickets.status, ['Open', 'Pending'])))
+    .returning()
+  for (const ticket of tickets) await broadcastTicket(event, ticket, 'ticket.updated')
+  const conversations = await db
+    .update(schema.conversations)
+    .set({ assigneeId: null })
+    .where(and(eq(schema.conversations.assigneeId, userId), eq(schema.conversations.status, 'open')))
+    .returning()
+  for (const conversation of conversations) await broadcastConversation(event, conversation)
+  return { tickets: tickets.length, conversations: conversations.length }
 }
 
 export async function reactivateUser(target: UserRow, adminId: string) {

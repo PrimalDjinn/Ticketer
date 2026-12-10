@@ -260,8 +260,12 @@ async function confirmSuspend() {
   suspendBusy.value = true
   const action = row.suspended ? 'reactivate' : 'suspend'
   try {
-    await $fetch(`/api/users/${row.id}/${action}`, { method: 'POST' })
-    toast.add({ title: action === 'suspend' ? `${row.name} is suspended` : `${row.name} can sign in again`, color: 'success' })
+    const result = await $fetch<{ released?: { tickets: number; conversations: number } }>(`/api/users/${row.id}/${action}`, { method: 'POST' })
+    const released = result.released
+    const freed = released && released.tickets + released.conversations > 0
+      ? [released.tickets && `${released.tickets} ticket${released.tickets === 1 ? '' : 's'}`, released.conversations && `${released.conversations} chat${released.conversations === 1 ? '' : 's'}`].filter(Boolean).join(' and ') + ' went back to the unassigned queue.'
+      : undefined
+    toast.add({ title: action === 'suspend' ? `${row.name} is suspended` : `${row.name} can sign in again`, description: freed, color: 'success' })
     suspending.value = null
     await refresh()
   } catch (e) {
@@ -455,6 +459,7 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
             <li>They're signed out everywhere and can't sign in, by password, single sign-on or links from other apps.</li>
             <li>Their access tokens and connected apps stop working.</li>
             <li>They can't be assigned work or @mentioned, and get no notification emails or push.</li>
+            <li>Their open tickets and support chats go back to the unassigned queue. Their tasks stay assigned to them until you reassign them.</li>
             <li>Everything they wrote stays, under their name.</li>
           </ul>
           <p v-else class="text-sm text-muted">Their access tokens work again too, unless they expired.</p>
