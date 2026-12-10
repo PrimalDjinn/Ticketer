@@ -1,0 +1,355 @@
+# The desktop and mobile apps (apps/native). Pull requests get a light check; a `v*` tag builds every platform into a
+# draft GitHub release with latest.json for the updater. Signing runs only when its secrets exist; otherwise the build
+# goes on unsigned and says so with a notice. See apps/docs/guide/apps.md#building-the-apps.
+name: Native apps
+
+on:
+  pull_request:
+    paths:
+      - apps/native/**
+      - apps/web/app/**
+      - apps/web/shared/**
+      - apps/web/nuxt.config.ts
+      - apps/web/package.json
+      - pnpm-lock.yaml
+      - .github/workflows/native.yml
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
+  # A tag builds a release; anything else (pull request, manual run on a branch) only builds.
+  RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+
+jobs:
+  # ---------------------------------------------------------------------------------------------------------------------
+  # Pull requests: format, lint and unit tests of the shell, and a debug Linux build.
+  # ---------------------------------------------------------------------------------------------------------------------
+  check:
+    name: Check (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: System libraries for Tauri
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/native/src-tauri -> target
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Format
+        working-directory: apps/native/src-tauri
+        run: cargo fmt --check
+      # The app embeds the pages at compile time, so they come first.
+      - name: Pages (client-only build)
+        run: pnpm native:frontend
+      - name: Clippy
+        working-directory: apps/native/src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Tests
+        working-directory: apps/native/src-tauri
+        run: cargo test
+      - name: Linux build (debug, .deb)
+        working-directory: apps/native
+        run: node scripts/tauri.mjs build --debug --bundles deb
+        env:
+          CI: 'true'
+
+  # ---------------------------------------------------------------------------------------------------------------------
+  # Releases: a draft release for the tag, then every platform into it.
+  # ---------------------------------------------------------------------------------------------------------------------
+  draft:
+    name: Draft release
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release_id: ${{ steps.release.outputs.id }}
+    steps:
+      - id: version
+        run: |
+          if [ "$RELEASE" = true ]; then echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"; else echo "version=" >> "$GITHUB_OUTPUT"; fi
+      - id: release
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id" | head -1)
+          if [ -z "$id" ]; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" -f name="Tenzi $GITHUB_REF_NAME" -F draft=true \
+              -f body="Desktop and mobile apps for Ticketer $GITHUB_REF_NAME. See https://github.com/$GITHUB_REPOSITORY/blob/main/apps/docs/guide/apps.md to install." --jq .id)
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS Apple silicon, runner: macos-latest, target: aarch64-apple-darwin }
+          - { name: macOS Intel, runner: macos-latest, target: x86_64-apple-darwin }
+          - { name: Windows, runner: windows-latest, target: x86_64-pc-windows-msvc }
+          # The oldest supported Ubuntu, so the AppImage and .deb run on older glibc too.
+          - { name: Linux, runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Version from the tag
+        if: env.RELEASE == 'true'
+        shell: bash
+        working-directory: apps/native
+        run: npm pkg set version="${GITHUB_REF_NAME#v}"
+      - name: System libraries for Tauri
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/native/src-tauri -> target
+          key: ${{ matrix.target }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Signing
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        # Only what is set reaches the build: Tauri treats an empty certificate as one to import, and fails.
+        run: |
+          {
+            if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && [ -n "$TAURI_UPDATER_PUBKEY" ]; then
+              echo "TAURI_SIGNING_PRIVATE_KEY<<EOF"; echo "$TAURI_SIGNING_PRIVATE_KEY"; echo "EOF"
+              echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$TAURI_SIGNING_PRIVATE_KEY_PASSWORD"
+              echo "TAURI_UPDATER_PUBKEY=$TAURI_UPDATER_PUBKEY"
+            else
+              echo "::notice title=Updates off::Set the TAURI_SIGNING_PRIVATE_KEY secret and the TAURI_UPDATER_PUBKEY variable to sign updates; this build won't update itself." >&2
+            fi
+            if [ "$RUNNER_OS" = macOS ]; then
+              if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+                for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY; do echo "$name=${!name}"; done
+                if [ -n "$APPLE_ID" ] && [ -n "$APPLE_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+                  for name in APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do echo "$name=${!name}"; done
+                else
+                  echo "::notice title=Not notarized::Set APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID to notarize the macOS app." >&2
+                fi
+              else
+                echo "::notice title=macOS unsigned::Set APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD and APPLE_SIGNING_IDENTITY to sign the macOS app." >&2
+              fi
+            fi
+            if [ "$RUNNER_OS" = Windows ]; then
+              echo "::notice title=Windows unsigned::The Windows installer isn't code-signed yet; SmartScreen warns on first run." >&2
+            fi
+          } >> "$GITHUB_ENV"
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TENZI_VERSION: ${{ needs.draft.outputs.version }}
+          CI: 'true'
+        with:
+          projectPath: apps/native
+          tauriScript: node scripts/tauri.mjs
+          args: --target ${{ matrix.target }}
+          releaseId: ${{ env.RELEASE == 'true' && needs.draft.outputs.release_id || '' }}
+          uploadUpdaterJson: ${{ env.RELEASE == 'true' }}
+          updaterJsonPreferNsis: true
+      - uses: actions/upload-artifact@v5
+        with:
+          name: desktop-${{ matrix.target }}
+          path: |
+            apps/native/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.dmg
+            apps/native/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.app.tar.gz
+            apps/native/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.exe
+            apps/native/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.msi
+            apps/native/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.deb
+            apps/native/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.rpm
+            apps/native/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.AppImage
+          if-no-files-found: warn
+
+  android:
+    name: Android (APK and AAB)
+    needs: draft
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Version from the tag
+        if: env.RELEASE == 'true'
+        shell: bash
+        working-directory: apps/native
+        run: npm pkg set version="${GITHUB_REF_NAME#v}"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Android SDK and NDK
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/native/src-tauri -> target
+          key: android
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            {
+              echo "ANDROID_KEYSTORE_BASE64<<EOF"; echo "$ANDROID_KEYSTORE_BASE64"; echo "EOF"
+              echo "ANDROID_KEY_ALIAS=${ANDROID_KEY_ALIAS:-tenzi}"
+              echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::notice title=Android throwaway key::Set ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. This APK is signed with a one-off key and can't update earlier installs."
+          fi
+      - name: Build
+        working-directory: apps/native
+        env:
+          TENZI_VERSION: ${{ needs.draft.outputs.version }}
+          CI: 'true'
+        run: node scripts/tauri.mjs android build --apk --aab
+      - name: Collect
+        id: collect
+        run: |
+          version="${{ needs.draft.outputs.version }}"; version="${version:-dev}"
+          mkdir -p out
+          apk=$(find apps/native/src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
+          aab=$(find apps/native/src-tauri/gen/android/app/build/outputs/bundle -name '*release*.aab' | head -1)
+          cp "$apk" "out/Tenzi_${version}_android.apk"
+          cp "$aab" "out/Tenzi_${version}_android.aab"
+          ls -la out
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android
+          path: out/*
+      - name: Upload to the draft release
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" out/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  ios:
+    name: iOS (simulator)
+    needs: draft
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Version from the tag
+        if: env.RELEASE == 'true'
+        shell: bash
+        working-directory: apps/native
+        run: npm pkg set version="${GITHUB_REF_NAME#v}"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/native/src-tauri -> target
+          key: ios-sim
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Pages (client-only build)
+        run: pnpm native:frontend
+      - name: Xcode project
+        working-directory: apps/native
+        run: pnpm exec tauri ios init --ci
+      # Device builds and TestFlight need an Apple Developer account (signing); the simulator build proves the app builds.
+      - name: Build for the simulator
+        working-directory: apps/native/src-tauri/gen/apple
+        env:
+          TENZI_VERSION: ${{ needs.draft.outputs.version }}
+        run: |
+          project=$(ls -d *.xcodeproj | head -1)
+          scheme="$(basename "$project" .xcodeproj)_iOS"
+          xcodebuild -project "$project" -scheme "$scheme" -configuration Debug -sdk iphonesimulator -arch arm64 \
+            -derivedDataPath "$RUNNER_TEMP/ios" CODE_SIGNING_ALLOWED=NO build
+          app=$(find "$RUNNER_TEMP/ios/Build/Products" -name '*.app' -maxdepth 2 | head -1)
+          version="${TENZI_VERSION:-dev}"
+          (cd "$(dirname "$app")" && zip -qry "$GITHUB_WORKSPACE/Tenzi_${version}_ios-simulator.zip" "$(basename "$app")")
+          echo "::notice title=iOS::Built for the simulator only. Device and TestFlight builds start once the Apple Developer account exists."
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ios-simulator
+          path: Tenzi_*_ios-simulator.zip
+      - name: Upload to the draft release
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" Tenzi_*_ios-simulator.zip --clobber --repo "$GITHUB_REPOSITORY"
+
+  # ---------------------------------------------------------------------------------------------------------------------
+  # latest.json: tauri-action lists the desktop updates; add the Android APK for the in-app update check.
+  # ---------------------------------------------------------------------------------------------------------------------
+  updater:
+    name: Updater manifest
+    needs: [draft, desktop, android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.draft.outputs.version }}
+        run: |
+          if ! gh release download "$GITHUB_REF_NAME" --pattern latest.json --repo "$GITHUB_REPOSITORY" --clobber; then
+            echo "::notice title=No latest.json::No signed desktop updates in this release; writing one for Android only."
+            printf '{"version":"%s","notes":"","pub_date":"%s","platforms":{}}' "$VERSION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > latest.json
+          fi
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/Tenzi_${VERSION}_android.apk"
+          jq --arg url "$url" '.android = { url: $url }' latest.json > latest.next.json && mv latest.next.json latest.json
+          gh release upload "$GITHUB_REF_NAME" latest.json --clobber --repo "$GITHUB_REPOSITORY"
