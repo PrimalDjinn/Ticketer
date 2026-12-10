@@ -1,13 +1,17 @@
-node_modules
-.nuxt
-.output
-.data
-.wrangler
+**/node_modules
+**/.nuxt
+**/.output
+**/.data
+**/.wrangler
+**/.turbo
 .git
 .github
 .devcontainer
-.env
-.env.*
+**/.env
+**/.env.*
 *.log
 Dockerfile
 docker-compose*.yml
+# The image only needs the app; keep the docs' manifest for the lockfile check.
+apps/docs/*
+!apps/docs/package.json

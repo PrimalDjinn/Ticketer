@@ -4,7 +4,7 @@ description: Connects software to a Ticketer help desk. Adds "Report a problem" 
 license: Apache-2.0
 metadata:
   version: "1.0"
-  docs: https://primaldjinn.github.io/Ticketer/integrate/
+  docs: https://chiballc.github.io/Ticketer/integrate/
 ---
 
 # Integrate a product with Ticketer
@@ -25,7 +25,7 @@ Ask the user for anything you don't know. Don't guess or invent values:
 
 1. The Ticketer address. It's different for every install.
 2. Which credentials they have. If they have none, tell them to have an admin create an app under **Settings >
-   Integrations** (guide: https://primaldjinn.github.io/Ticketer/admin/integrations). The admin adds the product's
+   Integrations** (guide: https://chiballc.github.io/Ticketer/admin/integrations). The admin adds the product's
    origin to **Allowed return origins** if they want a **Back to** link.
 3. What the button should do: open a report form, open a support chat, show the person's tickets, or something else.
 
@@ -104,6 +104,7 @@ API errors are JSON with `statusCode` and `message`. Browser links never show an
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `401 Unknown API key` | Wrong or rotated key | Use the current key |
+| `429 Too many attempts` | 30 calls with an unknown key from your address in 15 minutes | Fix the key, wait for `Retry-After` |
 | `403 This integration is disabled` | An admin turned the app off | Ask an admin |
 | `403 … may not create accounts` | The app can only sign in existing accounts | Ask an admin to allow it, or invite the person |
 | `409 This person is on the team` | The email or `externalId` belongs to staff | Don't send staff through the integration |
@@ -131,11 +132,11 @@ notes, assigning, creating and moving tasks) and for reacting to changes:
 
 - **MCP**: to let an assistant work in Ticketer directly rather than write code, connect it to
   `<TICKETER_URL>/mcp` (Streamable HTTP) with the same token as `Authorization: Bearer`. Its tools are the API
-  endpoints above. Setup for each assistant: https://primaldjinn.github.io/Ticketer/integrate/mcp
+  endpoints above. Setup for each assistant: https://chiballc.github.io/Ticketer/integrate/mcp
 
 Store the token as `TICKETER_TOKEN` and the webhook secret as `TICKETER_WEBHOOK_SECRET`, on the server only. Ask for the
 narrowest scopes that do the job. Send an `Idempotency-Key` header with every POST, so a retry after a timeout doesn't
 act twice.
 
 If the user needs something neither offers, don't scrape pages or call internal `/api/*` routes with a browser
-session. Tell them, and point them to https://github.com/PrimalDjinn/Ticketer/issues to ask for it.
+session. Tell them, and point them to https://github.com/ChibaLLC/Ticketer/issues to ask for it.

@@ -1,0 +1,1 @@
+ALTER TABLE `task_comments` ADD `internal` integer DEFAULT false NOT NULL;

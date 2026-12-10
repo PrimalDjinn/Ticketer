@@ -12,8 +12,8 @@ x-runtime-secrets: &runtime-secrets
 
 services:
   ticketer:
-    # Published by CI from PrimalDjinn/Ticketer; set TICKETER_IMAGE to run a fork's image or a pinned sha tag.
-    image: ${TICKETER_IMAGE:-ghcr.io/primaldjinn/ticketer:latest}
+    # Published by CI from ChibaLLC/Ticketer; set TICKETER_IMAGE to run a fork's image or a pinned sha tag.
+    image: ${TICKETER_IMAGE:-ghcr.io/chiballc/ticketer:latest}
     pull_policy: always
     restart: unless-stopped
     <<: *runtime-secrets
@@ -22,6 +22,8 @@ services:
       NUXT_MAIL_FROM: ${NUXT_MAIL_FROM:-}
       # First admin, created on first start if no account has this email (or run: exec ticketer node scripts/admin.mjs)
       NUXT_ADMIN_EMAIL: ${NUXT_ADMIN_EMAIL:-}
+      # Which header holds the visitor's address behind a proxy: cloudflare (Tunnel), 1 (one reverse proxy), or unset
+      NUXT_TRUST_PROXY: ${NUXT_TRUST_PROXY:-}
     ports:
       - "${TICKETER_BIND:-127.0.0.1}:${TICKETER_PORT:-3000}:3000"
     volumes:
