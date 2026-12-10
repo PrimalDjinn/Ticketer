@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import lucide from '@iconify-json/lucide/icons.json' with { type: 'json' }
 import { DEFAULT_SESSION_COOKIE } from './shared/utils/base-path'
+import { SCHEDULED_TASKS } from './shared/utils/scheduled-tasks'
 
 // Two deploy targets from one codebase:
 //   - Cloudflare (`pnpm build:cloudflare`, preset cloudflare-durable): D1 + R2 + a Durable Object for realtime.
@@ -207,12 +208,9 @@ export default defineNuxtConfig({
           websocket: true,
           tasks: true,
         },
-        // Hourly; the job itself only acts at the hour chosen in Settings → Reminders. On Cloudflare the same cron must be
-        // listed under `triggers.crons` in wrangler.jsonc.
-        scheduledTasks: {
-          '0 * * * *': ['reminders:due'],
-          '* * * * *': ['webhooks:deliver', 'monitors:check'],
-        },
+        // shared/utils/scheduled-tasks.ts. On Cloudflare the same crons must be listed under `triggers.crons` in
+        // wrangler.jsonc; managed workspaces without cron triggers are run through `POST /api/managed/cron`.
+        scheduledTasks: Object.fromEntries(Object.entries(SCHEDULED_TASKS).map(([cron, tasks]) => [cron, [...tasks]])),
         // Migrations ship with the server so the Node build can apply them to the volume on boot.
         serverAssets: [{ baseName: 'migrations', dir: './db/migrations/sqlite' }],
         // Bindings, the Durable Object and its migrations live in the root wrangler.jsonc, which Nitro merges into the output.

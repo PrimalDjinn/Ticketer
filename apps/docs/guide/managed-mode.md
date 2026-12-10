@@ -1,8 +1,8 @@
 # Run Ticketer as a hosted service (managed mode)
 
 This page is for operators of a hosted service that runs one Ticketer workspace per team, created and billed from a
-control plane of their own. It covers the environment variables, the signed plan document, the owner bootstrap call
-and how files are stored.
+control plane of their own. It covers the environment variables, the signed plan document, the owner bootstrap call,
+the usage and scheduled-run calls, and how files are stored.
 
 ::: tip Self-hosting? Skip this page
 You never need any of this to run Ticketer yourself. Without `NUXT_MANAGED`, Ticketer has no plans and no limits,
@@ -12,7 +12,9 @@ every feature is on, and every setting is yours to change.
 ## Before you begin
 
 - A deployment per workspace: its own Worker (for example through Cloudflare Workers for Platforms), D1 database and
-  Durable Objects, or its own Node process and database. Several workspaces may share one R2 bucket.
+  Durable Objects, or its own Node process and database. Several workspaces may share one R2 bucket. On Workers for
+  Platforms, something that calls each workspace every minute to run its scheduled jobs (see
+  [Run the scheduled jobs](#run-the-scheduled-jobs)).
 - An Ed25519 key pair for the control plane. Keep the private key in the control plane only; each workspace gets the
   public key.
 - A unique workspace ID per workspace: 1 to 64 letters, digits, `-` or `_`, such as `ws_01jf3k9q`.
@@ -195,6 +197,137 @@ The owner can set a password with **Forgot password**, or use "Sign in with *you
 | 409 | `suspended` | The account with this email is suspended in the workspace. |
 | 409 | `not_a_person` | The email belongs to an app's bot account. |
 | 429 | | Too many refused tokens from this address. Wait a few minutes. |
+
+## Calls from the control plane
+
+Two more endpoints let your control plane read a workspace's usage and run its scheduled jobs. Both are only there in
+managed mode (`404` otherwise) and both take a control token in the `Authorization` header.
+
+### Control tokens
+
+A control token is a compact JWS signed with the same key as the plan, with this header:
+
+```json
+{ "alg": "EdDSA", "typ": "ticketer-control+jws" }
+```
+
+and this payload:
+
+```json
+{
+  "workspaceId": "ws_01jf3k9q",
+  "aud": "cron",
+  "schedule": "* * * * *",
+  "jti": "ctl_4b9e2f71c0a85d36",
+  "iat": 1765000000,
+  "exp": 1765000120
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `workspaceId` | Must equal `NUXT_WORKSPACE_ID`. |
+| `aud` | What the token is for: `usage` for `GET /api/managed/usage`, `cron` for `POST /api/managed/cron`. A token works only for its own endpoint. |
+| `schedule` | `cron` only: `* * * * *` (the jobs that run every minute) or `0 * * * *` (the hourly ones). |
+| `jti` | 16 to 128 characters, unique per token. Each token works once. |
+| `iat`, `exp` | Seconds since the epoch. `exp` must be in the future and at most 5 minutes after `iat`. |
+
+Sign a new token for every call and send it as:
+
+```http
+Authorization: Bearer <the control token>
+```
+
+Errors common to both endpoints:
+
+| Status | `data.code` | Meaning |
+| --- | --- | --- |
+| 401 | `missing_token` | No `Authorization: Bearer` header. |
+| 401 | `invalid_token` | Bad signature, wrong `typ` or `aud`, another workspace, expired, too long-lived, issued in the future, or a malformed payload (such as an unknown `schedule`). The message says which, and `data.reason` is one of `key`, `signature`, `payload`, `workspace`, `audience`, `future`, `expired` or `lifetime`. |
+| 404 | | The workspace isn't in managed mode. |
+| 409 | `token_used` | This `jti` was used before. Sign a new token. |
+| 429 | | Too many refused tokens from this address. Wait a few minutes. |
+
+### Read usage
+
+`GET /api/managed/usage`, with a token whose `aud` is `usage`, answers what the workspace uses against its plan, for
+example to keep a seat-based subscription in step:
+
+```json
+{
+  "workspaceId": "ws_01jf3k9q",
+  "measuredAt": "2026-12-10T12:00:00.000Z",
+  "plan": { "id": "team", "status": "active" },
+  "seats": 8,
+  "viewers": 3,
+  "monitors": 12,
+  "alertChannels": 2,
+  "automations": 5,
+  "storageBytes": 524288000,
+  "aiCreditsThisMonth": 340,
+  "pendingInvitations": { "admin": 0, "member": 2, "viewer": 1, "external": 0 }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `plan.id`, `plan.status` | The plan in force and its state: `active`, `grace` (past `exp`, still applying) or `unverified` (see [When the document can't be used](#when-the-document-can-t-be-used)). |
+| `seats` | Admins and members. Suspended people and apps' bot accounts don't count, as for `limits.seats`. |
+| `viewers` | Viewers, not suspended. |
+| `monitors`, `alertChannels`, `automations` | How many exist. |
+| `storageBytes` | Bytes of attachments stored (the running total; see [File storage](#file-storage)). |
+| `aiCreditsThisMonth` | AI credits used this calendar month (UTC). |
+| `pendingInvitations` | Unanswered invitations that haven't expired, by the role they offer. When people invite admins or members, Ticketer counts these against `limits.seats`. |
+
+The answer holds counts only: no names, emails or content.
+
+### Run the scheduled jobs
+
+Ticketer has jobs that run every minute (webhook retries, uptime checks) and every hour (due-date reminders and
+tidying up). On Node, and on a Worker with cron triggers, they run by themselves. On **Workers for Platforms**, user
+Workers in a dispatch namespace have no cron triggers, so **the dispatch Worker or the control plane must call
+`POST /api/managed/cron` for every workspace every minute (`* * * * *`) and every hour (`0 * * * *`)**. Without these
+calls, monitors aren't checked, failed webhooks aren't retried and reminders aren't sent.
+
+Send a token whose `aud` is `cron`, with the `schedule` to run, and no body:
+
+```http
+POST https://tickets.example.com/api/managed/cron
+Authorization: Bearer <the control token>
+```
+
+The call runs the same tasks, in the same way, as the Worker's cron trigger for that expression, waits for them, and
+answers:
+
+```json
+{
+  "schedule": "* * * * *",
+  "ran": true,
+  "ok": true,
+  "startedAt": "2026-12-10T12:00:00.112Z",
+  "finishedAt": "2026-12-10T12:00:01.468Z",
+  "tasks": [
+    { "name": "webhooks:deliver", "ok": true, "durationMs": 41, "result": { "attempted": 0 }, "error": null },
+    { "name": "monitors:check", "ok": true, "durationMs": 1350, "result": { "checked": 4, "changes": 0 }, "error": null }
+  ]
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `ran` | `false` when the call was skipped because the same schedule started too recently (see below). |
+| `ok` | `false` when any task failed; the others still ran. |
+| `tasks[].result` | What the task reported: counts only. |
+| `tasks[].error` | Why the task failed, or `null`. |
+
+Runs of one schedule never overlap, and a schedule doesn't run twice in quick succession:
+
+| Situation | Answer |
+| --- | --- |
+| A run of the same schedule is in progress | `409` with `data.code` `running`, `data.startedAt` and a `Retry-After` header. A run that hasn't finished after 5 minutes (every minute) or 15 minutes (hourly) no longer blocks the next. |
+| The same schedule started less than 45 seconds ago (every minute) or 45 minutes ago (hourly) | `200` with `{ "schedule": "* * * * *", "ran": false, "reason": "too_soon", "lastStartedAt": "…" }`. Nothing ran. |
+
+Other schedules aren't affected: an hourly run can start while a minute run is in progress.
 
 ## Limits people meet
 

@@ -272,7 +272,9 @@ Every key use is logged (`[integrations]`), and apps can be turned off or delete
 ## Hosted services (managed mode)
 
 Ticketer can also run as one workspace per team behind a hosting service's control plane: `NUXT_MANAGED=true` with a
-signed plan (`NUXT_ENTITLEMENTS`). Self-hosted instances never need it and have no limits. See
+signed plan (`NUXT_ENTITLEMENTS`). The control plane reads usage and, on Workers for Platforms (no cron triggers),
+runs the scheduled jobs through signed calls to `/api/managed/*`. Self-hosted instances never need it and have no
+limits. See
 [apps/docs/guide/managed-mode.md](apps/docs/guide/managed-mode.md).
 
 ## How realtime works
