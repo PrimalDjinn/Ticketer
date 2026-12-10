@@ -4617,6 +4617,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin-tenzi-push"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "tauri",
+ "tauri-plugin",
+]
+
+[[package]]
 name = "tauri-plugin-updater"
 version = "2.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4807,6 +4816,7 @@ dependencies = [
  "tauri-plugin-notification",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
+ "tauri-plugin-tenzi-push",
  "tauri-plugin-updater",
  "thiserror 2.0.21",
  "tokio",

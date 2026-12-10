@@ -6,6 +6,7 @@
  *  - gives the realtime client absolute URLs and one-time tickets (the socket can't send the token);
  *  - loads server files through the shell (they need the token); on phones, opens attachments through a short-lived
  *    download link in the system browser; opens other links in the system browser;
+ *  - registers phones for push notifications and opens the page of a tapped push;
  *  - sends the person to the Connect screen until they've signed in, and when they sign out.
  */
 import { listen } from '@tauri-apps/api/event'
@@ -46,6 +47,9 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
   // Access token: in memory only, from the shell, which keeps the refresh token in the OS keychain.
   // -----------------------------------------------------------------------------------------------------------------
   let cached: { token: string; expiresAt: number } | null = null
+  // Push registration on phones (below): whether the server has this phone, and when it was last told.
+  let pushing = false
+  let pushedAt = 0
   let pending: Promise<string | null> | null = null
   function accessToken(force = false): Promise<string | null> {
     if (!server.value?.signedIn) return Promise.resolve(null)
@@ -72,6 +76,8 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
 
   async function signedOut() {
     cached = null
+    pushing = false
+    pushedAt = 0
     if (server.value?.signedIn) {
       await native.signOut(server.value.id).catch(() => {})
       server.value = { ...server.value, signedIn: false }
@@ -251,6 +257,53 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
   })
 
   // -----------------------------------------------------------------------------------------------------------------
+  // Push notifications on phones: register with the server, and open the page of a tapped push.
+  // -----------------------------------------------------------------------------------------------------------------
+  async function registerPush() {
+    if (!signedIn.value || !server.value || Date.now() - pushedAt < 3600_000) return
+    const info = await native.info().catch(() => null)
+    if (info?.platform !== 'android' && info?.platform !== 'ios') return
+    pushedAt = Date.now()
+    try {
+      const key = await serverFetch<{ publicKey: string }>('/api/push/key').catch(() => null)
+      let registration = await native.pushRegister(key?.publicKey ?? null)
+      // A UnifiedPush distributor answers with the endpoint a moment after the first request.
+      for (let i = 0; registration?.provider === 'unifiedpush' && !registration.token && i < 5; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 2000))
+        registration = await native.pushRegister(key?.publicKey ?? null)
+      }
+      if (!registration?.token) return
+      const keys = registration.p256dh && registration.auth ? { p256dh: registration.p256dh, auth: registration.auth } : undefined
+      await serverFetch('/api/push/devices', {
+        method: 'POST',
+        body:
+          registration.provider === 'unifiedpush'
+            ? { provider: 'unifiedpush', platform: 'android', endpoint: registration.token, keys, appVersion: info.version }
+            : { provider: registration.provider, platform: info.platform, token: registration.token, appVersion: info.version },
+      })
+      pushing = true
+    } catch (error) {
+      pushedAt = 0
+      console.warn('[native] push registration failed:', error)
+    }
+  }
+
+  const sameServer = (a: string, b: string) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '')
+  async function openTappedPush() {
+    const tapped = await native.pushTakeOpened().catch(() => null)
+    if (!tapped?.link.startsWith('/')) return
+    if (tapped.server && base && !sameServer(tapped.server, base)) {
+      // A push from another server in the list: switch to it, then open the page.
+      const other = (await native.servers().catch(() => null))?.servers.find((s) => sameServer(s.base, tapped.server!))
+      if (!other?.signedIn) return
+      await native.activate(other.id)
+      window.location.replace(tapped.link)
+      return
+    }
+    await router.push(tapped.link)
+  }
+
+  // -----------------------------------------------------------------------------------------------------------------
   // Once running: system notifications while the window isn't in front, and the account name for the server list.
   // -----------------------------------------------------------------------------------------------------------------
   nuxtApp.hook('app:mounted', () =>
@@ -258,8 +311,19 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
       const { realtime } = useRealtime()
       const { site } = useSite()
       realtime?.on('notification', (event) => {
+        // Phones with pushes get them from the push service when the app isn't in front.
+        if (pushing) return
         if (document.visibilityState === 'hidden' || !document.hasFocus())
           native.notify(site.value.name, event.body.message).catch(() => {})
+      })
+      registerPush()
+      openTappedPush()
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return
+        openTappedPush()
+        // iOS hands over the tap just after the app is back in front.
+        setTimeout(openTappedPush, 600)
+        registerPush()
       })
       const { user } = useUserSession()
       watch(

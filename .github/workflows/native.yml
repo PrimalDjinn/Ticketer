@@ -255,6 +255,8 @@ jobs:
         env:
           TENZI_VERSION: ${{ needs.draft.outputs.version }}
           CI: 'true'
+          # FCM pushes: the Firebase project's google-services.json. Without it the APK uses UnifiedPush only.
+          TENZI_GOOGLE_SERVICES_JSON: ${{ secrets.TENZI_GOOGLE_SERVICES_JSON }}
         run: node scripts/tauri.mjs android build --apk --aab
       - name: Collect
         id: collect
@@ -307,7 +309,8 @@ jobs:
       - name: Xcode project
         working-directory: apps/native
         run: pnpm exec tauri ios init --ci
-      # Device builds and TestFlight need an Apple Developer account (signing); the simulator build proves the app builds.
+      # Device builds and TestFlight need an Apple Developer account (signing); the simulator build proves the app builds,
+      # including the push plugin's Swift (plugins/push/ios). APNs itself needs a signed device build.
       - name: Build for the simulator
         working-directory: apps/native/src-tauri/gen/apple
         env:

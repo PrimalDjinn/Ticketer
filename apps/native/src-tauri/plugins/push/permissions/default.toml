@@ -1,0 +1,6 @@
+# The plugin has no commands for pages: the app calls it from Rust.
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Nothing: the app calls this plugin from Rust."
+permissions = []

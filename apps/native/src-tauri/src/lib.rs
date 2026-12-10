@@ -1,12 +1,13 @@
 //! Tenzi: the desktop and mobile shell around Ticketer's web app (apps/web, built client-only with
 //! `NUXT_TARGET=native`). The pages are bundled; the server is chosen at runtime. This side keeps the saved servers,
-//! signs in through the system browser, holds the tokens, loads server files with them, and adds the tray, updates
-//! and notifications.
+//! signs in through the system browser, holds the tokens, loads server files with them, and adds the tray, updates,
+//! notifications and, on phones, push notifications.
 
 mod auth;
 pub mod core;
 mod error;
 mod proxy;
+mod push;
 mod secure_store;
 mod servers;
 #[cfg(desktop)]
@@ -95,6 +96,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_tenzi_push::init())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -162,6 +164,9 @@ pub fn run() {
             proxy::file_open,
             proxy::open_external,
             proxy::notify,
+            push::push_register,
+            push::push_unregister,
+            push::push_take_opened,
             updates::update_check,
             updates::update_install,
         ])

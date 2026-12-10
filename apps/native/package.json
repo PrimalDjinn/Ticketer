@@ -12,7 +12,8 @@
     "android:dev": "node scripts/tauri.mjs android dev",
     "android:build": "node scripts/tauri.mjs android build --apk --aab",
     "ios:build": "node scripts/tauri.mjs ios build",
-    "icons": "tauri icon icons/icon.svg -o src-tauri/icons"
+    "icons": "tauri icon icons/icon.svg -o src-tauri/icons",
+    "test": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0"

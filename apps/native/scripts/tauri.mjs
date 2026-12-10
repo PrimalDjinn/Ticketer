@@ -13,14 +13,17 @@
 //   TENZI_UPDATE_URL            latest.json address (default: the newest GitHub release of ChibaLLC/Ticketer)
 //   TENZI_VERSION               version to stamp (CI: the tag without the v)
 //   ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD   Android release signing
+//   TENZI_GOOGLE_SERVICES_JSON  the Firebase project's google-services.json (contents), for FCM pushes on Android;
+//                               or TENZI_GOOGLE_SERVICES_FILE, its path. Without it, Android uses UnifiedPush only.
 //
 // Without an updater key, local release builds get a throwaway one (in .tauri/, never committed) so the updater
 // path is exercised; CI builds without the secret ship with updates turned off. Without an Android keystore, a
 // throwaway one is made: such APKs install, but can't update an install signed with another key.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { writeFirebaseResources } from './firebase.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const work = join(root, '.tauri')
@@ -197,10 +200,36 @@ if (platform === 'android' && command !== 'init') {
     androidSigning()
     patchGradle()
   }
+  const fcm = writeFirebaseResources(join(androidDir, 'app', 'src', 'main', 'res', 'values', 'tenzi-firebase.xml'))
+  if (!fcm)
+    notice(
+      'No FCM',
+      'No TENZI_GOOGLE_SERVICES_JSON: this Android build gets pushes through UnifiedPush (e.g. ntfy) only.',
+    )
 }
-if (platform === 'ios' && command !== 'init' && !existsSync(join(srcTauri, 'gen', 'apple'))) {
-  if (process.platform !== 'darwin') throw new Error('iOS builds need macOS with Xcode.')
-  tauriCli(['ios', 'init', '--ci'])
+
+// iOS: APNs needs the aps-environment entitlement in the generated Xcode project.
+function patchEntitlements(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'build') patchEntitlements(path)
+    else if (entry.name.endsWith('.entitlements')) {
+      const plist = readFileSync(path, 'utf8')
+      if (plist.includes('aps-environment')) continue
+      const apsEntry = `\n\t<key>aps-environment</key>\n\t<string>${releasing ? 'production' : 'development'}</string>`
+      writeFileSync(
+        path,
+        /<dict\s*\/>/.test(plist) ? plist.replace(/<dict\s*\/>/, `<dict>${apsEntry}\n</dict>`) : plist.replace('<dict>', `<dict>${apsEntry}`),
+      )
+    }
+  }
+}
+if (platform === 'ios' && command !== 'init') {
+  if (!existsSync(join(srcTauri, 'gen', 'apple'))) {
+    if (process.platform !== 'darwin') throw new Error('iOS builds need macOS with Xcode.')
+    tauriCli(['ios', 'init', '--ci'])
+  }
+  patchEntitlements(join(srcTauri, 'gen', 'apple'))
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
