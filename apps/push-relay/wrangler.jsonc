@@ -1,0 +1,19 @@
+// The push relay as a Cloudflare Worker. Secrets (wrangler secret put): RELAY_KEYS, FCM_SERVICE_ACCOUNT,
+// APNS_KEY_ID, APNS_TEAM_ID, APNS_PRIVATE_KEY. See README.md.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "ticketer-push-relay",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // The app's bundle identifier (apps/native/src-tauri/tauri.conf.json), sent to APNs as apns-topic.
+    "APNS_TOPIC": "llc.chiba.tenzi",
+    // production, or sandbox for development builds of the iOS app.
+    "APNS_ENVIRONMENT": "production",
+    // Pushes each relay key may send per minute (per Worker instance; the binding below limits requests globally).
+    "RATE_LIMIT_PER_MINUTE": "600"
+  },
+  // Requests per relay key, across every Cloudflare location (a request carries up to 100 pushes).
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "4720", "simple": { "limit": 120, "period": 60 } }]
+}

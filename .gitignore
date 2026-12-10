@@ -33,3 +33,6 @@ apps/native/.tauri
 signing.key
 signing.key.pub
 .native-server
+
+# Push relay (apps/push-relay): local settings for wrangler dev
+.dev.vars
