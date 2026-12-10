@@ -7,13 +7,21 @@ const body = z.discriminatedUnion('provider', [
   z.object({
     provider: z.enum(['fcm', 'apns']),
     platform: z.enum(['android', 'ios', 'desktop']),
-    token: z.string().trim().min(16).max(4096).regex(/^[\w:.-]+$/, 'Not a push token'),
+    token: z
+      .string()
+      .trim()
+      .min(16)
+      .max(4096)
+      .regex(/^[\w:.-]+$/, 'Not a push token'),
     appVersion,
   }),
   z.object({
     provider: z.literal('unifiedpush'),
     platform: z.literal('android'),
-    endpoint: z.url().max(2000).refine((v) => v.startsWith('https://'), 'UnifiedPush endpoints use https'),
+    endpoint: z
+      .url()
+      .max(2000)
+      .refine((v) => v.startsWith('https://'), 'UnifiedPush endpoints use https'),
     /** Web Push encryption keys (RFC 8291), when the app's UnifiedPush library made them. */
     keys: z.object({ p256dh: z.string().min(80).max(200), auth: z.string().min(16).max(64) }).optional(),
     appVersion,
@@ -27,7 +35,8 @@ const body = z.discriminatedUnion('provider', [
 export default defineEventHandler(async (event) => {
   const user = await requireMember(event)
   const grantId = currentAppGrant(event)
-  if (!grantId) throw createError({ status: 403, message: 'Only the desktop and mobile app registers phones for pushes' })
+  if (!grantId)
+    throw createError({ status: 403, message: 'Only the desktop and mobile app registers phones for pushes' })
   const input = await readValidatedBody(event, body.parse)
   const token = input.provider === 'unifiedpush' ? input.endpoint : input.token
   if (input.provider === 'unifiedpush') {
@@ -45,11 +54,17 @@ export default defineEventHandler(async (event) => {
     auth: input.provider === 'unifiedpush' ? (input.keys?.auth ?? null) : null,
     appVersion: input.appVersion ?? null,
   }
-  await db.delete(schema.pushDevices).where(and(eq(schema.pushDevices.grantId, grantId), ne(schema.pushDevices.token, token)))
+  await db
+    .delete(schema.pushDevices)
+    .where(and(eq(schema.pushDevices.grantId, grantId), ne(schema.pushDevices.token, token)))
   await db
     .insert(schema.pushDevices)
     .values(values)
     .onConflictDoUpdate({ target: schema.pushDevices.token, set: values })
-  useLogger('push').info('phone registered for pushes', { userId: user.id, provider: input.provider, platform: input.platform })
+  useLogger('push').info('phone registered for pushes', {
+    userId: user.id,
+    provider: input.provider,
+    platform: input.platform,
+  })
   return { ok: true, provider: input.provider }
 })

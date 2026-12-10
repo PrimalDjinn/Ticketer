@@ -2,7 +2,14 @@
  * The Ticketer server's side of the relay protocol (relay.ts): signs each request with the relay key, sends at most
  * `RELAY_BATCH` messages per request, and tries again after network errors, rate limits and server errors.
  */
-import { RELAY_BATCH, clampMessage, parseRelayKey, signRelayRequest, type RelayMessage, type RelayResult } from './relay.ts'
+import {
+  RELAY_BATCH,
+  clampMessage,
+  parseRelayKey,
+  signRelayRequest,
+  type RelayMessage,
+  type RelayResult,
+} from './relay.ts'
 
 export interface RelayClientOptions {
   /** The relay's address, e.g. `https://push.example.com`. */
@@ -45,18 +52,30 @@ export async function sendViaRelay(options: RelayClientOptions, messages: RelayM
       try {
         const response = await doFetch(endpoint, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', ...(options.userAgent && { 'user-agent': options.userAgent }), ...(await signRelayRequest(key, body)) },
+          headers: {
+            'content-type': 'application/json',
+            ...(options.userAgent && { 'user-agent': options.userAgent }),
+            ...(await signRelayRequest(key, body)),
+          },
           body,
         })
         if (response.ok) {
           const json = (await response.json().catch(() => null)) as { results?: RelayResult[] } | null
           if (!Array.isArray(json?.results)) throw new RelayError('The relay answered without results', response.status)
-          outcome = batch.map((m) => json.results!.find((r) => r.token === m.token) ?? { token: m.token, status: 'failed', error: 'no_result' })
+          outcome = batch.map(
+            (m) =>
+              json.results!.find((r) => r.token === m.token) ?? {
+                token: m.token,
+                status: 'failed',
+                error: 'no_result',
+              },
+          )
           break
         }
         const text = (await response.text().catch(() => '')).slice(0, 200)
         lastError = `${response.status} ${text}`.trim()
-        if (!RETRY_STATUS.has(response.status)) throw new RelayError(`The relay refused the request: ${lastError}`, response.status)
+        if (!RETRY_STATUS.has(response.status))
+          throw new RelayError(`The relay refused the request: ${lastError}`, response.status)
         const retryAfter = Number(response.headers.get('retry-after'))
         if (Number.isFinite(retryAfter) && retryAfter > 0) wait = Math.min(retryAfter * 1000, 10_000)
       } catch (error) {
@@ -65,7 +84,15 @@ export async function sendViaRelay(options: RelayClientOptions, messages: RelayM
       }
       if (attempt < attempts) await sleep(wait)
     }
-    results.push(...(outcome ?? batch.map((m): RelayResult => ({ token: m.token, status: 'failed', retryable: true, error: lastError || 'unreachable' }))))
+    results.push(
+      ...(outcome ??
+        batch.map((m): RelayResult => ({
+          token: m.token,
+          status: 'failed',
+          retryable: true,
+          error: lastError || 'unreachable',
+        }))),
+    )
   }
   return results
 }

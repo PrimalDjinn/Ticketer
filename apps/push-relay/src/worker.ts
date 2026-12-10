@@ -14,7 +14,9 @@ export default {
     try {
       return await cached.handle(request)
     } catch (error) {
-      console.error(JSON.stringify({ message: 'relay error', error: error instanceof Error ? error.message : String(error) }))
+      console.error(
+        JSON.stringify({ message: 'relay error', error: error instanceof Error ? error.message : String(error) }),
+      )
       return Response.json({ error: 'relay_error' }, { status: 500 })
     }
   },

@@ -27,18 +27,28 @@ export function parseServiceAccount(json: string): ServiceAccount {
   }
   const account = value as Partial<ServiceAccount>
   for (const field of ['project_id', 'client_email', 'private_key'] as const) {
-    if (typeof account[field] !== 'string' || !account[field]) throw new Error(`The FCM service account has no ${field}`)
+    if (typeof account[field] !== 'string' || !account[field])
+      throw new Error(`The FCM service account has no ${field}`)
   }
   return account as ServiceAccount
 }
 
 /** The signed assertion a service account trades for an access token (RFC 7523). */
-export async function serviceAccountAssertion(account: ServiceAccount, options: { now?: number; audience?: string } = {}) {
+export async function serviceAccountAssertion(
+  account: ServiceAccount,
+  options: { now?: number; audience?: string } = {},
+) {
   const iat = Math.floor((options.now ?? Date.now()) / 1000)
   const key = await importPrivateKey(account.private_key, 'RS256')
   return signJwt(
     { typ: 'JWT' },
-    { iss: account.client_email, scope: FCM_SCOPE, aud: options.audience ?? account.token_uri ?? GOOGLE_TOKEN_URL, iat, exp: iat + 3600 },
+    {
+      iss: account.client_email,
+      scope: FCM_SCOPE,
+      aud: options.audience ?? account.token_uri ?? GOOGLE_TOKEN_URL,
+      iat,
+      exp: iat + 3600,
+    },
     key,
     'RS256',
   )
@@ -90,14 +100,21 @@ export class FcmClient {
     const cached = this.token && (await this.token.catch(() => null))
     if (!force && cached && cached.expiresAt - Date.now() > 300_000) return cached.value
     this.token = (async () => {
-      const assertion = await serviceAccountAssertion(this.account, { audience: this.account.token_uri ?? GOOGLE_TOKEN_URL })
+      const assertion = await serviceAccountAssertion(this.account, {
+        audience: this.account.token_uri ?? GOOGLE_TOKEN_URL,
+      })
       const response = await this.fetch(this.oauthUrl, {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }).toString(),
       })
-      const json = (await response.json().catch(() => null)) as { access_token?: string; expires_in?: number; error?: string } | null
-      if (!response.ok || !json?.access_token) throw new Error(`Google refused the service account (${response.status} ${json?.error ?? ''})`.trim())
+      const json = (await response.json().catch(() => null)) as {
+        access_token?: string
+        expires_in?: number
+        error?: string
+      } | null
+      if (!response.ok || !json?.access_token)
+        throw new Error(`Google refused the service account (${response.status} ${json?.error ?? ''})`.trim())
       return { value: json.access_token, expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000 }
     })()
     this.token.catch(() => (this.token = null))
@@ -124,13 +141,24 @@ export class FcmClient {
       return { status: 'failed', retryable: true, error: error instanceof Error ? error.message : String(error) }
     }
     if (response.ok) return { status: 'sent' }
-    const json = (await response.json().catch(() => null)) as { error?: { status?: string; message?: string; details?: { errorCode?: string }[] } } | null
-    const code = json?.error?.details?.find((d) => d.errorCode)?.errorCode ?? json?.error?.status ?? String(response.status)
+    const json = (await response.json().catch(() => null)) as {
+      error?: { status?: string; message?: string; details?: { errorCode?: string }[] }
+    } | null
+    const code =
+      json?.error?.details?.find((d) => d.errorCode)?.errorCode ?? json?.error?.status ?? String(response.status)
     if (response.status === 401) this.token = null
     // UNREGISTERED (404): the app was uninstalled or the token rotated. INVALID_ARGUMENT on a token: it never existed.
-    if (code === 'UNREGISTERED' || response.status === 404 || (code === 'INVALID_ARGUMENT' && /token/i.test(json?.error?.message ?? ''))) {
+    if (
+      code === 'UNREGISTERED' ||
+      response.status === 404 ||
+      (code === 'INVALID_ARGUMENT' && /token/i.test(json?.error?.message ?? ''))
+    ) {
       return { status: 'invalid', error: code }
     }
-    return { status: 'failed', retryable: response.status === 429 || response.status >= 500 || response.status === 401, error: code }
+    return {
+      status: 'failed',
+      retryable: response.status === 429 || response.status >= 500 || response.status === 401,
+      error: code,
+    }
   }
 }

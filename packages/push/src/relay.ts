@@ -34,7 +34,11 @@ export const RELAY_CLOCK_SKEW_S = 300
 
 export const LIMITS = { title: 200, body: 500, link: 2000, server: 500, tag: 100, token: 4096 } as const
 
-export const RELAY_HEADERS = { key: 'x-relay-key', timestamp: 'x-relay-timestamp', signature: 'x-relay-signature' } as const
+export const RELAY_HEADERS = {
+  key: 'x-relay-key',
+  timestamp: 'x-relay-timestamp',
+  signature: 'x-relay-signature',
+} as const
 
 export interface RelayKey {
   id: string
@@ -59,7 +63,13 @@ export function parseRelayKeys(value: string | undefined): Map<string, string> {
 }
 
 async function hmac(secret: string, text: string) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
   return new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)))
 }
 
@@ -72,10 +82,16 @@ export async function signRelayRequest(key: RelayKey, body: string, now = Date.n
   }
 }
 
-export type RelayAuth = { ok: true; keyId: string } | { ok: false; reason: 'missing' | 'unknown_key' | 'stale' | 'bad_signature' }
+export type RelayAuth =
+  { ok: true; keyId: string } | { ok: false; reason: 'missing' | 'unknown_key' | 'stale' | 'bad_signature' }
 
 /** Checks a request's signature against the relay's keys, in constant time. */
-export async function verifyRelayRequest(keys: Map<string, string>, headers: Headers, body: string, now = Date.now()): Promise<RelayAuth> {
+export async function verifyRelayRequest(
+  keys: Map<string, string>,
+  headers: Headers,
+  body: string,
+  now = Date.now(),
+): Promise<RelayAuth> {
   const id = headers.get(RELAY_HEADERS.key)
   const timestamp = headers.get(RELAY_HEADERS.timestamp)
   const signature = headers.get(RELAY_HEADERS.signature)
@@ -97,7 +113,8 @@ export async function verifyRelayRequest(keys: Map<string, string>, headers: Hea
 
 /** Trims a message to the protocol's limits (the relay refuses longer fields). */
 export function clampMessage(message: RelayMessage): RelayMessage {
-  const cut = (value: string | undefined, max: number) => (value === undefined ? undefined : value.length > max ? `${value.slice(0, max - 1)}…` : value)
+  const cut = (value: string | undefined, max: number) =>
+    value === undefined ? undefined : value.length > max ? `${value.slice(0, max - 1)}…` : value
   return {
     provider: message.provider,
     token: message.token,

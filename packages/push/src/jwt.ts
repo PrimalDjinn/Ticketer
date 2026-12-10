@@ -19,13 +19,24 @@ export async function importPrivateKey(pem: string, algorithm: JwtAlgorithm): Pr
     .replace(/\s+/g, '')
   if (!body) throw new Error('The private key is empty')
   try {
-    return await crypto.subtle.importKey('pkcs8', fromBase64url(body.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')), ALGORITHMS[algorithm].import, false, ['sign'])
+    return await crypto.subtle.importKey(
+      'pkcs8',
+      fromBase64url(body.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')),
+      ALGORITHMS[algorithm].import,
+      false,
+      ['sign'],
+    )
   } catch {
     throw new Error(`The private key is not a PKCS #8 ${algorithm === 'RS256' ? 'RSA' : 'P-256'} key in PEM`)
   }
 }
 
-export async function signJwt(header: Record<string, unknown>, claims: Record<string, unknown>, key: CryptoKey, algorithm: JwtAlgorithm) {
+export async function signJwt(
+  header: Record<string, unknown>,
+  claims: Record<string, unknown>,
+  key: CryptoKey,
+  algorithm: JwtAlgorithm,
+) {
   const input = `${toBase64url(JSON.stringify({ ...header, alg: algorithm }))}.${toBase64url(JSON.stringify(claims))}`
   const signature = await crypto.subtle.sign(ALGORITHMS[algorithm].sign, key, new TextEncoder().encode(input))
   return `${input}.${toBase64url(signature)}`

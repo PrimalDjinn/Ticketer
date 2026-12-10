@@ -31,10 +31,21 @@ export const http2Fetch: typeof fetch = async (input, init = {}) => {
     stream.setTimeout(15_000, () => stream.close(constants.NGHTTP2_CANCEL))
     stream.on('response', (h) => {
       status = Number(h[constants.HTTP2_HEADER_STATUS])
-      responseHeaders = new Headers(Object.entries(h).flatMap(([k, v]) => (k.startsWith(':') || v === undefined ? [] : [[k, String(v)] as [string, string]])))
+      responseHeaders = new Headers(
+        Object.entries(h).flatMap(([k, v]) =>
+          k.startsWith(':') || v === undefined ? [] : [[k, String(v)] as [string, string]],
+        ),
+      )
     })
     stream.on('data', (chunk: Buffer) => chunks.push(chunk))
-    stream.on('end', () => resolve(new Response(status === 204 || status === 304 ? null : Buffer.concat(chunks), { status, headers: responseHeaders })))
+    stream.on('end', () =>
+      resolve(
+        new Response(status === 204 || status === 304 ? null : Buffer.concat(chunks), {
+          status,
+          headers: responseHeaders,
+        }),
+      ),
+    )
     stream.on('error', reject)
     stream.end(typeof init.body === 'string' ? init.body : undefined)
   })

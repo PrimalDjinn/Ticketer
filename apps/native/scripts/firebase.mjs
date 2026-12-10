@@ -9,7 +9,8 @@ import { dirname } from 'node:path'
 
 export const PACKAGE = 'llc.chiba.tenzi'
 
-const escape = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, "\\'").replace(/"/g, '\\"')
+const escape = (value) =>
+  String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, "\\'").replace(/"/g, '\\"')
 
 /** The resources for one google-services.json, for the app's package. */
 export function firebaseResources(json, packageName = PACKAGE) {
@@ -36,7 +37,9 @@ export function firebaseResources(json, packageName = PACKAGE) {
 
 /** Writes (or, without a configuration, removes) the resources in the generated Android project. Returns whether FCM is on. */
 export function writeFirebaseResources(file, env = process.env) {
-  const raw = env.TENZI_GOOGLE_SERVICES_JSON || (env.TENZI_GOOGLE_SERVICES_FILE && readFileSync(env.TENZI_GOOGLE_SERVICES_FILE, 'utf8'))
+  const raw =
+    env.TENZI_GOOGLE_SERVICES_JSON ||
+    (env.TENZI_GOOGLE_SERVICES_FILE && readFileSync(env.TENZI_GOOGLE_SERVICES_FILE, 'utf8'))
   if (!raw) {
     if (existsSync(file)) rmSync(file)
     return false

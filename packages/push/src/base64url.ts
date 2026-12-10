@@ -1,6 +1,11 @@
 /** base64url without padding (RFC 4648 §5), for JWTs and Web Push keys. */
 export function toBase64url(bytes: Uint8Array | ArrayBuffer | string) {
-  const data = typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
+  const data =
+    typeof bytes === 'string'
+      ? new TextEncoder().encode(bytes)
+      : bytes instanceof Uint8Array
+        ? bytes
+        : new Uint8Array(bytes)
   let binary = ''
   for (let i = 0; i < data.length; i += 0x8000) binary += String.fromCharCode(...data.subarray(i, i + 0x8000))
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')

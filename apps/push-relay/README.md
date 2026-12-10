@@ -24,27 +24,27 @@ content-type: application/json
 The answer has a result for each token: `sent`, `invalid` (the server forgets that phone) or `failed` (with
 `retryable` when worth trying again). The protocol is in `packages/push/src/relay.ts`.
 
-| Answer | Meaning |
-| --- | --- |
-| `200` | Results for every message |
-| `400` | Not 1 to 100 messages, or a field is missing or too long (title 200, body 500, link 2000 characters) |
-| `401` | Unknown key, wrong signature, or a timestamp more than 5 minutes from the relay's clock |
-| `413` | Body over 256 KB |
-| `429` | The key's limit is used up; `Retry-After` says when to try again |
+| Answer | Meaning                                                                                              |
+| ------ | ---------------------------------------------------------------------------------------------------- |
+| `200`  | Results for every message                                                                            |
+| `400`  | Not 1 to 100 messages, or a field is missing or too long (title 200, body 500, link 2000 characters) |
+| `401`  | Unknown key, wrong signature, or a timestamp more than 5 minutes from the relay's clock              |
+| `413`  | Body over 256 KB                                                                                     |
+| `429`  | The key's limit is used up; `Retry-After` says when to try again                                     |
 
 ## Settings
 
-| Name | Kind | What |
-| --- | --- | --- |
-| `RELAY_KEYS` | Secret | The keys servers may use, `<id>.<secret>`, separated by commas or new lines. Secrets are at least 32 characters. |
-| `FCM_SERVICE_ACCOUNT` | Secret | The Firebase project's service account, the whole JSON file on one line. |
-| `APNS_KEY_ID` | Secret | The APNs key's ID (10 characters). |
-| `APNS_TEAM_ID` | Secret | The Apple developer team ID (10 characters). |
-| `APNS_PRIVATE_KEY` | Secret | The `.p8` file's contents. |
-| `APNS_TOPIC` | Variable | The app's bundle ID. Default `llc.chiba.tenzi`. |
-| `APNS_ENVIRONMENT` | Variable | `production` (default), or `sandbox` for development builds of the iOS app. |
-| `RATE_LIMIT_PER_MINUTE` | Variable | Pushes each key may send per minute, per Worker instance or Node process. Default 600. |
-| `RATE_LIMITER` | Binding | Cloudflare's rate limiting: 120 requests per key per minute across every location (`wrangler.jsonc`). |
+| Name                    | Kind     | What                                                                                                             |
+| ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| `RELAY_KEYS`            | Secret   | The keys servers may use, `<id>.<secret>`, separated by commas or new lines. Secrets are at least 32 characters. |
+| `FCM_SERVICE_ACCOUNT`   | Secret   | The Firebase project's service account, the whole JSON file on one line.                                         |
+| `APNS_KEY_ID`           | Secret   | The APNs key's ID (10 characters).                                                                               |
+| `APNS_TEAM_ID`          | Secret   | The Apple developer team ID (10 characters).                                                                     |
+| `APNS_PRIVATE_KEY`      | Secret   | The `.p8` file's contents.                                                                                       |
+| `APNS_TOPIC`            | Variable | The app's bundle ID. Default `llc.chiba.tenzi`.                                                                  |
+| `APNS_ENVIRONMENT`      | Variable | `production` (default), or `sandbox` for development builds of the iOS app.                                      |
+| `RATE_LIMIT_PER_MINUTE` | Variable | Pushes each key may send per minute, per Worker instance or Node process. Default 600.                           |
+| `RATE_LIMITER`          | Binding  | Cloudflare's rate limiting: 120 requests per key per minute across every location (`wrangler.jsonc`).            |
 
 Without FCM or APNs settings, the relay answers `failed` with `fcm_not_configured` or `apns_not_configured` for those
 messages.

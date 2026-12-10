@@ -84,7 +84,9 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
 function validMessage(value: unknown): value is RelayMessage {
   if (!value || typeof value !== 'object') return false
   const m = value as Record<string, unknown>
-  const text = (key: string, max: number, required = false) => (m[key] === undefined && !required) || (typeof m[key] === 'string' && (m[key] as string).length <= max && (!required || !!m[key]))
+  const text = (key: string, max: number, required = false) =>
+    (m[key] === undefined && !required) ||
+    (typeof m[key] === 'string' && (m[key] as string).length <= max && (!required || !!m[key]))
   return (
     (m.provider === 'fcm' || m.provider === 'apns') &&
     text('token', LIMITS.token, true) &&
@@ -110,7 +112,11 @@ export function createRelay(env: RelayEnv, deps: RelayDeps = {}) {
   const budget = new MinuteBudget(Number(env.RATE_LIMIT_PER_MINUTE) || 600)
 
   const fcm = env.FCM_SERVICE_ACCOUNT
-    ? new FcmClient(parseServiceAccount(env.FCM_SERVICE_ACCOUNT), { fetch: deps.fetch, oauthUrl: env.FCM_OAUTH_URL || undefined, apiUrl: env.FCM_API_URL || undefined })
+    ? new FcmClient(parseServiceAccount(env.FCM_SERVICE_ACCOUNT), {
+        fetch: deps.fetch,
+        oauthUrl: env.FCM_OAUTH_URL || undefined,
+        apiUrl: env.FCM_API_URL || undefined,
+      })
     : null
   const apns =
     env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_PRIVATE_KEY
@@ -156,8 +162,13 @@ export function createRelay(env: RelayEnv, deps: RelayDeps = {}) {
     } catch {
       return json(400, { error: 'invalid_json' })
     }
-    if (!Array.isArray(messages) || !messages.length || messages.length > RELAY_BATCH) return json(400, { error: 'invalid_request', reason: `send 1 to ${RELAY_BATCH} messages` })
-    if (!messages.every(validMessage)) return json(400, { error: 'invalid_request', reason: 'a message is missing fields or has fields that are too long' })
+    if (!Array.isArray(messages) || !messages.length || messages.length > RELAY_BATCH)
+      return json(400, { error: 'invalid_request', reason: `send 1 to ${RELAY_BATCH} messages` })
+    if (!messages.every(validMessage))
+      return json(400, {
+        error: 'invalid_request',
+        reason: 'a message is missing fields or has fields that are too long',
+      })
 
     if (env.RATE_LIMITER && !(await env.RATE_LIMITER.limit({ key: auth.keyId })).success) {
       log('rate limited', { key: auth.keyId, by: 'requests' })

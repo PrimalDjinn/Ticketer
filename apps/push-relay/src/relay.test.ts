@@ -11,7 +11,11 @@ async function pem(key: CryptoKey) {
 const KEY = 'rk_acme.0123456789abcdefghijklmnopqrstuvwxyzABCD'
 
 async function setup(overrides: Partial<RelayEnv> = {}) {
-  const rsa = (await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign'])) as CryptoKeyPair
+  const rsa = (await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true,
+    ['sign'],
+  )) as CryptoKeyPair
   const ec = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair
   const upstream: { url: string; body: string }[] = []
   const logs: Record<string, unknown>[] = []
@@ -20,7 +24,9 @@ async function setup(overrides: Partial<RelayEnv> = {}) {
     if (url === 'http://google.mock/token') return Response.json({ access_token: 'ya29.mock', expires_in: 3600 })
     if (url.startsWith('http://fcm.mock/')) {
       const token = JSON.parse(String(init.body)).message.token as string
-      return token === 'fcm-gone' ? Response.json({ error: { status: 'NOT_FOUND', details: [{ errorCode: 'UNREGISTERED' }] } }, { status: 404 }) : Response.json({ name: 'm/1' })
+      return token === 'fcm-gone'
+        ? Response.json({ error: { status: 'NOT_FOUND', details: [{ errorCode: 'UNREGISTERED' }] } }, { status: 404 })
+        : Response.json({ name: 'm/1' })
     }
     if (url.startsWith('http://apple.mock/3/device/')) return new Response(null, { status: 200 })
     return new Response('unexpected', { status: 500 })
@@ -28,7 +34,11 @@ async function setup(overrides: Partial<RelayEnv> = {}) {
   let clock = Date.UTC(2026, 11, 10, 12, 0, 5)
   const env: RelayEnv = {
     RELAY_KEYS: `${KEY}\nrk_other.${'z'.repeat(40)}`,
-    FCM_SERVICE_ACCOUNT: JSON.stringify({ project_id: 'tenzi', client_email: 'relay@tenzi.iam.gserviceaccount.com', private_key: await pem(rsa.privateKey) }),
+    FCM_SERVICE_ACCOUNT: JSON.stringify({
+      project_id: 'tenzi',
+      client_email: 'relay@tenzi.iam.gserviceaccount.com',
+      private_key: await pem(rsa.privateKey),
+    }),
     FCM_OAUTH_URL: 'http://google.mock/token',
     FCM_API_URL: 'http://fcm.mock',
     APNS_KEY_ID: 'ABC123DEFG',
@@ -38,21 +48,42 @@ async function setup(overrides: Partial<RelayEnv> = {}) {
     RATE_LIMIT_PER_MINUTE: '5',
     ...overrides,
   }
-  const handle = createRelay(env, { fetch, now: () => clock, log: (message, fields) => logs.push({ message, ...fields }) })
+  const handle = createRelay(env, {
+    fetch,
+    now: () => clock,
+    log: (message, fields) => logs.push({ message, ...fields }),
+  })
   async function send(messages: RelayMessage[], key = KEY, options: { tamper?: boolean } = {}) {
     const body = JSON.stringify({ messages })
     const headers = await signRelayRequest(parseRelayKey(key), body, clock)
-    return handle(new Request('http://relay.test/v1/send', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: options.tamper ? body.replace('Acme', 'Evil') : body }))
+    return handle(
+      new Request('http://relay.test/v1/send', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: options.tamper ? body.replace('Acme', 'Evil') : body,
+      }),
+    )
   }
   return { handle, send, upstream, logs, tick: (ms: number) => (clock += ms) }
 }
 
-const fcm = (token: string): RelayMessage => ({ provider: 'fcm', token, title: 'Acme', body: 'Jane mentioned you', link: '/tickets/1', server: 'https://tickets.example.com' })
+const fcm = (token: string): RelayMessage => ({
+  provider: 'fcm',
+  token,
+  title: 'Acme',
+  body: 'Jane mentioned you',
+  link: '/tickets/1',
+  server: 'https://tickets.example.com',
+})
 
 describe('push relay', () => {
   it('forwards signed requests to FCM and APNs and reports each token', async () => {
     const { send, upstream, logs } = await setup()
-    const response = await send([fcm('fcm-1'), fcm('fcm-gone'), { provider: 'apns', token: 'a'.repeat(64), title: 'Acme', link: '/tickets/2' }])
+    const response = await send([
+      fcm('fcm-1'),
+      fcm('fcm-gone'),
+      { provider: 'apns', token: 'a'.repeat(64), title: 'Acme', link: '/tickets/2' },
+    ])
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       results: [
@@ -63,7 +94,12 @@ describe('push relay', () => {
     })
     const sent = upstream.filter((u) => u.url === 'http://fcm.mock/v1/projects/tenzi/messages:send')
     expect(sent).toHaveLength(2)
-    expect(JSON.parse(sent[0]!.body).message.data).toEqual({ title: 'Acme', body: 'Jane mentioned you', link: '/tickets/1', server: 'https://tickets.example.com' })
+    expect(JSON.parse(sent[0]!.body).message.data).toEqual({
+      title: 'Acme',
+      body: 'Jane mentioned you',
+      link: '/tickets/1',
+      server: 'https://tickets.example.com',
+    })
     expect(upstream.some((u) => u.url === `http://apple.mock/3/device/${'a'.repeat(64)}`)).toBe(true)
     // Logs hold counts, never tokens or content.
     expect(JSON.stringify(logs)).not.toMatch(/fcm-1|Jane|tickets/)
@@ -72,7 +108,9 @@ describe('push relay', () => {
 
   it('refuses unsigned, tampered, stale and unknown-key requests', async () => {
     const { handle, send, tick, upstream } = await setup()
-    const plain = await handle(new Request('http://relay.test/v1/send', { method: 'POST', body: JSON.stringify({ messages: [fcm('x')] }) }))
+    const plain = await handle(
+      new Request('http://relay.test/v1/send', { method: 'POST', body: JSON.stringify({ messages: [fcm('x')] }) }),
+    )
     expect(plain.status).toBe(401)
     expect((await send([fcm('x')], KEY, { tamper: true })).status).toBe(401)
     expect((await send([fcm('x')], `rk_stranger.${'q'.repeat(40)}`)).status).toBe(401)
@@ -112,7 +150,9 @@ describe('push relay', () => {
   it('answers failed for a provider that is not set up', async () => {
     const { send } = await setup({ APNS_KEY_ID: undefined })
     const response = await send([{ provider: 'apns', token: 'b'.repeat(64), title: 'Acme' }])
-    expect(await response.json()).toEqual({ results: [{ token: 'b'.repeat(64), status: 'failed', error: 'apns_not_configured' }] })
+    expect(await response.json()).toEqual({
+      results: [{ token: 'b'.repeat(64), status: 'failed', error: 'apns_not_configured' }],
+    })
   })
 
   it('reports its health without secrets', async () => {
@@ -131,18 +171,30 @@ describe('HTTP/2 fetch (APNs from the Node server)', () => {
       let body = ''
       req.on('data', (c) => (body += c))
       req.on('end', () => {
-        seen.push({ method: req.method, path: req.url, topic: req.headers['apns-topic'], version: req.httpVersion, body })
+        seen.push({
+          method: req.method,
+          path: req.url,
+          topic: req.headers['apns-topic'],
+          version: req.httpVersion,
+          body,
+        })
         res.writeHead(410, { 'content-type': 'application/json', 'apns-id': 'x' }).end('{"reason":"Unregistered"}')
       })
     })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     const { port } = server.address() as { port: number }
     try {
-      const response = await http2Fetch(`http://127.0.0.1:${port}/3/device/abc`, { method: 'POST', headers: { 'apns-topic': 'llc.chiba.tenzi' }, body: '{"aps":{}}' })
+      const response = await http2Fetch(`http://127.0.0.1:${port}/3/device/abc`, {
+        method: 'POST',
+        headers: { 'apns-topic': 'llc.chiba.tenzi' },
+        body: '{"aps":{}}',
+      })
       expect(response.status).toBe(410)
       expect(response.headers.get('apns-id')).toBe('x')
       expect(await response.json()).toEqual({ reason: 'Unregistered' })
-      expect(seen).toEqual([{ method: 'POST', path: '/3/device/abc', topic: 'llc.chiba.tenzi', version: '2.0', body: '{"aps":{}}' }])
+      expect(seen).toEqual([
+        { method: 'POST', path: '/3/device/abc', topic: 'llc.chiba.tenzi', version: '2.0', body: '{"aps":{}}' },
+      ])
     } finally {
       server.close()
     }

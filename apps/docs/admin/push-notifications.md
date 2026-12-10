@@ -17,12 +17,12 @@ Browsers get push notifications without any setup. See [Get notifications](/use/
 When someone is notified, Ticketer also sends a push to each phone where they signed in to the app and allowed
 notifications.
 
-| Phone | How the push travels | Setup on your server |
-| --- | --- | --- |
-| Android with Google Play services | Firebase Cloud Messaging (FCM), through a push relay or your own Firebase project | A relay key, or `NUXT_FCM_SERVICE_ACCOUNT` |
-| Android with a UnifiedPush app such as [ntfy](https://ntfy.sh), and no Google Play services or no Firebase in the build | Straight from your server to the phone's UnifiedPush server, encrypted | None |
-| iPhone and iPad | The Apple Push Notification service (APNs), through a push relay | A relay key |
-| Computers | No push service: the app shows notifications while it runs | None |
+| Phone                                                                                                                   | How the push travels                                                              | Setup on your server                       |
+| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------ |
+| Android with Google Play services                                                                                       | Firebase Cloud Messaging (FCM), through a push relay or your own Firebase project | A relay key, or `NUXT_FCM_SERVICE_ACCOUNT` |
+| Android with a UnifiedPush app such as [ntfy](https://ntfy.sh), and no Google Play services or no Firebase in the build | Straight from your server to the phone's UnifiedPush server, encrypted            | None                                       |
+| iPhone and iPad                                                                                                         | The Apple Push Notification service (APNs), through a push relay                  | A relay key                                |
+| Computers                                                                                                               | No push service: the app shows notifications while it runs                        | None                                       |
 
 FCM and APNs only accept pushes signed with the credentials of whoever publishes the app, and your server can't hold
 those. That's what the push relay is for: your server sends each push to the relay, signed with your relay key, and
@@ -36,10 +36,10 @@ about what happened, the page to open, and your server's address.
 1. Go to **Settings** > **Push notifications**.
 2. Under **What pushes say**, choose an option:
 
-   | Option | The push shows |
-   | --- | --- |
+   | Option                   | The push shows                                                                                                                   |
+   | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
    | **Title only** (default) | What happened and where, such as `Jane replied on “Printer jams”`. Chat messages show `Sam sent a message`, without the message. |
-   | **Title and first line** | The notification as it shows in the app, plus the first line of the reply or comment. |
+   | **Title and first line** | The notification as it shows in the app, plus the first line of the reply or comment.                                            |
 
 3. Select **Save**.
 
@@ -55,10 +55,10 @@ Choose one:
 - **A relay key**: for the Tenzi app as published. Get a key and the relay's address from whoever runs the relay,
   then set:
 
-  | Variable | Example |
-  | --- | --- |
+  | Variable              | Example                    |
+  | --------------------- | -------------------------- |
   | `NUXT_PUSH_RELAY_URL` | `https://push.example.com` |
-  | `NUXT_PUSH_RELAY_KEY` | `rk_acme.<secret>` |
+  | `NUXT_PUSH_RELAY_KEY` | `rk_acme.<secret>`         |
 
 - **Your own push relay**: deploy `apps/push-relay` from the repository with your own Firebase project and APNs key,
   make keys for your servers, and set the two variables above. The steps are in `apps/push-relay/README.md`.
@@ -81,13 +81,13 @@ other phones only see notifications while the app is open.
 
 ## Troubleshooting
 
-| Problem | What to do |
-| --- | --- |
-| **Delivery** says **Off: no push relay is set up** | Set `NUXT_PUSH_RELAY_URL` and `NUXT_PUSH_RELAY_KEY`, then restart. |
-| **Delivery** shows an error about `NUXT_FCM_SERVICE_ACCOUNT` | Paste the whole service account JSON file, on one line. |
-| The server log shows `the push relay refused the request` with `401` | The relay key is wrong or was revoked, or the server's clock is more than 5 minutes off. |
-| The log shows `429` | The relay's limit for your key is used up for this minute. The pushes are skipped; the notifications stay in the app. |
-| An Android phone without Google Play services gets nothing | Install a UnifiedPush app such as ntfy, then open Tenzi again. |
+| Problem                                                              | What to do                                                                                                            |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Delivery** says **Off: no push relay is set up**                   | Set `NUXT_PUSH_RELAY_URL` and `NUXT_PUSH_RELAY_KEY`, then restart.                                                    |
+| **Delivery** shows an error about `NUXT_FCM_SERVICE_ACCOUNT`         | Paste the whole service account JSON file, on one line.                                                               |
+| The server log shows `the push relay refused the request` with `401` | The relay key is wrong or was revoked, or the server's clock is more than 5 minutes off.                              |
+| The log shows `429`                                                  | The relay's limit for your key is used up for this minute. The pushes are skipped; the notifications stay in the app. |
+| An Android phone without Google Play services gets nothing           | Install a UnifiedPush app such as ntfy, then open Tenzi again.                                                        |
 
 Push errors are in the server log under the tag `[push]`.
 

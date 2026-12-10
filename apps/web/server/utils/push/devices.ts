@@ -11,7 +11,14 @@
 import type { H3Event } from 'h3'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { FcmClient, parseServiceAccount, sendViaRelay, type PushContent, type RelayMessage, type SendResult } from '@ticketer/push'
+import {
+  FcmClient,
+  parseServiceAccount,
+  sendViaRelay,
+  type PushContent,
+  type RelayMessage,
+  type SendResult,
+} from '@ticketer/push'
 import { db, schema } from 'hub:db'
 import { PUSH_CONTENT_MODES, pushContent, type PushContentMode, type PushNotice } from './payload'
 
@@ -87,7 +94,11 @@ type Outcome = 'sent' | 'gone' | 'failed'
 
 async function sendUnifiedPush(device: DeviceRow, content: PushContent, subject: string): Promise<Outcome> {
   if (device.p256dh && device.auth) {
-    return sendPush({ endpoint: device.token, p256dh: device.p256dh, auth: device.auth }, { ...content, body: content.body ?? '' }, { subject, urgency: 'high' })
+    return sendPush(
+      { endpoint: device.token, p256dh: device.p256dh, auth: device.auth },
+      { ...content, body: content.body ?? '' },
+      { subject, urgency: 'high' },
+    )
   }
   // A distributor without Web Push encryption takes the JSON as it is.
   try {
@@ -102,7 +113,10 @@ async function sendUnifiedPush(device: DeviceRow, content: PushContent, subject:
     if (response.status === 404 || response.status === 410) return 'gone'
     log.warn('UnifiedPush endpoint refused a message', { host: new URL(device.token).host, status: response.status })
   } catch (error) {
-    log.warn('UnifiedPush failed', { host: new URL(device.token).host, error: error instanceof Error ? error.message : String(error) })
+    log.warn('UnifiedPush failed', {
+      host: new URL(device.token).host,
+      error: error instanceof Error ? error.message : String(error),
+    })
   }
   return 'failed'
 }
@@ -140,7 +154,8 @@ export async function sendToDevices(event: H3Event, items: { device: DeviceRow; 
     items.map(async (item) => {
       const { device, content } = item
       if (device.provider === 'unifiedpush') outcomes.set(device.id, await sendUnifiedPush(device, content, subject))
-      else if (device.provider === 'fcm' && direct) outcomes.set(device.id, outcomeOf(await sendFcmDirect(direct, device, content)))
+      else if (device.provider === 'fcm' && direct)
+        outcomes.set(device.id, outcomeOf(await sendFcmDirect(direct, device, content)))
       else if (relay) viaRelay.push({ item, message: { provider: device.provider, token: device.token, ...content } })
       else {
         unconfigured.add(device.provider)
@@ -152,10 +167,17 @@ export async function sendToDevices(event: H3Event, items: { device: DeviceRow; 
 
   if (viaRelay.length && relay) {
     try {
-      const results = await sendViaRelay({ ...relay, userAgent: 'Ticketer push' }, viaRelay.map((v) => v.message))
+      const results = await sendViaRelay(
+        { ...relay, userAgent: 'Ticketer push' },
+        viaRelay.map((v) => v.message),
+      )
       viaRelay.forEach(({ item }, i) => outcomes.set(item.device.id, outcomeOf(results[i] ?? { status: 'failed' })))
       const errors = results.filter((r) => r.status === 'failed').map((r) => r.error ?? 'unknown')
-      if (errors.length) log.warn('the push relay could not deliver some pushes', { failed: errors.length, errors: [...new Set(errors)].slice(0, 5) })
+      if (errors.length)
+        log.warn('the push relay could not deliver some pushes', {
+          failed: errors.length,
+          errors: [...new Set(errors)].slice(0, 5),
+        })
     } catch (error) {
       log.error('the push relay refused the request', error instanceof Error ? error.message : String(error))
       for (const { item } of viaRelay) outcomes.set(item.device.id, 'failed')
@@ -168,12 +190,17 @@ export async function sendToDevices(event: H3Event, items: { device: DeviceRow; 
     await db.delete(schema.pushDevices).where(inList(schema.pushDevices.id, gone))
     log.info('forgot phones the push service no longer knows', { count: gone.length })
   }
-  if (sent.length) await db.update(schema.pushDevices).set({ lastSentAt: new Date() }).where(inList(schema.pushDevices.id, sent))
+  if (sent.length)
+    await db.update(schema.pushDevices).set({ lastSentAt: new Date() }).where(inList(schema.pushDevices.id, sent))
   return { sent: sent.length, failed: outcomes.size - sent.length - gone.length, removed: gone.length }
 }
 
 /** Phone pushes for freshly stored notifications (called by `notify` after the response). */
-export async function pushToDevices(event: H3Event, notices: (PushNotice & { userId: string })[], options: { skipUserIds?: Set<string> } = {}) {
+export async function pushToDevices(
+  event: H3Event,
+  notices: (PushNotice & { userId: string })[],
+  options: { skipUserIds?: Set<string> } = {},
+) {
   const userIds = [...new Set(notices.map((n) => n.userId))].filter((id) => !options.skipUserIds?.has(id))
   if (!userIds.length) return
   const devices = await db.select().from(schema.pushDevices).where(inList(schema.pushDevices.userId, userIds))
@@ -182,7 +209,9 @@ export async function pushToDevices(event: H3Event, notices: (PushNotice & { use
   const appName = brandName(branding, event)
   const server = publicRoot(event)
   const items = devices.flatMap((device) =>
-    notices.filter((n) => n.userId === device.userId).map((notice) => ({ device, content: pushContent(notice, { mode: mode as PushContentMode, appName, server }) })),
+    notices
+      .filter((n) => n.userId === device.userId)
+      .map((notice) => ({ device, content: pushContent(notice, { mode: mode as PushContentMode, appName, server }) })),
   )
   await sendToDevices(event, items)
 }

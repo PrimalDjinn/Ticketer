@@ -12,8 +12,8 @@
     // production, or sandbox for development builds of the iOS app.
     "APNS_ENVIRONMENT": "production",
     // Pushes each relay key may send per minute (per Worker instance; the binding below limits requests globally).
-    "RATE_LIMIT_PER_MINUTE": "600"
+    "RATE_LIMIT_PER_MINUTE": "600",
   },
   // Requests per relay key, across every Cloudflare location (a request carries up to 100 pushes).
-  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "4720", "simple": { "limit": 120, "period": 60 } }]
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "4720", "simple": { "limit": 120, "period": 60 } }],
 }

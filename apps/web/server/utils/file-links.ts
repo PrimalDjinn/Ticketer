@@ -24,10 +24,16 @@ function key() {
   })
 }
 
-const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-const decode = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+const encode = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+const decode = (text: string) =>
+  Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 
-const message = (fileId: number, userId: string, expiry: number) => new TextEncoder().encode(`file:${fileId}.${userId}.${expiry}`)
+const message = (fileId: number, userId: string, expiry: number) =>
+  new TextEncoder().encode(`file:${fileId}.${userId}.${expiry}`)
 
 export async function signFileLink(fileId: number, userId: string, now = Date.now()) {
   const expiry = now + FILE_LINK_TTL_MS
@@ -43,7 +49,12 @@ export async function fileLinkUser(fileId: number, token: string) {
   if (Number(expiry) < Date.now()) return null
   let valid = false
   try {
-    valid = await crypto.subtle.verify('HMAC', await key(), decode(signature!), message(fileId, userId!, Number(expiry)))
+    valid = await crypto.subtle.verify(
+      'HMAC',
+      await key(),
+      decode(signature!),
+      message(fileId, userId!, Number(expiry)),
+    )
   } catch {
     return null
   }

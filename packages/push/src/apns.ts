@@ -56,7 +56,8 @@ export class ApnsClient {
   }
 
   async providerToken() {
-    if (!this.token || Date.now() - this.token.at > TOKEN_REUSE_MS) this.token = { value: await apnsJwt(this.key), at: Date.now() }
+    if (!this.token || Date.now() - this.token.at > TOKEN_REUSE_MS)
+      this.token = { value: await apnsJwt(this.key), at: Date.now() }
     return this.token.value
   }
 
@@ -81,9 +82,20 @@ export class ApnsClient {
       return { status: 'failed', retryable: true, error: error instanceof Error ? error.message : String(error) }
     }
     if (response.ok) return { status: 'sent' }
-    const reason = ((await response.json().catch(() => null)) as { reason?: string } | null)?.reason ?? String(response.status)
-    if (response.status === 410 || reason === 'BadDeviceToken' || reason === 'Unregistered' || reason === 'DeviceTokenNotForTopic') return { status: 'invalid', error: reason }
+    const reason =
+      ((await response.json().catch(() => null)) as { reason?: string } | null)?.reason ?? String(response.status)
+    if (
+      response.status === 410 ||
+      reason === 'BadDeviceToken' ||
+      reason === 'Unregistered' ||
+      reason === 'DeviceTokenNotForTopic'
+    )
+      return { status: 'invalid', error: reason }
     if (reason === 'ExpiredProviderToken' || reason === 'InvalidProviderToken') this.token = null
-    return { status: 'failed', retryable: response.status === 429 || response.status >= 500 || reason === 'ExpiredProviderToken', error: reason }
+    return {
+      status: 'failed',
+      retryable: response.status === 429 || response.status >= 500 || reason === 'ExpiredProviderToken',
+      error: reason,
+    }
   }
 }

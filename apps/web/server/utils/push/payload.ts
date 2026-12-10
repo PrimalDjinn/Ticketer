@@ -58,7 +58,10 @@ export function plainFirstLine(markdown: string | null | undefined, max = 120): 
 }
 
 /** The push for one notification. `server` is the site's address, so an app signed in to several servers knows which. */
-export function pushContent(notice: PushNotice, options: { mode: PushContentMode; appName: string; server: string }): PushContent {
+export function pushContent(
+  notice: PushNotice,
+  options: { mode: PushContentMode; appName: string; server: string },
+): PushContent {
   const headline = options.mode === 'title' ? (notice.summary ?? notice.message) : notice.message
   const line = options.mode === 'first_line' && notice.firstLine ? cut(notice.firstLine, BODY_MAX) : null
   return {

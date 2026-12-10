@@ -4,10 +4,26 @@ import { firebaseResources } from './firebase.mjs'
 
 // The shape Firebase downloads, with made-up values.
 const config = {
-  project_info: { project_number: '123456789012', project_id: 'tenzi-example', storage_bucket: 'tenzi-example.appspot.com' },
+  project_info: {
+    project_number: '123456789012',
+    project_id: 'tenzi-example',
+    storage_bucket: 'tenzi-example.appspot.com',
+  },
   client: [
-    { client_info: { mobilesdk_app_id: '1:123:android:other', android_client_info: { package_name: 'com.example.other' } }, api_key: [{ current_key: 'other' }] },
-    { client_info: { mobilesdk_app_id: '1:123456789012:android:abc', android_client_info: { package_name: 'llc.chiba.tenzi' } }, api_key: [{ current_key: 'AIzaExample' }] },
+    {
+      client_info: {
+        mobilesdk_app_id: '1:123:android:other',
+        android_client_info: { package_name: 'com.example.other' },
+      },
+      api_key: [{ current_key: 'other' }],
+    },
+    {
+      client_info: {
+        mobilesdk_app_id: '1:123456789012:android:abc',
+        android_client_info: { package_name: 'llc.chiba.tenzi' },
+      },
+      api_key: [{ current_key: 'AIzaExample' }],
+    },
   ],
 }
 
