@@ -151,6 +151,16 @@ and UnifiedPush need none of these.
 | `NUXT_PUSH_RELAY_KEY` | — | This server's relay key, `<id>.<secret>`. It signs every request; only the id is sent. | Both |
 | `NUXT_FCM_SERVICE_ACCOUNT` | — | A Firebase service account (the JSON file, on one line), to send Android pushes straight to FCM. Only for an Android app you build with that Firebase project. Wins over the relay for Android. | Both |
 
+## Paging
+
+Personal pages through Telegram. See [Set up paging](/admin/paging). Admins can also store the bot token under
+**Monitoring** > **Paging** instead.
+
+| Variable | Default | Description | Applies to |
+| --- | --- | --- | --- |
+| `NUXT_TELEGRAM_BOT_TOKEN` | — | The paging bot's token from @BotFather. Wins over the token stored under **Monitoring** > **Paging**; an admin still selects **Connect** there to register the webhook. | Both |
+| `NUXT_TELEGRAM_API_URL` | `https://api.telegram.org` | Another Bot API server, such as a self-hosted `telegram-bot-api`, or a stand-in for tests. | Both |
+
 ## Node server
 
 | Variable | Default | Description | Applies to |
