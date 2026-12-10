@@ -33,7 +33,8 @@ The team finds all conversations under **Conversations** in the sidebar. The bad
 New conversations notify admins.
 
 The inbox has four tabs: **Open**, **Mine** (assigned to you), **Unassigned** and **Closed**. Use the search box to
-search by name, email, subject or message text.
+search by name, email, subject or message text. The command palette (`Ctrl+K` or `Cmd+K`) searches conversations the
+same way, open and closed, from any page; see [Search from anywhere](/use/tickets#search-from-anywhere).
 
 Viewers can read conversations but can't reply, assign or close them.
 

@@ -38,8 +38,12 @@ Each project has four views. The view is kept in the URL, so a link opens the sa
 | **Calendar** | Tasks on their due date, a month at a time. Drag a task to another day to reschedule it. Undated tasks wait in a tray; drag one onto a day to schedule it. You can create a task directly on a day. |
 | **Gantt** | Tasks as bars from start date to due date. Drag a bar to move it, or drag its edges to change the start or due date. Zoom by day or week. Tasks without dates are listed under **Unscheduled**. |
 
-Use the filter bar to search tasks and narrow them by assignee, priority and label. **My tasks** in the sidebar lists
-the open tasks assigned to you across projects, grouped by **Overdue**, **Due soon**, **Later** and **No due date**.
+Use the filter bar to search tasks and narrow them by assignee, priority and label. To find a task in any project,
+type its reference (such as `WEB-12`) or words from its title in the command palette (`Ctrl+K` or `Cmd+K`); see
+[Search from anywhere](/use/tickets#search-from-anywhere).
+
+**My tasks** in the sidebar lists the open tasks assigned to you across projects, grouped by **Overdue**, **Due soon**,
+**Later** and **No due date**.
 
 ## Keyboard shortcuts
 
@@ -49,7 +53,7 @@ the open tasks assigned to you across projects, grouped by **Overdue**, **Due so
 | `I` | Assign the open task to yourself | A task |
 | `/` | Focus the filter bar | A project |
 | `Ctrl+B` or `Cmd+B` | Switch between board and list | A project |
-| `Ctrl+K` or `Cmd+K` | Open the command palette | Anywhere in the app |
+| `Ctrl+K` or `Cmd+K` | Open the command palette to search tickets, tasks, conversations and pages | Anywhere in the app |
 | `Ctrl+Enter` or `Cmd+Enter` | Send a comment | A comment box |
 | `Esc` | Close the task panel | An open task |
 
