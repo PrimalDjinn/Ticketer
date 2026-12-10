@@ -47,7 +47,7 @@ jobs:
       - run: pnpm test
       - name: Build (Node)
         run: pnpm build:node
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: node-build
           path: apps/web/.output
@@ -74,7 +74,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: node-build
           path: ${{ runner.temp }}/app/.output
@@ -123,7 +123,7 @@ jobs:
           (cd "$dir" && PORT=3001 nohup node .output/server/index.mjs > "$RUNNER_TEMP/base.log" 2>&1 & echo $! > "$RUNNER_TEMP/base.pid")
           node scripts/ci/smoke.mjs http://localhost:3001 --seed --state "$RUNNER_TEMP/state.json"
           kill "$(cat "$RUNNER_TEMP/base.pid")"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: node-build
           path: ${{ runner.temp }}/head/.output
