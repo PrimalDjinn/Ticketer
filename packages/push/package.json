@@ -1,0 +1,19 @@
+{
+  "name": "@ticketer/push",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Push notifications for the native apps, shared by the web app and the push relay: FCM and APNs senders and the relay protocol. WebCrypto only (Node and Workers).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
