@@ -7,7 +7,7 @@ assignment and status.
 
 Anyone can open a ticket, with or without an account.
 
-1. Select **New ticket** in the sidebar, or open `/tickets/new`. Visitors who aren't signed in can select **Report an
+1. Select **New ticket** in the sidebar or in the command palette (`Ctrl+K` or `Cmd+K`), or open `/tickets/new`. Visitors who aren't signed in can select **Report an
    issue** on the public help page at `/`. The whole card is a link; you can also focus it with Tab and press Enter.
 2. Enter a **Title** (up to 140 characters) and a **Description** (up to 10,000 characters).
 3. Optional: add **Screenshots and documents**, up to 10 files of 32 MB each.
@@ -44,6 +44,22 @@ through the list and <kbd>Enter</kbd> to open an item.
   tickets; resolved and closed ones are under their own tabs, out of the way. Filters narrow by assignee, visibility,
   label and dates.
 - People outside the team see **My tickets** and can switch to **Public issues**.
+
+## Search from anywhere
+
+Press `Ctrl+K` (or `Cmd+K` on a Mac), or select **Search…** at the top of the sidebar, to open the command palette. It
+lists pages and actions, such as **New ticket**. Type at least two characters and it also searches content:
+
+| Who | Finds |
+| --- | --- |
+| Admins, members and viewers | **Tickets** (by reference, title, description or reporter), **Tasks** (by reference such as `WEB-12`, number or title) and **Conversations** (by customer name or email, subject or message text) |
+| People outside the team | **My tickets** and **Public issues** (by reference, title or description) |
+
+Each group shows up to five results. Tickets show their reference and a status badge, tasks their reference and
+project, conversations the customer and subject. Type an exact reference, such as `WEB-12` or a ticket's `#3Z5PD85W`,
+to put that item first.
+
+Use the arrow keys to move through the results, `Enter` to open one and `Esc` to close the palette.
 
 ## Reply and mention people
 

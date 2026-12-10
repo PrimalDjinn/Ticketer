@@ -63,8 +63,10 @@ const projectLinks = computed<NavigationMenuItem[]>(() =>
   })),
 )
 
-// Command palette (Ctrl/Cmd+K)
-const searchGroups = computed(() => [
+// Command palette (Ctrl/Cmd+K): pages and actions, plus tickets, tasks and conversations found as you type.
+const searchTerm = ref('')
+const { groups: contentGroups, loading: searching } = usePaletteSearch(searchTerm)
+const navigationGroups = computed(() => [
   {
     id: 'go',
     label: 'Go to',
@@ -108,6 +110,13 @@ const searchGroups = computed(() => [
     ],
   },
 ])
+// Found items follow the pages and actions, except a group whose first item is an exact reference ("WEB-12",
+// "#3Z5PD85W"), which goes first so Enter opens it.
+const searchGroups = computed(() => {
+  const exact = contentGroups.value.filter((g) => g.exact)
+  const rest = contentGroups.value.filter((g) => !g.exact)
+  return [...exact, ...navigationGroups.value, ...rest]
+})
 
 const accountItems = computed<DropdownMenuItem[][]>(() => [
   [{ type: 'label', label: user.value?.email ?? '' }, { type: 'label', label: user.value ? roleMeta[user.value.role].label : '', icon: user.value ? roleMeta[user.value.role].icon : undefined }],
@@ -195,7 +204,16 @@ useNewPublicIssueToasts()
       </template>
     </USlideover>
 
-    <UDashboardSearch :groups="searchGroups" placeholder="Search projects, pages and actions…" />
+    <UDashboardSearch
+      v-model:search-term="searchTerm"
+      :groups="searchGroups"
+      :loading="searching"
+      :placeholder="internal ? 'Search tickets, tasks, conversations, projects and pages…' : 'Search your tickets, public issues and pages…'"
+    >
+      <template #ticket-trailing="{ item }">
+        <UBadge v-if="item.status" :label="statusMeta[item.status as TicketStatus].label" :color="statusMeta[item.status as TicketStatus].color" variant="subtle" size="sm" />
+      </template>
+    </UDashboardSearch>
     <NewProjectModal v-model:open="newProjectOpen" />
   </UDashboardGroup>
 </template>
