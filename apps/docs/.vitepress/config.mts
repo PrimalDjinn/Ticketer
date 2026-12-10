@@ -56,6 +56,7 @@ export default defineConfig({
           { text: 'Send events to other tools', link: '/admin/webhooks' },
           { text: 'Control API access', link: '/admin/api' },
           { text: 'Review the audit log', link: '/admin/audit-log' },
+          { text: 'Export your workspace\'s data', link: '/admin/export-data' },
         ],
       },
       {
