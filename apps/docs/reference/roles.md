@@ -78,7 +78,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Require two-factor sign-in for the team (**Settings** > **Sign-in**) | Yes | No | No | No | No |
 | Invite people, manage invitations | Yes | No | No | No | No |
 | Change **Who can sign up** | Yes | No | No | No | No |
-| **Settings**: email, sign-in, integrations, webhooks, API | Yes | No | No | No | No |
+| **Settings**: email, sign-in, push notifications, integrations, webhooks, API | Yes | No | No | No | No |
 | Revoke anyone's access token | Yes | No | No | No | No |
 | See and export the **Audit log** | Yes | No | No | No | No |
 | Add, install, turn off and uninstall apps | Yes | No | No | No | No |

@@ -45,6 +45,7 @@ export default defineConfig({
           { text: 'Set up single sign-on with Authentik', link: '/admin/sso-authentik' },
           { text: 'Protect forms from bots', link: '/admin/bot-protection' },
           { text: 'Set up due-date reminders', link: '/admin/reminders' },
+          { text: 'Set up push notifications for the app', link: '/admin/push-notifications' },
           { text: 'Delete accounts and personal data', link: '/admin/delete-accounts' },
           { text: 'Sync projects with GitHub issues', link: '/admin/github' },
           { text: 'Connect an app', link: '/admin/integrations' },

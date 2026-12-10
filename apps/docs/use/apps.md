@@ -80,8 +80,11 @@ While the app runs, it shows a system notification for each new notification whe
 computer, closing the window keeps the app running in the tray; select **Quit Tenzi** in the tray menu to stop it. To
 start the app when you log in, select **Start at login** in the tray menu. It's off until you turn it on.
 
-On Android, allow notifications when the app asks. Notifications only arrive while the app is open or in the
-background; the app doesn't receive push notifications yet.
+On Android and iPhone, allow notifications when the app asks. The app then registers your phone for push
+notifications, so they arrive even when the app is closed. Tap one to open its page. What pushes show, and how they
+reach your phone, is up to your admin: see [Get notifications](/use/notifications#on-your-phone-in-the-app).
+
+On Android without Google Play services, install a UnifiedPush app such as [ntfy](https://ntfy.sh) to get pushes.
 
 ## Files
 

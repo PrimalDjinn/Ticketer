@@ -140,6 +140,17 @@ See [Use the API](/integrate/api) and [Send events to other tools](/admin/webhoo
 | `NUXT_API_RATE_LIMIT` | `600` | Requests per minute per access token. Counted per server process, or per Worker instance on Cloudflare, so it's a guard rather than an exact quota. | Both |
 | `NUXT_WEBHOOKS_ALLOW_PRIVATE_NETWORK` | `false` | `true` lets webhooks reach private and local addresses (`10.x`, `192.168.x`, `localhost`…) and plain `http://`, for receivers such as n8n on the same network. The same goes for alert channels and the monitoring heartbeat. It lets admins make the server call internal hosts, so turn it on only when you need it. On Cloudflare, Workers can only reach public addresses anyway. | Both |
 
+## Push notifications
+
+Pushes to the Android and iOS app. See [Set up push notifications for the app](/admin/push-notifications). Browsers
+and UnifiedPush need none of these.
+
+| Variable | Default | Description | Applies to |
+| --- | --- | --- | --- |
+| `NUXT_PUSH_RELAY_URL` | — | The push relay's address, such as `https://push.example.com`. Android (FCM) and iOS (APNs) pushes go through it. | Both |
+| `NUXT_PUSH_RELAY_KEY` | — | This server's relay key, `<id>.<secret>`. It signs every request; only the id is sent. | Both |
+| `NUXT_FCM_SERVICE_ACCOUNT` | — | A Firebase service account (the JSON file, on one line), to send Android pushes straight to FCM. Only for an Android app you build with that Firebase project. Wins over the relay for Android. | Both |
+
 ## Node server
 
 | Variable | Default | Description | Applies to |
