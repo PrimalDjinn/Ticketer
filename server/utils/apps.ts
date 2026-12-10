@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, eq, inArray, like } from 'drizzle-orm'
+import { and, eq, like } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
@@ -268,7 +268,7 @@ export type AppDTO = ReturnType<typeof toAppDTO>
 
 export async function appsWithBots(rows: AppRow[]) {
   const ids = rows.map((r) => r.botUserId).filter((id): id is string => !!id)
-  const bots = ids.length ? await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(inArray(schema.users.id, ids)) : []
+  const bots = ids.length ? await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(inList(schema.users.id, ids)) : []
   return rows.map((row) => toAppDTO(row, bots.find((b) => b.id === row.botUserId)))
 }
 

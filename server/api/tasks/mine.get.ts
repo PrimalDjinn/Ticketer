@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 /** Open tasks assigned to the signed-in person, across projects. */
@@ -12,6 +12,6 @@ export default defineEventHandler(async (event) => {
     .orderBy(asc(schema.tasks.dueDate), asc(schema.tasks.id))
   const tasks = await toTaskDTOs(rows.map((r) => r.task))
   const projectIds = [...new Set(tasks.map((t) => t.projectId))]
-  const projects = projectIds.length ? await toProjectDTOs(await db.select().from(schema.projects).where(inArray(schema.projects.id, projectIds))) : []
+  const projects = projectIds.length ? await toProjectDTOs(await db.select().from(schema.projects).where(inList(schema.projects.id, projectIds))) : []
   return { tasks, projects, labels: await allLabels() }
 })

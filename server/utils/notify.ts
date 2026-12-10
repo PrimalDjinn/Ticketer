@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, eq, gt, inArray, isNotNull, like, ne, or } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, like, ne, or } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 const log = useLogger('notify')
@@ -23,10 +23,8 @@ export function wantsEmail(user: { emailNotifications: boolean | null; role: Use
 export async function notify(event: H3Event, userIds: string | string[], data: { type: string; message: string; link?: string }) {
   const ids = [...new Set(Array.isArray(userIds) ? userIds : [userIds])]
   if (!ids.length) return
-  const rows = await db
-    .insert(schema.notifications)
-    .values(ids.map((userId) => ({ userId, type: data.type, message: data.message, link: data.link ?? null })))
-    .returning()
+  const values = ids.map((userId) => ({ userId, type: data.type, message: data.message, link: data.link ?? null }))
+  const rows = await inChunks(values, rowsPerInsert(schema.notifications), (part) => db.insert(schema.notifications).values(part).returning())
   for (const row of rows) {
     publish(event, channels.user(row.userId), { type: 'notification', body: toNotificationDTO(row) })
   }
@@ -38,11 +36,11 @@ export async function notify(event: H3Event, userIds: string | string[], data: {
 async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$inferSelect)[]) {
   const userIds = rows.map((r) => r.userId)
   const [subscriptions, people] = await Promise.all([
-    db.select().from(schema.pushSubscriptions).where(inArray(schema.pushSubscriptions.userId, userIds)),
+    db.select().from(schema.pushSubscriptions).where(inList(schema.pushSubscriptions.userId, userIds)),
     db
       .select({ id: schema.users.id, email: schema.users.email, role: schema.users.role, isGuest: schema.users.isGuest, emailNotifications: schema.users.emailNotifications })
       .from(schema.users)
-      .where(inArray(schema.users.id, userIds)),
+      .where(inList(schema.users.id, userIds)),
   ])
   const origin = siteOrigin(event)
   const appName = brandName(await readBranding(), event)
@@ -57,7 +55,7 @@ async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$i
       else if (result === 'sent') await db.update(schema.pushSubscriptions).set({ lastSentAt: new Date() }).where(eq(schema.pushSubscriptions.id, sub.id))
     }),
   )
-  if (gone.length) await db.delete(schema.pushSubscriptions).where(inArray(schema.pushSubscriptions.id, gone))
+  if (gone.length) await db.delete(schema.pushSubscriptions).where(inList(schema.pushSubscriptions.id, gone))
 
   // Email
   for (const row of rows) {

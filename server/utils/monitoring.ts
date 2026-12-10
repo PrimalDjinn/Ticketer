@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
@@ -108,12 +108,12 @@ async function uptimeSince(ids: number[], from: number) {
     db
       .select({ id: schema.monitorHourly.monitorId, checks: sql<number>`sum(${schema.monitorHourly.checks})`, failures: sql<number>`sum(${schema.monitorHourly.failures})` })
       .from(schema.monitorHourly)
-      .where(and(inArray(schema.monitorHourly.monitorId, ids), gte(schema.monitorHourly.bucket, Math.floor(from / HOUR) * HOUR), lt(schema.monitorHourly.bucket, hourStart)))
+      .where(and(inList(schema.monitorHourly.monitorId, ids), gte(schema.monitorHourly.bucket, Math.floor(from / HOUR) * HOUR), lt(schema.monitorHourly.bucket, hourStart)))
       .groupBy(schema.monitorHourly.monitorId),
     db
       .select({ id: schema.monitorChecks.monitorId, checks: sql<number>`count(*)`, failures: sql<number>`sum(case when ${schema.monitorChecks.ok} then 0 else 1 end)` })
       .from(schema.monitorChecks)
-      .where(and(inArray(schema.monitorChecks.monitorId, ids), gte(schema.monitorChecks.at, new Date(hourStart))))
+      .where(and(inList(schema.monitorChecks.monitorId, ids), gte(schema.monitorChecks.at, new Date(hourStart))))
       .groupBy(schema.monitorChecks.monitorId),
   ])
   const totals = new Map<number, { checks: number; failures: number }>()
@@ -129,17 +129,17 @@ export async function dailyBars(ids: number[], days = 90) {
   const today = Math.floor(Date.now() / DAY) * DAY
   const from = today - (days - 1) * DAY
   const [daily, hourly, raw, outages] = await Promise.all([
-    db.select().from(schema.monitorDaily).where(and(inArray(schema.monitorDaily.monitorId, ids), gte(schema.monitorDaily.bucket, from))),
-    db.select().from(schema.monitorHourly).where(and(inArray(schema.monitorHourly.monitorId, ids), gte(schema.monitorHourly.bucket, today - 2 * DAY))),
+    db.select().from(schema.monitorDaily).where(and(inList(schema.monitorDaily.monitorId, ids), gte(schema.monitorDaily.bucket, from))),
+    db.select().from(schema.monitorHourly).where(and(inList(schema.monitorHourly.monitorId, ids), gte(schema.monitorHourly.bucket, today - 2 * DAY))),
     db
       .select({ id: schema.monitorChecks.monitorId, checks: sql<number>`count(*)`, failures: sql<number>`sum(case when ${schema.monitorChecks.ok} then 0 else 1 end)` })
       .from(schema.monitorChecks)
-      .where(and(inArray(schema.monitorChecks.monitorId, ids), gte(schema.monitorChecks.at, new Date(Math.floor(Date.now() / HOUR) * HOUR))))
+      .where(and(inList(schema.monitorChecks.monitorId, ids), gte(schema.monitorChecks.at, new Date(Math.floor(Date.now() / HOUR) * HOUR))))
       .groupBy(schema.monitorChecks.monitorId),
     db
       .select()
       .from(schema.monitorOutages)
-      .where(and(inArray(schema.monitorOutages.monitorId, ids), or(isNull(schema.monitorOutages.endedAt), gte(schema.monitorOutages.endedAt, new Date(from)))))
+      .where(and(inList(schema.monitorOutages.monitorId, ids), or(isNull(schema.monitorOutages.endedAt), gte(schema.monitorOutages.endedAt, new Date(from)))))
       .orderBy(asc(schema.monitorOutages.startedAt)),
   ])
   const result = new Map<number, MonitorDayDTO[]>()

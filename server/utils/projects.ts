@@ -20,7 +20,7 @@ export async function statusesOf(projectIds: number[]) {
   const rows = await db
     .select()
     .from(schema.projectStatuses)
-    .where(inArray(schema.projectStatuses.projectId, projectIds))
+    .where(inList(schema.projectStatuses.projectId, projectIds))
     .orderBy(asc(schema.projectStatuses.position), asc(schema.projectStatuses.id))
   for (const row of rows) map.set(row.projectId, [...(map.get(row.projectId) ?? []), toStatusDTO(row)])
   return map
@@ -36,7 +36,7 @@ export async function fieldsOf(projectIds: number[]) {
   const rows = await db
     .select()
     .from(schema.projectFields)
-    .where(inArray(schema.projectFields.projectId, projectIds))
+    .where(inList(schema.projectFields.projectId, projectIds))
     .orderBy(asc(schema.projectFields.position), asc(schema.projectFields.id))
   for (const row of rows) map.set(row.projectId, [...(map.get(row.projectId) ?? []), toFieldDTO(row)])
   return map
@@ -47,14 +47,14 @@ export async function toProjectDTOs(rows: ProjectRow[]): Promise<ProjectDTO[]> {
   const [statuses, fields, github] = await Promise.all([
     statusesOf(ids),
     fieldsOf(ids),
-    ids.length ? db.select({ projectId: schema.projectGithub.projectId, repo: schema.projectGithub.repoFullName }).from(schema.projectGithub).where(inArray(schema.projectGithub.projectId, ids)) : [],
+    ids.length ? db.select({ projectId: schema.projectGithub.projectId, repo: schema.projectGithub.repoFullName }).from(schema.projectGithub).where(inList(schema.projectGithub.projectId, ids)) : [],
   ])
   const counts = ids.length
     ? await db
         .select({ projectId: schema.tasks.projectId, done: schema.projectStatuses.isDone, value: count() })
         .from(schema.tasks)
         .innerJoin(schema.projectStatuses, eq(schema.tasks.statusId, schema.projectStatuses.id))
-        .where(and(inArray(schema.tasks.projectId, ids), isNull(schema.tasks.parentId)))
+        .where(and(inList(schema.tasks.projectId, ids), isNull(schema.tasks.parentId)))
         .groupBy(schema.tasks.projectId, schema.projectStatuses.isDone)
     : []
   return rows.map((p) => {
@@ -94,32 +94,32 @@ export async function toTaskDTOs(rows: TaskRow[]): Promise<TaskDTO[]> {
   const ids = rows.map((r) => r.id)
   const projectIds = [...new Set(rows.map((r) => r.projectId))]
   const [projectRows, labelRows, subtasks, commentCounts, attachmentCounts, fieldRows, blockers, github] = await Promise.all([
-    db.select({ id: schema.projects.id, key: schema.projects.key }).from(schema.projects).where(inArray(schema.projects.id, projectIds)),
-    db.select().from(schema.taskLabels).where(inArray(schema.taskLabels.taskId, ids)),
+    db.select({ id: schema.projects.id, key: schema.projects.key }).from(schema.projects).where(inList(schema.projects.id, projectIds)),
+    db.select().from(schema.taskLabels).where(inList(schema.taskLabels.taskId, ids)),
     db
       .select({ parentId: schema.tasks.parentId, done: schema.projectStatuses.isDone, value: count() })
       .from(schema.tasks)
       .innerJoin(schema.projectStatuses, eq(schema.tasks.statusId, schema.projectStatuses.id))
-      .where(inArray(schema.tasks.parentId, ids))
+      .where(inList(schema.tasks.parentId, ids))
       .groupBy(schema.tasks.parentId, schema.projectStatuses.isDone),
     db
       .select({ taskId: schema.taskComments.taskId, value: count() })
       .from(schema.taskComments)
-      .where(inArray(schema.taskComments.taskId, ids))
+      .where(inList(schema.taskComments.taskId, ids))
       .groupBy(schema.taskComments.taskId),
     db
       .select({ taskId: schema.attachments.taskId, value: count() })
       .from(schema.attachments)
-      .where(inArray(schema.attachments.taskId, ids))
+      .where(inList(schema.attachments.taskId, ids))
       .groupBy(schema.attachments.taskId),
-    db.select().from(schema.taskFieldValues).where(inArray(schema.taskFieldValues.taskId, ids)),
+    db.select().from(schema.taskFieldValues).where(inList(schema.taskFieldValues.taskId, ids)),
     // Open blockers: relations "X blocks task" where X is not in a done column.
     db
       .select({ taskId: schema.taskRelations.relatedTaskId, value: count() })
       .from(schema.taskRelations)
       .innerJoin(schema.tasks, eq(schema.taskRelations.taskId, schema.tasks.id))
       .innerJoin(schema.projectStatuses, eq(schema.tasks.statusId, schema.projectStatuses.id))
-      .where(and(inArray(schema.taskRelations.relatedTaskId, ids), eq(schema.taskRelations.type, 'blocks'), eq(schema.projectStatuses.isDone, false)))
+      .where(and(inList(schema.taskRelations.relatedTaskId, ids), eq(schema.taskRelations.type, 'blocks'), eq(schema.projectStatuses.isDone, false)))
       .groupBy(schema.taskRelations.relatedTaskId),
     githubForTasks(ids),
   ])
@@ -220,9 +220,8 @@ export async function taskDetail(task: TaskRow): Promise<TaskDetailDTO> {
 
 export async function recordActivity(taskId: number, actorId: string | null, entries: { field: string; from?: string | null; to?: string | null }[]) {
   if (!entries.length) return
-  await db.insert(schema.taskActivity).values(
-    entries.map((e) => ({ taskId, actorId, field: e.field, fromValue: e.from ?? null, toValue: e.to ?? null })),
-  )
+  const values = entries.map((e) => ({ taskId, actorId, field: e.field, fromValue: e.from ?? null, toValue: e.to ?? null }))
+  for (const part of chunk(values, rowsPerInsert(schema.taskActivity))) await db.insert(schema.taskActivity).values(part)
 }
 
 /** Position for a card dropped at the end of a column. */
@@ -251,8 +250,8 @@ export async function ensureAssignable(userId: string | null | undefined) {
 export async function setTaskLabels(taskId: number, labelIds: number[]) {
   await db.delete(schema.taskLabels).where(eq(schema.taskLabels.taskId, taskId))
   if (labelIds.length) {
-    const valid = await db.select({ id: schema.labels.id }).from(schema.labels).where(inArray(schema.labels.id, labelIds))
-    if (valid.length) await db.insert(schema.taskLabels).values(valid.map((l) => ({ taskId, labelId: l.id })))
+    const valid = await db.select({ id: schema.labels.id }).from(schema.labels).where(inList(schema.labels.id, labelIds))
+    for (const part of chunk(valid, rowsPerInsert(schema.taskLabels))) await db.insert(schema.taskLabels).values(part.map((l) => ({ taskId, labelId: l.id })))
   }
 }
 
@@ -409,7 +408,7 @@ export async function relationsOf(taskId: number): Promise<TaskRelationDTO[]> {
     .from(schema.tasks)
     .innerJoin(schema.projects, eq(schema.tasks.projectId, schema.projects.id))
     .innerJoin(schema.projectStatuses, eq(schema.tasks.statusId, schema.projectStatuses.id))
-    .where(inArray(schema.tasks.id, otherIds))
+    .where(inList(schema.tasks.id, otherIds))
   const byId = new Map(others.map((o) => [o.id, o]))
   return rows.flatMap((r) => {
     const outgoing = r.taskId === taskId
@@ -546,7 +545,7 @@ export async function spawnNextOccurrence(event: H3Event, user: { id: string; na
   // The next occurrence keeps the same followers.
   await followTask(event, next.id, (await taskFollowers(task.id)).map((f) => f.id))
   if (values.length) {
-    await db.insert(schema.taskFieldValues).values(values.map((v) => ({ taskId: next.id, fieldId: v.fieldId, value: v.value })))
+    for (const part of chunk(values, rowsPerInsert(schema.taskFieldValues))) await db.insert(schema.taskFieldValues).values(part.map((v) => ({ taskId: next.id, fieldId: v.fieldId, value: v.value })))
     publishTask(event, { type: 'task.updated', body: await taskDTO(next.id) })
   }
   return next

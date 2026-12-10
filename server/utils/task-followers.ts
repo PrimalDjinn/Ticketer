@@ -26,11 +26,13 @@ async function publishFollowers(event: H3Event, taskId: number) {
 export async function followTask(event: H3Event, taskId: number, userIds: (string | null | undefined)[]) {
   const ids = [...new Set(userIds.filter((id): id is string => !!id))]
   if (!ids.length) return
-  const added = await db
-    .insert(schema.taskWatchers)
-    .values(ids.map((userId) => ({ taskId, userId })))
-    .onConflictDoNothing()
-    .returning({ userId: schema.taskWatchers.userId })
+  const added = await inChunks(ids, rowsPerInsert(schema.taskWatchers), (part) =>
+    db
+      .insert(schema.taskWatchers)
+      .values(part.map((userId) => ({ taskId, userId })))
+      .onConflictDoNothing()
+      .returning({ userId: schema.taskWatchers.userId }),
+  )
   if (added.length) await publishFollowers(event, taskId)
 }
 

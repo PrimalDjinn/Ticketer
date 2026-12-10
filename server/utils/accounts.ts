@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, eq, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm'
+import { and, eq, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 const log = useLogger('privacy')
@@ -62,9 +62,9 @@ export async function deleteAccount(event: H3Event, userId: string, options: Del
   const doomed = opened.filter((t) => options.tickets === 'delete' || (options.tickets === 'delete-private' && t.visibility === 'private')).map((t) => t.id)
   summary.ticketsKept = opened.length - doomed.length
   if (doomed.length) {
-    const commentIds = (await db.select({ id: schema.comments.id }).from(schema.comments).where(inArray(schema.comments.ticketId, doomed))).map((c) => c.id)
-    await collect(or(inArray(a.ticketId, doomed), commentIds.length ? inArray(a.commentId, commentIds) : undefined))
-    await db.delete(schema.tickets).where(inArray(schema.tickets.id, doomed)) // comments, followers and file rows cascade
+    const commentIds = (await db.select({ id: schema.comments.id }).from(schema.comments).where(inList(schema.comments.ticketId, doomed))).map((c) => c.id)
+    await collect(or(inList(a.ticketId, doomed), commentIds.length ? inList(a.commentId, commentIds) : undefined))
+    await db.delete(schema.tickets).where(inList(schema.tickets.id, doomed)) // comments, followers and file rows cascade
     summary.tickets = doomed.length
     for (const id of doomed) publish(event, channels.members, { type: 'ticket.deleted', body: { id } })
   }
@@ -75,8 +75,8 @@ export async function deleteAccount(event: H3Event, userId: string, options: Del
   if (options.tickets !== 'keep') {
     const replies = (await db.select({ id: schema.comments.id }).from(schema.comments).where(eq(schema.comments.authorId, userId))).map((c) => c.id)
     if (replies.length) {
-      await collect(inArray(a.commentId, replies))
-      await db.update(schema.comments).set({ body: '' }).where(inArray(schema.comments.id, replies))
+      await collect(inList(a.commentId, replies))
+      await db.update(schema.comments).set({ body: '' }).where(inList(schema.comments.id, replies))
       summary.comments = replies.length
     }
   }
@@ -90,10 +90,10 @@ export async function deleteAccount(event: H3Event, userId: string, options: Del
       await db
         .select({ id: schema.conversationMessages.id })
         .from(schema.conversationMessages)
-        .where(inArray(schema.conversationMessages.conversationId, conversations))
+        .where(inList(schema.conversationMessages.conversationId, conversations))
     ).map((m) => m.id)
-    if (messages.length) await collect(inArray(a.conversationMessageId, messages))
-    await db.delete(schema.conversations).where(inArray(schema.conversations.id, conversations)) // messages, reads, file rows cascade
+    if (messages.length) await collect(inList(a.conversationMessageId, messages))
+    await db.delete(schema.conversations).where(inList(schema.conversations.id, conversations)) // messages, reads, file rows cascade
     summary.conversations = conversations.length
   }
   // Files they sent in other conversations (as a teammate) stay with the conversation, like their messages.
@@ -106,10 +106,10 @@ export async function deleteAccount(event: H3Event, userId: string, options: Del
       .where(or(eq(schema.chats.userA, userId), eq(schema.chats.userB, userId)))
   ).map((c) => c.id)
   if (chats.length) {
-    const messages = (await db.select({ id: schema.messages.id }).from(schema.messages).where(inArray(schema.messages.chatId, chats))).map((m) => m.id)
-    if (messages.length) await collect(inArray(a.messageId, messages))
+    const messages = (await db.select({ id: schema.messages.id }).from(schema.messages).where(inList(schema.messages.chatId, chats))).map((m) => m.id)
+    if (messages.length) await collect(inList(a.messageId, messages))
     summary.directMessages = messages.length
-    await db.delete(schema.chats).where(inArray(schema.chats.id, chats)) // messages and file rows cascade
+    await db.delete(schema.chats).where(inList(schema.chats.id, chats)) // messages and file rows cascade
   }
 
   // --- Everything else keyed to the account ------------------------------------------------------------------------

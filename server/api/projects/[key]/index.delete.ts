@@ -6,19 +6,10 @@ export default defineEventHandler(async (event) => {
   const { key } = await getValidatedRouterParams(event, projectKeyParams.parse)
   const project = await loadProject(key)
 
-  const taskIds = (await db.select({ id: schema.tasks.id }).from(schema.tasks).where(eq(schema.tasks.projectId, project.id))).map((t) => t.id)
-  const commentIds = taskIds.length
-    ? (await db.select({ id: schema.taskComments.id }).from(schema.taskComments).where(inArray(schema.taskComments.taskId, taskIds))).map((c) => c.id)
-    : []
-  const files =
-    taskIds.length || commentIds.length
-      ? await takeAttachments(
-          or(
-            taskIds.length ? inArray(schema.attachments.taskId, taskIds) : undefined,
-            commentIds.length ? inArray(schema.attachments.taskCommentId, commentIds) : undefined,
-          ),
-        )
-      : []
+  // Subqueries rather than id lists: a project's tasks can outnumber D1's bound-parameter limit.
+  const taskIds = db.select({ id: schema.tasks.id }).from(schema.tasks).where(eq(schema.tasks.projectId, project.id))
+  const commentIds = db.select({ id: schema.taskComments.id }).from(schema.taskComments).where(inArray(schema.taskComments.taskId, taskIds))
+  const files = await takeAttachments(or(inArray(schema.attachments.taskId, taskIds), inArray(schema.attachments.taskCommentId, commentIds)))
 
   // Tasks reference statuses without cascading, so remove them before the project (which cascades statuses).
   await db.delete(schema.tasks).where(eq(schema.tasks.projectId, project.id))

@@ -53,7 +53,7 @@ export default defineEventHandler(async (event) => {
           .limit(200)
       : []
     where.push(
-      or(likeText(t.reference, input.q), likeText(t.title, input.q), likeText(t.info, input.q), people.length ? inArray(t.creatorId, people.map((p) => p.id)) : undefined),
+      or(likeText(t.reference, input.q), likeText(t.title, input.q), likeText(t.info, input.q), people.length ? inList(t.creatorId, people.map((p) => p.id)) : undefined),
     )
   }
 
@@ -76,7 +76,7 @@ export default defineEventHandler(async (event) => {
       .select({ ticketId: schema.tasks.ticketId, number: schema.tasks.number, key: schema.projects.key })
       .from(schema.tasks)
       .innerJoin(schema.projects, eq(schema.tasks.projectId, schema.projects.id))
-      .where(inArray(schema.tasks.ticketId, rows.map((r) => r.id)))
+      .where(inList(schema.tasks.ticketId, rows.map((r) => r.id)))
     for (const item of items) {
       item.tasks = linked.filter((l) => l.ticketId === item.id).map((l) => ({ ref: `${l.key}-${l.number}`, projectKey: l.key, number: l.number }))
     }

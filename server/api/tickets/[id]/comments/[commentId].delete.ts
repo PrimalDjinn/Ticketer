@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 export default defineEventHandler(async (event) => {
@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const files = await db
     .select({ pathname: schema.attachments.pathname })
     .from(schema.attachments)
-    .where(inArray(schema.attachments.commentId, [...thread]))
+    .where(inList(schema.attachments.commentId, [...thread]))
 
   await db.delete(schema.comments).where(eq(schema.comments.id, commentId))
   event.waitUntil(deleteBlobs(files.map((f) => f.pathname)))

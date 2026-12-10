@@ -33,7 +33,7 @@ export async function agentBots() {
 export async function agentUsers(kind: 'assignable' | 'mentionable' | 'any' = 'any'): Promise<(PublicUser & { agent: { assignable: boolean; mentionable: boolean } })[]> {
   const bots = [...(await agentBots()).entries()].filter(([, b]) => kind === 'any' || b[kind])
   if (!bots.length) return []
-  const rows = await db.select().from(schema.users).where(inArray(schema.users.id, bots.map(([id]) => id)))
+  const rows = await db.select().from(schema.users).where(inList(schema.users.id, bots.map(([id]) => id)))
   const flags = new Map(bots)
   return rows.map((u) => ({ ...toPublicUser(u), email: null, agent: { assignable: flags.get(u.id)!.assignable, mentionable: flags.get(u.id)!.mentionable } }))
 }

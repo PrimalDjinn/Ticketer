@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, asc, desc, eq, gt, inArray, lt } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, lt } from 'drizzle-orm'
 import { z } from 'zod'
 import { ulid } from 'ulid'
 import { db, schema } from 'hub:db'
@@ -164,7 +164,7 @@ export async function pruneEventData() {
 /** Event rows by id, for redelivery. */
 export async function eventsById(ids: string[]) {
   if (!ids.length) return []
-  return db.select().from(schema.events).where(inArray(schema.events.id, ids))
+  return db.select().from(schema.events).where(inList(schema.events.id, ids))
 }
 
 /** The read scope an event type needs (`GET /api/v1/events`). */
@@ -189,7 +189,7 @@ export async function listEvents(event: H3Event) {
   const rows = await db
     .select()
     .from(schema.events)
-    .where(and(input.after ? gt(schema.events.id, input.after) : undefined, types?.length ? inArray(schema.events.type, types) : undefined))
+    .where(and(input.after ? gt(schema.events.id, input.after) : undefined, types?.length ? inList(schema.events.type, types) : undefined))
     .orderBy(asc(schema.events.id))
     .limit(input.limit)
   const notes = hasApiScope(event, 'notes:read')
