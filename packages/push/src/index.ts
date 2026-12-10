@@ -20,3 +20,4 @@ export {
 } from './relay.ts'
 export { RelayError, sendViaRelay, type RelayClientOptions } from './relay-client.ts'
 export type { PushContent, SendResult, SendStatus } from './types.ts'
+export { encryptPushPayload } from './webpush.ts'

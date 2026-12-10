@@ -88,6 +88,7 @@ export const AUDIT_ACTIONS = {
   'settings.branding.logo_changed': { area: 'settings', label: 'Uploaded a logo', fields: NO_FIELDS },
   'settings.branding.logo_removed': { area: 'settings', label: 'Removed the logo', fields: NO_FIELDS },
   'settings.reminders.updated': { area: 'settings', label: 'Changed due-date reminders', fields: ['enabled', 'hour', 'timeZone'] },
+  'settings.push.updated': { area: 'settings', label: 'Changed what phone pushes contain', fields: ['content'] },
   'settings.reminders.sent': { area: 'settings', label: 'Sent due reminders now', fields: ['tasks', 'people', 'skipped'] },
   'settings.github.updated': { area: 'settings', label: 'Changed the GitHub App', fields: ['appId', 'slug', 'owner', 'htmlUrl'] },
   'settings.github.created': { area: 'settings', label: 'Created the GitHub App', fields: ['appId', 'slug', 'owner', 'htmlUrl'] },
