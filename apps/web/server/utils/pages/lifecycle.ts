@@ -298,7 +298,9 @@ async function dispatchFirst(event: H3Event, page: PageRow, manual: boolean) {
   const subject = await subjectForRouting(page)
   if (!subject) return
   const people = await pagingPeople()
-  const routed = routePageRecipients({ people, subject, severity: page.severity, manual, step: 1 })
+  const all = routePageRecipients({ people, subject, severity: page.severity, manual, step: 1 })
+  // Whoever pressed Page the team knows already, unless they're the only one it would reach.
+  const routed = manual && page.openedById && all.length > 1 ? all.filter((r) => r.userId !== page.openedById) : all
   const prefs = new Map(people.map((p) => [p.id, p.prefs]))
   const rows = await planPageDeliveries(
     page,

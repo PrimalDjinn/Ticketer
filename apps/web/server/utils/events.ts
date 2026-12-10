@@ -174,6 +174,8 @@ export function scopeForEvent(type: string): ApiScope {
   if (type.startsWith('ticket.')) return 'tickets:read'
   if (type.startsWith('conversation.')) return 'conversations:read'
   if (type.startsWith('task.')) return 'tasks:read'
+  // Pages are about urgent tickets and monitors: what's needed to read tickets.
+  if (type.startsWith('page.')) return 'tickets:read'
   return 'projects:read'
 }
 
