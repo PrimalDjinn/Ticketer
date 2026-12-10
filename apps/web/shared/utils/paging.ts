@@ -17,7 +17,10 @@ export const channelTicketRuleMeta: Record<ChannelTicketRule, { label: string }>
 
 export const channelContentLevelMeta: Record<ChannelContentLevel, { label: string; description: string }> = {
   minimal: { label: 'Minimal', description: 'Urgency, the ticket reference and a link. No title, names or text.' },
-  standard: { label: 'Standard', description: 'Also the title, the reporter’s display name and the first 300 characters of the description.' },
+  standard: {
+    label: 'Standard',
+    description: 'Also the title, the reporter’s display name and the first 300 characters of the description.',
+  },
 }
 
 /** Characters of the description a Standard page carries. */
@@ -62,7 +65,12 @@ export interface PagingCaps {
   customersPerHour: number
 }
 
-export const DEFAULT_PAGING_CAPS: PagingCaps = { guestTickets: false, customerPerHour: 1, customerPerDay: 5, customersPerHour: 10 }
+export const DEFAULT_PAGING_CAPS: PagingCaps = {
+  guestTickets: false,
+  customerPerHour: 1,
+  customerPerDay: 5,
+  customersPerHour: 10,
+}
 
 /** What happened to a ticket page: sent to channels, or why not. */
 export type PageOutcome = 'paged' | 'guest' | 'capped'
@@ -71,10 +79,19 @@ export type PageOutcome = 'paged' | 'guest' | 'capped'
  * Whether urgency declared by `source` may page, given how many pages that requester and all customers already made.
  * The team always pages; customers and guests are capped, and guests need `guestTickets` on.
  */
-export function customerPageOutcome(source: PageSource, caps: PagingCaps, counts: { requesterHour: number; requesterDay: number; customersHour: number }): PageOutcome {
+export function customerPageOutcome(
+  source: PageSource,
+  caps: PagingCaps,
+  counts: { requesterHour: number; requesterDay: number; customersHour: number },
+): PageOutcome {
   if (source === 'team') return 'paged'
   if (source === 'guest' && !caps.guestTickets) return 'guest'
-  if (counts.requesterHour >= caps.customerPerHour || counts.requesterDay >= caps.customerPerDay || counts.customersHour >= caps.customersPerHour) return 'capped'
+  if (
+    counts.requesterHour >= caps.customerPerHour ||
+    counts.requesterDay >= caps.customerPerDay ||
+    counts.customersHour >= caps.customersPerHour
+  )
+    return 'capped'
   return 'paged'
 }
 
@@ -82,7 +99,13 @@ export function customerPageOutcome(source: PageSource, caps: PagingCaps, counts
  * Per channel, for one more ticket page: `send` it, or this one would pass the limit, so `pause` the channel with one
  * summary, or the channel is paused already, so `hold` it for the summary sent when the pause ends.
  */
-export function channelPageDecision(input: { recentPages: number; pausedAt: number | null; now: number; limit?: number; windowMs?: number }): 'send' | 'pause' | 'hold' {
+export function channelPageDecision(input: {
+  recentPages: number
+  pausedAt: number | null
+  now: number
+  limit?: number
+  windowMs?: number
+}): 'send' | 'pause' | 'hold' {
   const limit = input.limit ?? CHANNEL_PAGE_LIMIT
   const windowMs = input.windowMs ?? CHANNEL_WINDOW_MS
   if (input.pausedAt !== null && input.now - input.pausedAt < windowMs) return 'hold'
@@ -134,11 +157,24 @@ export function ticketAlertFor(
   link: string,
 ): TicketAlert {
   const ref = ticket.reference.slice(-8)
-  if (level === 'minimal') return { kind: 'ticket', urgency, raised, ticket: { id: ticket.id, ref, title: null, reporter: null, excerpt: null }, link }
+  if (level === 'minimal')
+    return {
+      kind: 'ticket',
+      urgency,
+      raised,
+      ticket: { id: ticket.id, ref, title: null, reporter: null, excerpt: null },
+      link,
+    }
   const flat = ticket.info.replace(/\s+/g, ' ').trim()
-  const title = (ticket.title?.trim() || flat.slice(0, 80)) || null
+  const title = ticket.title?.trim() || flat.slice(0, 80) || null
   const excerpt = flat.length > PAGE_EXCERPT_CHARS ? `${flat.slice(0, PAGE_EXCERPT_CHARS - 1)}…` : flat
-  return { kind: 'ticket', urgency, raised, ticket: { id: ticket.id, ref, title, reporter: ticket.reporter, excerpt: excerpt || null }, link }
+  return {
+    kind: 'ticket',
+    urgency,
+    raised,
+    ticket: { id: ticket.id, ref, title, reporter: ticket.reporter, excerpt: excerpt || null },
+    link,
+  }
 }
 
 /** One alert as text, for every channel type. */
@@ -159,7 +195,22 @@ export interface AlertMessage {
   values: Record<(typeof ALERT_PLACEHOLDERS)[number], string>
 }
 
-export const ALERT_PLACEHOLDERS = ['monitor', 'status', 'kind', 'error', 'url', 'since', 'downFor', 'message', 'link', 'ticket', 'urgency', 'title', 'reporter', 'excerpt'] as const
+export const ALERT_PLACEHOLDERS = [
+  'monitor',
+  'status',
+  'kind',
+  'error',
+  'url',
+  'since',
+  'downFor',
+  'message',
+  'link',
+  'ticket',
+  'urgency',
+  'title',
+  'reporter',
+  'excerpt',
+] as const
 
 function monitorText(a: MonitorAlert) {
   switch (a.kind) {
@@ -174,7 +225,22 @@ function monitorText(a: MonitorAlert) {
   }
 }
 
-const EMPTY = { monitor: '', status: '', kind: '', error: '', url: '', since: '', downFor: '', message: '', link: '', ticket: '', urgency: '', title: '', reporter: '', excerpt: '' }
+const EMPTY = {
+  monitor: '',
+  status: '',
+  kind: '',
+  error: '',
+  url: '',
+  since: '',
+  downFor: '',
+  message: '',
+  link: '',
+  ticket: '',
+  urgency: '',
+  title: '',
+  reporter: '',
+  excerpt: '',
+}
 
 export function alertMessage(a: Alert): AlertMessage {
   if (a.kind === 'ticket') {
@@ -182,7 +248,9 @@ export function alertMessage(a: Alert): AlertMessage {
     const test = a.test ? 'Test: ' : ''
     const what = a.raised ? `Ticket ${a.ticket.ref} raised to ${a.urgency}` : `${a.urgency} ticket ${a.ticket.ref}`
     const text = `${icon} ${test}${what}${a.ticket.title ? `: ${a.ticket.title}` : ''}`
-    const details = [a.ticket.reporter ? `From ${a.ticket.reporter}` : '', a.ticket.excerpt ?? '', a.link].filter(Boolean).join('\n')
+    const details = [a.ticket.reporter ? `From ${a.ticket.reporter}` : '', a.ticket.excerpt ?? '', a.link]
+      .filter(Boolean)
+      .join('\n')
     return {
       text,
       details,
@@ -208,10 +276,20 @@ export function alertMessage(a: Alert): AlertMessage {
     const n = a.count === 1 ? '1 more urgent ticket' : `${a.count} more urgent tickets`
     const until = a.until ? new Date(a.until).toISOString().slice(11, 16) : null
     const text =
-      a.reason === 'pause' ? `🚨 ${n}: too many pages for this channel, so it's paused${until ? ` until ${until} UTC` : ''}. Open Ticketer to see them all.`
-      : a.reason === 'release' ? `🚨 ${n} came in while paging this channel was paused. Open Ticketer to see them.`
-      : `🚨 Urgent tickets from customers are waiting: they're past the paging limits, so they aren't paged one by one. Open Ticketer to see them.`
-    return { text, details: a.link, title: 'Ticketer: urgent tickets', tone: 'problem', webhookType: 'alert.summary', subject: 'Urgent tickets', values: { ...EMPTY, kind: 'summary', message: text, link: a.link } }
+      a.reason === 'pause'
+        ? `🚨 ${n}: too many pages for this channel, so it's paused${until ? ` until ${until} UTC` : ''}. Open Ticketer to see them all.`
+        : a.reason === 'release'
+          ? `🚨 ${n} came in while paging this channel was paused. Open Ticketer to see them.`
+          : `🚨 Urgent tickets from customers are waiting: they're past the paging limits, so they aren't paged one by one. Open Ticketer to see them.`
+    return {
+      text,
+      details: a.link,
+      title: 'Ticketer: urgent tickets',
+      tone: 'problem',
+      webhookType: 'alert.summary',
+      subject: 'Urgent tickets',
+      values: { ...EMPTY, kind: 'summary', message: text, link: a.link },
+    }
   }
   const text = monitorText(a)
   return {

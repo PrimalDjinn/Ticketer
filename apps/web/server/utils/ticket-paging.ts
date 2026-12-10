@@ -24,7 +24,10 @@ const stored = z.object({
   customerPerDay: z.number().int().min(0).max(1000).optional(),
   customersPerHour: z.number().int().min(0).max(1000).optional(),
   /** The URL is encrypted: ping URLs often hold a token. */
-  heartbeat: z.object({ url: z.string(), method: z.enum(['GET', 'POST']) }).nullable().optional(),
+  heartbeat: z
+    .object({ url: z.string(), method: z.enum(['GET', 'POST']) })
+    .nullable()
+    .optional(),
 })
 const heartbeatStatus = z.object({ at: z.number(), ok: z.boolean(), error: z.string().nullable() })
 
@@ -128,7 +131,11 @@ export async function pingHeartbeat(): Promise<{ ok: boolean; error: string | nu
     if (!response.ok) error = `Answered ${response.status}`
   } catch (e) {
     const timedOut = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')
-    error = timedOut ? `No answer within ${HEARTBEAT_TIMEOUT_MS / 1000} s` : e instanceof Error ? e.message.slice(0, 200) : String(e)
+    error = timedOut
+      ? `No answer within ${HEARTBEAT_TIMEOUT_MS / 1000} s`
+      : e instanceof Error
+        ? e.message.slice(0, 200)
+        : String(e)
   }
   if (error) log.warn('heartbeat failed', { host: hostOf(url), error })
   const previous = await getSetting('paging_heartbeat', heartbeatStatus)
@@ -154,7 +161,11 @@ async function hashed(value: string) {
  * (or an automation or app acting as one) raising it; `by: 'creator'` is whoever opened it, judged by their account.
  * Sends in the background; never throws.
  */
-export async function pageTicket(event: H3Event, ticket: TicketRow, options: { previous: TicketUrgency | null; by: 'team' | 'creator' }) {
+export async function pageTicket(
+  event: H3Event,
+  ticket: TicketRow,
+  options: { previous: TicketUrgency | null; by: 'team' | 'creator' },
+) {
   try {
     await page(event, ticket, options)
   } catch (error) {
@@ -162,24 +173,41 @@ export async function pageTicket(event: H3Event, ticket: TicketRow, options: { p
   }
 }
 
-async function page(event: H3Event, ticket: TicketRow, options: { previous: TicketUrgency | null; by: 'team' | 'creator' }) {
+async function page(
+  event: H3Event,
+  ticket: TicketRow,
+  options: { previous: TicketUrgency | null; by: 'team' | 'creator' },
+) {
   const urgency = ticket.urgency
   if (!isPageableChange(urgency, options.previous)) return
-  const channels = (await db.select().from(schema.alertChannels).where(and(eq(schema.alertChannels.enabled, true), ne(schema.alertChannels.tickets, 'off')))).filter((c) =>
-    channelTakesTicket(c.tickets, urgency),
-  )
+  const channels = (
+    await db
+      .select()
+      .from(schema.alertChannels)
+      .where(and(eq(schema.alertChannels.enabled, true), ne(schema.alertChannels.tickets, 'off')))
+  ).filter((c) => channelTakesTicket(c.tickets, urgency))
   // Nothing recorded: a channel added later still pages the next ticket at this level.
   if (!channels.length) return
 
   const creator = ticket.creatorId
-    ? await db.query.users.findFirst({ where: eq(schema.users.id, ticket.creatorId), columns: { id: true, name: true, displayName: true, isGuest: true, role: true } })
+    ? await db.query.users.findFirst({
+        where: eq(schema.users.id, ticket.creatorId),
+        columns: { id: true, name: true, displayName: true, isGuest: true, role: true },
+      })
     : null
   let source: PageSource = 'team'
   let requester: string | null = null
   if (options.by === 'creator' && !isInternal(creator)) {
     source = creator?.isGuest ? 'guest' : 'customer'
     const ip = clientIp(event)
-    requester = source === 'guest' ? (ip ? `ip:${await hashed(ip)}` : `user:${creator!.id}`) : creator ? `user:${creator.id}` : `ticket:${ticket.id}`
+    requester =
+      source === 'guest'
+        ? ip
+          ? `ip:${await hashed(ip)}`
+          : `user:${creator!.id}`
+        : creator
+          ? `user:${creator.id}`
+          : `ticket:${ticket.id}`
   }
 
   const { caps } = await readPagingSettings()
@@ -189,11 +217,24 @@ async function page(event: H3Event, ticket: TicketRow, options: { previous: Tick
     const pages = schema.ticketPages
     const paged = eq(pages.outcome, 'paged')
     const [[hour], [day], [customers]] = await Promise.all([
-      db.select({ n: count() }).from(pages).where(and(eq(pages.requester, requester!), paged, gt(pages.createdAt, new Date(now - HOUR)))),
-      db.select({ n: count() }).from(pages).where(and(eq(pages.requester, requester!), paged, gt(pages.createdAt, new Date(now - DAY)))),
-      db.select({ n: count() }).from(pages).where(and(inArray(pages.source, ['customer', 'guest']), paged, gt(pages.createdAt, new Date(now - HOUR)))),
+      db
+        .select({ n: count() })
+        .from(pages)
+        .where(and(eq(pages.requester, requester!), paged, gt(pages.createdAt, new Date(now - HOUR)))),
+      db
+        .select({ n: count() })
+        .from(pages)
+        .where(and(eq(pages.requester, requester!), paged, gt(pages.createdAt, new Date(now - DAY)))),
+      db
+        .select({ n: count() })
+        .from(pages)
+        .where(and(inArray(pages.source, ['customer', 'guest']), paged, gt(pages.createdAt, new Date(now - HOUR)))),
     ])
-    outcome = customerPageOutcome(source, caps, { requesterHour: hour?.n ?? 0, requesterDay: day?.n ?? 0, customersHour: customers?.n ?? 0 })
+    outcome = customerPageOutcome(source, caps, {
+      requesterHour: hour?.n ?? 0,
+      requesterDay: day?.n ?? 0,
+      customersHour: customers?.n ?? 0,
+    })
   }
 
   // Once per ticket and level: a level already paged stays paged; one held back can still page later (raised again by
@@ -217,10 +258,24 @@ async function page(event: H3Event, ticket: TicketRow, options: { previous: Tick
     const recent = await db
       .select({ channelId: schema.alertDeliveries.channelId })
       .from(schema.alertDeliveries)
-      .where(and(inList(schema.alertDeliveries.channelId, channels.map((c) => c.id)), eq(schema.alertDeliveries.kind, 'summary'), eq(schema.alertDeliveries.subject, 'capped'), gt(schema.alertDeliveries.createdAt, new Date(now - HOUR))))
+      .where(
+        and(
+          inList(
+            schema.alertDeliveries.channelId,
+            channels.map((c) => c.id),
+          ),
+          eq(schema.alertDeliveries.kind, 'summary'),
+          eq(schema.alertDeliveries.subject, 'capped'),
+          gt(schema.alertDeliveries.createdAt, new Date(now - HOUR)),
+        ),
+      )
     const told = new Set(recent.map((r) => r.channelId))
     const alert: SummaryAlert = { kind: 'summary', reason: 'capped', count: 1, until: null, link: ticketsLink }
-    const rows = await queueDeliveries(channels.filter((c) => !told.has(c.id)).map((c) => ({ channelId: c.id, kind: 'summary' as const, subject: 'capped', alert })))
+    const rows = await queueDeliveries(
+      channels
+        .filter((c) => !told.has(c.id))
+        .map((c) => ({ channelId: c.id, kind: 'summary' as const, subject: 'capped', alert })),
+    )
     sendInBackground(event, rows, 'a summary of urgent tickets')
     return
   }
@@ -244,7 +299,14 @@ async function page(event: H3Event, ticket: TicketRow, options: { previous: Tick
     db
       .select({ channelId: schema.alertDeliveries.channelId, at: max(schema.alertDeliveries.createdAt) })
       .from(schema.alertDeliveries)
-      .where(and(inList(schema.alertDeliveries.channelId, ids), eq(schema.alertDeliveries.kind, 'summary'), eq(schema.alertDeliveries.subject, 'pause'), gt(schema.alertDeliveries.createdAt, since)))
+      .where(
+        and(
+          inList(schema.alertDeliveries.channelId, ids),
+          eq(schema.alertDeliveries.kind, 'summary'),
+          eq(schema.alertDeliveries.subject, 'pause'),
+          gt(schema.alertDeliveries.createdAt, since),
+        ),
+      )
       .groupBy(schema.alertDeliveries.channelId),
   ])
   const reporter = creator ? displayName(creator) : null
@@ -252,15 +314,32 @@ async function page(event: H3Event, ticket: TicketRow, options: { previous: Tick
   const queue: NewDelivery[] = []
   for (const c of channels) {
     const pausedAt = pauses.find((p) => p.channelId === c.id)?.at
-    const decision = channelPageDecision({ recentPages: recent.find((r) => r.channelId === c.id)?.n ?? 0, pausedAt: pausedAt ? new Date(pausedAt).getTime() : null, now })
+    const decision = channelPageDecision({
+      recentPages: recent.find((r) => r.channelId === c.id)?.n ?? 0,
+      pausedAt: pausedAt ? new Date(pausedAt).getTime() : null,
+      now,
+    })
     const alert = ticketAlertFor(c.contentLevel, { ...ticket, reporter }, urgency, options.previous !== null, link)
     if (decision === 'pause') {
-      const summary: SummaryAlert = { kind: 'summary', reason: 'pause', count: 1, until: new Date(now + CHANNEL_WINDOW_MS).toISOString(), link: ticketsLink }
+      const summary: SummaryAlert = {
+        kind: 'summary',
+        reason: 'pause',
+        count: 1,
+        until: new Date(now + CHANNEL_WINDOW_MS).toISOString(),
+        link: ticketsLink,
+      }
       queue.push({ channelId: c.id, kind: 'summary', subject: 'pause', alert: summary })
     }
     // The page that starts a pause is the summary's "1 more"; later ones are held for the summary when it ends.
     const status = decision === 'send' ? 'pending' : decision === 'hold' ? 'held' : 'skipped'
-    queue.push({ channelId: c.id, kind: 'ticket', subject: `ticket:${ticket.id}`, alert, status, note: decision === 'pause' ? 'In the pause summary' : undefined })
+    queue.push({
+      channelId: c.id,
+      kind: 'ticket',
+      subject: `ticket:${ticket.id}`,
+      alert,
+      status,
+      note: decision === 'pause' ? 'In the pause summary' : undefined,
+    })
   }
   sendInBackground(event, await queueDeliveries(queue), `a page for an ${urgency} ticket`)
 }
@@ -277,5 +356,10 @@ function sendInBackground(event: H3Event, rows: (typeof schema.alertDeliveries.$
 
 /** Housekeeping (hourly): who asked is only needed for the daily cap. */
 export async function pruneTicketPages() {
-  await db.update(schema.ticketPages).set({ requester: null }).where(and(isNotNull(schema.ticketPages.requester), lt(schema.ticketPages.createdAt, new Date(Date.now() - 2 * DAY))))
+  await db
+    .update(schema.ticketPages)
+    .set({ requester: null })
+    .where(
+      and(isNotNull(schema.ticketPages.requester), lt(schema.ticketPages.createdAt, new Date(Date.now() - 2 * DAY))),
+    )
 }

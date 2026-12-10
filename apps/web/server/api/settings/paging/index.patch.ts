@@ -3,6 +3,7 @@ export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const input = await readValidatedBody(event, pagingSettingsBody.parse)
   const changes = await savePagingSettings(input)
-  if (changes.changed?.length) await audit(event, 'settings.paging.updated', { type: 'settings', id: 'paging', name: 'Paging' }, changes)
+  if (changes.changed?.length)
+    await audit(event, 'settings.paging.updated', { type: 'settings', id: 'paging', name: 'Paging' }, changes)
   return pagingSettingsDTO()
 })
