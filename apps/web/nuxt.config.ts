@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
+import lucide from '@iconify-json/lucide/icons.json' with { type: 'json' }
 import { DEFAULT_SESSION_COOKIE } from './shared/utils/base-path'
 
 // Two deploy targets from one codebase:
@@ -9,6 +10,9 @@ import { DEFAULT_SESSION_COOKIE } from './shared/utils/base-path'
 const preset = process.env.NITRO_PRESET || ''
 const basePathEnv = fileURLToPath(new URL('./server/base-path-env.ts', import.meta.url))
 const isCloudflare = preset.startsWith('cloudflare')
+// A third build for the desktop and mobile apps (apps/native, `pnpm native:frontend`): the same pages built
+// client-only into `.output-native/public`, talking to a server the person chooses at runtime. See app/native/.
+const isNative = process.env.NUXT_TARGET === 'native'
 
 // Cloudflare resources are declared in the repository's wrangler.jsonc (at the root); scripts/build.mjs applies
 // per-deployment IDs from the environment (CF_D1_DATABASE_ID, CF_R2_BUCKET, CF_WORKER_NAME, CF_CUSTOM_DOMAIN,
@@ -18,7 +22,32 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: true },
 
-  modules: ['@nuxt/ui', '@nuxtjs/mdc', '@nuxthub/core', 'nuxt-auth-utils'],
+  // The apps' build has no server code: no database or blob storage (NuxtHub refuses `nuxt generate` anyway), and an
+  // empty server directory. Their pages render in the app, and app/native points requests at the chosen server.
+  modules: ['@nuxt/ui', '@nuxtjs/mdc', ...(isNative ? [] : ['@nuxthub/core']), 'nuxt-auth-utils'],
+  ...(isNative && { serverDir: fileURLToPath(new URL('./.native-server', import.meta.url)) }),
+  ssr: !isNative,
+  // After Nuxt's own (router, head) and before every other plugin, so the session and branding requests already go to
+  // the chosen server.
+  plugins: isNative ? [{ src: fileURLToPath(new URL('./app/native/plugin.client.ts', import.meta.url)), mode: 'client', order: -10 }] : [],
+  hooks: {
+    // The apps' `$fetch` follows the server chosen at runtime (app/native/fetch.ts).
+    'app:templates'(app) {
+      const template = isNative && app.templates.find((t) => t.filename === 'fetch.client.mjs')
+      if (!template) return
+      const delegate = JSON.stringify(fileURLToPath(new URL('./app/native/fetch.ts', import.meta.url)))
+      template.getContents = () =>
+        [
+          "import { $fetch as _$fetch } from 'ofetch'",
+          "import { baseURL } from '#internal/nuxt/paths'",
+          `import { delegatingFetch } from ${delegate}`,
+          'export const $fetch = /*#__PURE__*/ (() => (globalThis.$fetch ||= delegatingFetch(_$fetch.create({ baseURL: baseURL() }))))()',
+        ].join('\n')
+    },
+    'pages:extend'(pages) {
+      if (isNative) pages.push({ name: 'native-connect', path: '/native/connect', file: fileURLToPath(new URL('./app/native/connect.vue', import.meta.url)) })
+    },
+  },
 
   // Markdown in descriptions and comments, rendered with Nuxt UI's prose components. See app/utils/markdown.ts.
   // No syntax highlighting (Nuxt UI turns it on): it would add shiki and its grammars to the Worker bundle.
@@ -158,42 +187,48 @@ export default defineNuxtConfig({
     },
   },
 
-  nitro: {
-    // Evaluated before the rest of the server, so the base path can pick the session cookie's name and path before Nitro
-    // reads its runtime config from the environment.
-    unenv: { polyfill: [basePathEnv] },
-    // Kept although nothing imports from it: it only sets environment variables.
-    moduleSideEffects: [basePathEnv],
-    // Workers send mail through the EMAIL binding; keep the SMTP client out of the Worker bundle.
-    alias: isCloudflare ? { nodemailer: fileURLToPath(new URL('./server/stubs/nodemailer.ts', import.meta.url)) } : {},
-    // Email templates in server/emails are Vue components (Vue Email); the server bundle needs to compile them.
-    rollupConfig: { plugins: [vue()] },
-    experimental: {
-      websocket: true,
-      tasks: true,
-    },
-    // Hourly; the job itself only acts at the hour chosen in Settings → Reminders. On Cloudflare the same cron must be
-    // listed under `triggers.crons` in wrangler.jsonc.
-    scheduledTasks: {
-      '0 * * * *': ['reminders:due'],
-      '* * * * *': ['webhooks:deliver', 'monitors:check'],
-    },
-    // Migrations ship with the server so the Node build can apply them to the volume on boot.
-    serverAssets: [{ baseName: 'migrations', dir: './db/migrations/sqlite' }],
-    // Bindings, the Durable Object and its migrations live in the root wrangler.jsonc, which Nitro merges into the output.
-    cloudflare: {
-      deployConfig: true,
-      nodeCompat: true,
-    },
-  },
+  nitro: isNative
+    ? // `nuxt generate` for the apps writes next to, never over, the server build.
+      { output: { dir: '.output-native' } }
+    : {
+        // Evaluated before the rest of the server, so the base path can pick the session cookie's name and path before Nitro
+        // reads its runtime config from the environment.
+        unenv: { polyfill: [basePathEnv] },
+        // Kept although nothing imports from it: it only sets environment variables.
+        moduleSideEffects: [basePathEnv],
+        // Workers send mail through the EMAIL binding; keep the SMTP client out of the Worker bundle.
+        alias: isCloudflare ? { nodemailer: fileURLToPath(new URL('./server/stubs/nodemailer.ts', import.meta.url)) } : {},
+        // Email templates in server/emails are Vue components (Vue Email); the server bundle needs to compile them.
+        rollupConfig: { plugins: [vue()] },
+        experimental: {
+          websocket: true,
+          tasks: true,
+        },
+        // Hourly; the job itself only acts at the hour chosen in Settings → Reminders. On Cloudflare the same cron must be
+        // listed under `triggers.crons` in wrangler.jsonc.
+        scheduledTasks: {
+          '0 * * * *': ['reminders:due'],
+          '* * * * *': ['webhooks:deliver', 'monitors:check'],
+        },
+        // Migrations ship with the server so the Node build can apply them to the volume on boot.
+        serverAssets: [{ baseName: 'migrations', dir: './db/migrations/sqlite' }],
+        // Bindings, the Durable Object and its migrations live in the root wrangler.jsonc, which Nitro merges into the output.
+        cloudflare: {
+          deployConfig: true,
+          nodeCompat: true,
+        },
+      },
 
   vite: {
     optimizeDeps: { include: ['zod', '@vueuse/core'] },
+    // `__NATIVE__` is true only in the apps' build, so their code drops out of the web build.
+    define: { __NATIVE__: JSON.stringify(isNative) },
   },
 
-  icon: {
-    serverBundle: { collections: ['lucide'] },
-  },
+  // The apps have no icon endpoint and may be offline: every Lucide icon ships inside them instead.
+  icon: isNative
+    ? { provider: 'none', clientBundle: { icons: [...Object.keys(lucide.icons), ...Object.keys(lucide.aliases ?? {})].map((name) => `lucide:${name}`), sizeLimitKb: 2048 } }
+    : { serverBundle: { collections: ['lucide'] } },
 
   typescript: {
     strict: true,

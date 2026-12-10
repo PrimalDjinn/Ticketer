@@ -4,6 +4,7 @@ node_modules
 .nitro
 .cache
 .output
+.output-native
 .data
 .env
 .env.*
@@ -18,3 +19,17 @@ dist
 apps/web/.data
 playwright-report
 test-results
+
+# Native apps (apps/native): Rust build output, generated mobile projects, signing material
+apps/native/src-tauri/target
+apps/native/src-tauri/gen/android
+apps/native/src-tauri/gen/apple
+apps/native/src-tauri/gen/schemas
+apps/native/.tauri
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+signing.key
+signing.key.pub
+.native-server

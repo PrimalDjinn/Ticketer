@@ -38,56 +38,95 @@ function parse(data: unknown): RealtimeEvent | null {
   }
 }
 
+/**
+ * Where to connect when the page isn't served by the server it talks to (the desktop and mobile apps, app/native):
+ * absolute URLs, and a one-time ticket in place of the session cookie.
+ */
+export interface RealtimeEndpoint {
+  url(path: string): string
+  ticket(): Promise<string>
+}
+let endpoint: RealtimeEndpoint | null = null
+export function setRealtimeEndpoint(value: RealtimeEndpoint | null) {
+  endpoint = value
+}
+
 /** `base` is the path the site is served at (`/` or e.g. `/acme/`): the realtime routes live under it. */
+async function transportUrl(path: string, base: string, ws: boolean) {
+  if (!endpoint) {
+    const url = new URL(joinBasePath(base, path), location.href)
+    if (ws) url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+    return url.toString()
+  }
+  const url = new URL(endpoint.url(path))
+  url.searchParams.set('ticket', await endpoint.ticket())
+  if (ws) url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  return url.toString()
+}
+
 function openWebSocket(cb: TransportCallbacks, base: string): Transport {
-  const url = new URL(joinBasePath(base, '/_realtime/ws'), location.href)
-  url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
-  const ws = new WebSocket(url)
+  let ws: WebSocket | undefined
   let keepalive: ReturnType<typeof setInterval> | undefined
   let closed = false
 
-  ws.onopen = () => {
-    keepalive = setInterval(() => ws.readyState === WebSocket.OPEN && ws.send('ping'), KEEPALIVE_MS)
-  }
-  ws.onmessage = (message) => {
-    const event = parse(message.data)
-    if (!event) return
-    if (event.type === 'hello') cb.onOpen()
-    cb.onEvent(event)
-  }
-  ws.onclose = (event) => {
-    clearInterval(keepalive)
-    if (!closed) cb.onDrop(`websocket closed (${event.code})`)
-  }
+  transportUrl('/_realtime/ws', base, true).then(
+    (url) => {
+      if (closed) return
+      ws = new WebSocket(url)
+      const socket = ws
+      socket.onopen = () => {
+        keepalive = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), KEEPALIVE_MS)
+      }
+      socket.onmessage = (message) => {
+        const event = parse(message.data)
+        if (!event) return
+        if (event.type === 'hello') cb.onOpen()
+        cb.onEvent(event)
+      }
+      socket.onclose = (event) => {
+        clearInterval(keepalive)
+        if (!closed) cb.onDrop(`websocket closed (${event.code})`)
+      }
+    },
+    (error) => !closed && cb.onDrop(`no ticket: ${(error as Error).message}`),
+  )
   return {
     kind: 'websocket',
     close() {
       closed = true
       clearInterval(keepalive)
-      ws.close()
+      ws?.close()
     },
   }
 }
 
 function openEventSource(cb: TransportCallbacks, base: string): Transport {
-  const source = new EventSource(joinBasePath(base, '/_realtime/sse'), { withCredentials: true })
+  let source: EventSource | undefined
   let closed = false
-  source.onmessage = (message) => {
-    const event = parse(message.data)
-    if (!event) return
-    if (event.type === 'hello') cb.onOpen()
-    cb.onEvent(event)
-  }
-  source.onerror = () => {
-    // EventSource retries on its own, but we want our backoff and transport ladder to decide.
-    source.close()
-    if (!closed) cb.onDrop('event stream error')
-  }
+  transportUrl('/_realtime/sse', base, false).then(
+    (url) => {
+      if (closed) return
+      source = new EventSource(url, { withCredentials: !endpoint })
+      const stream = source
+      stream.onmessage = (message) => {
+        const event = parse(message.data)
+        if (!event) return
+        if (event.type === 'hello') cb.onOpen()
+        cb.onEvent(event)
+      }
+      stream.onerror = () => {
+        // EventSource retries on its own, but we want our backoff and transport ladder to decide.
+        stream.close()
+        if (!closed) cb.onDrop('event stream error')
+      }
+    },
+    (error) => !closed && cb.onDrop(`no ticket: ${(error as Error).message}`),
+  )
   return {
     kind: 'sse',
     close() {
       closed = true
-      source.close()
+      source?.close()
     },
   }
 }
@@ -101,9 +140,10 @@ function openLongPoll(cb: TransportCallbacks, base: string): Transport {
     // oxlint-disable-next-line no-unmodified-loop-condition -- close() sets it while the request is awaited
     while (!closed) {
       try {
-        // A complete path, so it doesn't depend on the base Nuxt's $fetch adds by itself.
-        const events = await $fetch<string[]>(joinBasePath(base, '/_realtime/poll'), {
-          baseURL: '/',
+        // A complete path, so it doesn't depend on the base Nuxt's $fetch adds by itself. The apps poll the server's
+        // absolute address, with their token (app/native/plugin.client.ts).
+        const events = await $fetch<string[]>(endpoint ? endpoint.url('/_realtime/poll') : joinBasePath(base, '/_realtime/poll'), {
+          baseURL: endpoint ? undefined : '/',
           query: clientId ? { client: clientId } : {},
           signal: controller.signal,
           timeout: 40_000,
