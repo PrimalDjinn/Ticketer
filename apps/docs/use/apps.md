@@ -57,6 +57,9 @@ You can also end the app's sign-in from elsewhere:
   **Tenzi app**.
 - Admins: under **Settings** > **API**, for anyone.
 
+The app is also signed out on every device when your password changes or is reset (except where you changed it), when
+an admin resets your two-factor sign-in, and when an admin suspends your account.
+
 The app then shows the Connect screen the next time it talks to the server.
 
 ## What the app keeps on your device

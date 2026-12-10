@@ -19,7 +19,9 @@ export default defineEventHandler(async (event) => {
   if (!user.twoFactorAt)
     throw createError({ status: 400, message: 'Two-factor sign-in is already off for this account' })
   const removed = await resetTwoFactor(user.id)
-  useLogger('two-factor').info('two-factor reset by an admin', { userId: user.id, by: admin.id })
+  // The lost phone may still have the app signed in: sign the app out everywhere; they sign in again with the password.
+  const appsSignedOut = await revokeAppGrants(user.id)
+  useLogger('two-factor').info('two-factor reset by an admin', { userId: user.id, by: admin.id, appsSignedOut })
   await audit(event, 'user.two_factor_reset', userTarget(user), removed)
   notifyAccount(event, user, 'two_factor_reset')
   return { ok: true }

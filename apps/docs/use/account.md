@@ -186,13 +186,14 @@ Some changes sign out your other devices for you:
 
 | Change | Effect |
 | --- | --- |
-| You change your password | Every other device is signed out. |
-| You reset your password with a reset link | Every device is signed out; the browser you reset in is signed in (after the second factor, if two-factor sign-in is on). |
-| An admin suspends your account | Every device is signed out. |
+| You change your password | Every other device is signed out, including the desktop and mobile app everywhere except where you made the change. |
+| You reset your password with a reset link | Every device is signed out, including the app; the browser you reset in is signed in (after the second factor, if two-factor sign-in is on). |
+| An admin resets your two-factor sign-in | The desktop and mobile app is signed out everywhere. Sign in again with your password. |
+| An admin suspends your account | Every device is signed out, including the app. |
 
-Access tokens (under **Access tokens**) aren't devices: they keep working until you revoke them. The same goes for the
-desktop and mobile app: it stays signed in until you sign out in the app, or revoke **Tenzi app** under
-**Access tokens**. See [Use the desktop and mobile apps](/use/apps#sign-out).
+Access tokens (under **Access tokens**) aren't devices: they keep working until you revoke them. The desktop and
+mobile app stays signed in until you sign out in the app or one of the changes above happens. See
+[Use the desktop and mobile apps](/use/apps#sign-out).
 
 ## What's next
 

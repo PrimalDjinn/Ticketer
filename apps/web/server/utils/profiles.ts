@@ -217,6 +217,8 @@ export async function suspendUser(target: UserRow, adminId: string) {
   if (target.suspendedAt) return target
   const [updated] = await db.update(schema.users).set({ suspendedAt: new Date(), suspendedById: adminId }).where(eq(schema.users.id, target.id)).returning()
   const sessions = await revokeSessions(target.id)
+  // The app's tokens are refused while suspended anyway; ending them also stops pushes to their phones.
+  await revokeAppGrants(target.id)
   // Pending links would otherwise still sign them in or change their account.
   await db.delete(schema.passwordResets).where(eq(schema.passwordResets.userId, target.id))
   await db.delete(schema.loginLinks).where(eq(schema.loginLinks.userId, target.id))
