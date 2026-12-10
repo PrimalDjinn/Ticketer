@@ -4,7 +4,8 @@
  *  - points every `$fetch`/`useFetch` at that server and signs requests with the app's access token, refreshing it
  *    before it expires and once on a 401;
  *  - gives the realtime client absolute URLs and one-time tickets (the socket can't send the token);
- *  - loads server files through the shell (they need the token) and opens other links in the system browser;
+ *  - loads server files through the shell (they need the token); on phones, opens attachments through a short-lived
+ *    download link in the system browser; opens other links in the system browser;
  *  - sends the person to the Connect screen until they've signed in, and when they sign out.
  */
 import { listen } from '@tauri-apps/api/event'
@@ -151,13 +152,28 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
   // -----------------------------------------------------------------------------------------------------------------
   // Links and server files.
   // -----------------------------------------------------------------------------------------------------------------
+  // The server hands out paths with its base path (`/acme/files/1/a.png`); older servers and Markdown may not.
+  const serverPath = base ? new URL(base).pathname : '/'
+  function serverFilePath(value: string) {
+    const path = value.startsWith(serverPath) ? `/${value.slice(serverPath.length)}` : value
+    return SERVER_FILES.test(path) ? path : null
+  }
+  // Desktop downloads attachments with the token and opens them. Phones hand them to the system browser, which has no
+  // session: the server gives a download link that works for a few minutes without one.
+  const platform = native
+    .info()
+    .then((info) => info.platform)
+    .catch(() => null)
+  async function openServerFile(path: string) {
+    const mobile = ['android', 'ios'].includes((await platform) ?? '')
+    const id = path.match(/^\/files\/(\d+)\//)?.[1]
+    if (!mobile || !id) return native.openFile(path)
+    const { url } = await serverFetch<{ url: string }>(`/api/files/${id}/link`, { method: 'POST' })
+    await native.openExternal(url)
+  }
+
   if (base) {
-    // The server hands out paths with its base path (`/acme/files/1/a.png`); older servers and Markdown may not.
-    const serverPath = new URL(base).pathname
-    const appPath = (value: string) => {
-      const path = value.startsWith(serverPath) ? `/${value.slice(serverPath.length)}` : value
-      return SERVER_FILES.test(path) ? path : null
-    }
+    const appPath = serverFilePath
     const rewrite = (element: Element) => {
       for (const attribute of ['src', 'href', 'poster']) {
         const value = element.getAttribute(attribute)
@@ -193,7 +209,7 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
       const file = anchor.getAttribute('data-native-file')
       if (file) {
         event.preventDefault()
-        native.openFile(file).catch((error) => console.error('[native] could not open file', error))
+        openServerFile(file).catch((error) => console.error('[native] could not open file', error))
         return
       }
       const url = new URL(anchor.href, location.href)
@@ -209,7 +225,11 @@ async function start(nuxtApp: NuxtApp, list: ServerList) {
     true,
   )
   window.open = ((url?: string | URL) => {
-    if (url) native.openExternal(new URL(url, base ?? location.href).toString()).catch(() => {})
+    if (!url) return null
+    const target = new URL(url, base ?? location.href)
+    const file = base && target.origin === origin ? serverFilePath(target.pathname) : null
+    if (file?.startsWith('/files/')) openServerFile(`${file}${target.search}`).catch(() => {})
+    else native.openExternal(target.toString()).catch(() => {})
     return null
   }) as typeof window.open
 

@@ -86,7 +86,8 @@ background; the app doesn't receive push notifications yet.
 ## Files
 
 Pictures and attachments show in the app as in the browser. Opening an attachment on a computer saves it to your
-**Downloads** folder and opens it. On a phone, it opens in your browser, which may ask you to sign in.
+**Downloads** folder and opens it. On a phone, it opens in your browser through a download link made for you, so you
+don't sign in again there. The link works for 5 minutes; after that, open the file again from the app.
 
 ## What's next
 
