@@ -22,13 +22,20 @@ replace containers freely.
 
    Save the value. You need the same value every time you start the stack.
 
+2. Say what's in front of the server, so sign-in limits count each visitor's address (required; see
+   [Run behind a reverse proxy](#run-behind-a-reverse-proxy) for every option):
+
+   ```bash
+   export NUXT_TRUST_PROXY=none        # or 1 behind Caddy, nginx or Traefik; cloudflare behind Cloudflare Tunnel
+   ```
+
    ::: warning
    Changing `NUXT_APP_SECRET` signs everyone out and makes secrets saved in Settings unreadable: the SMTP password,
    the single sign-on client secret and every integration's signing secret. Push notifications pause for each person
    until they next open Ticketer.
    :::
 
-2. Optional: set the first admin and mail. Without an admin, the first person to register becomes the admin.
+3. Optional: set the first admin and mail. Without an admin, the first person to register becomes the admin.
 
    ```bash
    export NUXT_ADMIN_EMAIL=you@example.com
@@ -40,15 +47,16 @@ replace containers freely.
    Replace the values in angle brackets. The admin password needs at least 8 characters. You can also configure mail
    later in **Settings** > **Email**.
 
-3. Start the stack:
+4. Start the stack:
 
    ```bash
    docker compose -f docker-compose.prod.yml up -d
    ```
 
-4. Open `http://127.0.0.1:3000` on the server.
+5. Open `http://127.0.0.1:3000` on the server.
 
-The container refuses to start without `NUXT_APP_SECRET` and prints `Missing required setting: NUXT_APP_SECRET`.
+The container refuses to start without `NUXT_APP_SECRET` or `NUXT_TRUST_PROXY`, and prints
+`Missing required setting:` and the name.
 Database migrations run before the server answers its first request.
 
 ## How the compose file is set up
@@ -71,14 +79,15 @@ or set `TICKETER_BIND=0.0.0.0` to listen on all interfaces.
 Ticketer limits wrong passwords and other attempts per network address (see
 [Limits on sign-in and account forms](/admin/bot-protection#limits-on-sign-in-and-account-forms)). Behind a reverse
 proxy or Cloudflare Tunnel, every request comes from the proxy, so tell Ticketer which header holds the visitor's
-address. Set `NUXT_TRUST_PROXY` in the same shell or `.env` file as `NUXT_APP_SECRET`:
+address. `NUXT_TRUST_PROXY` is required: the container won't start without it. Set it in the same shell or `.env` file
+as `NUXT_APP_SECRET`:
 
 | Your setup | Set |
 | --- | --- |
 | Cloudflare Tunnel (the `tunnel` profile), or Cloudflare proxied DNS in front of the server | `NUXT_TRUST_PROXY=cloudflare` |
 | One reverse proxy, such as Caddy, nginx or Traefik | `NUXT_TRUST_PROXY=1` |
 | Two proxies in a row, such as Cloudflare proxied DNS in front of nginx | `NUXT_TRUST_PROXY=2` |
-| Nothing in front: people connect to the port directly | Leave it unset |
+| Nothing in front: people connect to the port directly | `NUXT_TRUST_PROXY=none` |
 
 Then restart the container:
 
@@ -88,8 +97,8 @@ docker compose -f docker-compose.prod.yml up -d
 
 Only set it when the proxy is the only way in. With `cloudflare`, anyone who can reach the port directly can send any
 `CF-Connecting-IP`, so keep `TICKETER_BIND` at `127.0.0.1` or firewall the port. With a number, your proxy must put the visitor's address last
-in `X-Forwarded-For`, as nginx (with `$proxy_add_x_forwarded_for`), Caddy and Traefik do. Until it's set, the log warns
-`requests come through a proxy but NUXT_TRUST_PROXY is not set`.
+in `X-Forwarded-For`, as nginx (with `$proxy_add_x_forwarded_for`), Caddy and Traefik do. With `none` and a proxy in
+front anyway, the log warns `requests come through a proxy but NUXT_TRUST_PROXY is not set`.
 
 ## Back up your data
 
@@ -144,6 +153,7 @@ interfaces. Run it from the repository root; the `Dockerfile` there builds the a
 
 ```bash
 export NUXT_APP_SECRET=$(openssl rand -base64 32)
+export NUXT_TRUST_PROXY=none
 docker compose up --build
 ```
 

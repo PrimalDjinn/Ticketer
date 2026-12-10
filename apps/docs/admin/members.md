@@ -63,7 +63,10 @@ The row shows **Suspended**. From that moment:
 - their access tokens and connected AI assistants are refused with `account_suspended`;
 - they can't be assigned tickets, tasks or support chats, or be @mentioned, and they get no push or notification
   email;
-- everything they wrote stays, under their name, and they stay assigned to their current work until you reassign it.
+- their open tickets (**Open** or **Pending**) and open support chats go back to the unassigned queue, so customers
+  aren't left waiting; the confirmation says how many;
+- their tasks stay assigned to them, marked **Suspended**, until you reassign them;
+- everything they wrote stays, under their name.
 
 You can't suspend yourself or the last admin who can sign in.
 

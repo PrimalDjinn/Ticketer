@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, count, desc, eq, gte, isNotNull, lt, lte, max, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gte, isNotNull, lt, lte, max, or, sql } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
@@ -15,6 +15,8 @@ const log = useLogger('audit')
 
 /** Entries are kept this long, then removed by the hourly housekeeping job. */
 export const AUDIT_RETENTION_DAYS = 365
+/** Network address and browser are personal data: kept long enough to investigate an incident, then dropped. */
+export const AUDIT_NETWORK_DAYS = 90
 export const AUDIT_PAGE_SIZE = 50
 /** CSV exports stop after this many entries; narrow the filters for more. */
 export const AUDIT_EXPORT_LIMIT = 10_000
@@ -120,9 +122,15 @@ export async function forgetPersonInAuditLog(user: { id: string; email: string |
   if (user.email) await db.update(a).set({ targetName: null }).where(and(eq(a.targetType, 'invite'), eq(a.targetName, user.email)))
 }
 
-/** Hourly housekeeping: entries older than `AUDIT_RETENTION_DAYS`. */
+/** Hourly housekeeping: entries older than `AUDIT_RETENTION_DAYS` go; past `AUDIT_NETWORK_DAYS` they lose address and browser. */
 export async function pruneAuditLog() {
-  await db.delete(schema.auditLog).where(lt(schema.auditLog.at, new Date(Date.now() - AUDIT_RETENTION_DAYS * 86_400_000)))
+  const a = schema.auditLog
+  const day = 86_400_000
+  await db.delete(a).where(lt(a.at, new Date(Date.now() - AUDIT_RETENTION_DAYS * day)))
+  await db
+    .update(a)
+    .set({ ip: null, userAgent: null })
+    .where(and(lt(a.at, new Date(Date.now() - AUDIT_NETWORK_DAYS * day)), or(isNotNull(a.ip), isNotNull(a.userAgent))))
 }
 
 export const auditQuery = z.object({

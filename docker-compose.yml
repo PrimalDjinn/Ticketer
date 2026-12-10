@@ -1,5 +1,5 @@
 # Local production-like run: builds the image from this checkout.
-#   NUXT_APP_SECRET=$(openssl rand -base64 32) docker compose up --build
+#   NUXT_APP_SECRET=$(openssl rand -base64 32) NUXT_TRUST_PROXY=none docker compose up --build
 services:
   ticketer:
     build: .
@@ -11,7 +11,7 @@ services:
       NUXT_ADMIN_EMAIL: ${NUXT_ADMIN_EMAIL:-}
       NUXT_MAIL_FROM: ${NUXT_MAIL_FROM:-}
       NUXT_MAIL_SMTP_URL: ${NUXT_MAIL_SMTP_URL:-}
-      NUXT_TRUST_PROXY: ${NUXT_TRUST_PROXY:-}
+      NUXT_TRUST_PROXY: ${NUXT_TRUST_PROXY:?Set NUXT_TRUST_PROXY to none, 1, 2 or cloudflare (see apps/docs/guide/docker.md)}
     ports:
       - "${TICKETER_PORT:-3000}:3000"
     volumes:

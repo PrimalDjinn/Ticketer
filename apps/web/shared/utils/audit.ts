@@ -36,7 +36,7 @@ export const AUDIT_ACTIONS = {
   'user.role_changed': { area: 'people', label: 'Changed a role', fields: ['role'] },
   'user.deleted': { area: 'people', label: 'Deleted an account', fields: ['tickets', 'summary', 'role'] },
   'user.display_name_changed': { area: 'people', label: 'Changed someone’s display name', fields: ['displayName'] },
-  'user.suspended': { area: 'people', label: 'Suspended an account', fields: NO_FIELDS },
+  'user.suspended': { area: 'people', label: 'Suspended an account', fields: ['ticketsUnassigned', 'chatsUnassigned'] },
   'user.reactivated': { area: 'people', label: 'Reactivated an account', fields: NO_FIELDS },
   'account.deleted': { area: 'people', label: 'Deleted their own account', fields: ['tickets', 'summary', 'role'] },
   'invite.created': { area: 'people', label: 'Invited someone', fields: ['role'] },
