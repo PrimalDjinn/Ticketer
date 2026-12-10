@@ -31,7 +31,7 @@ While the app waits, it shows **Finish signing in in your browser**. Select **Ca
 | --- | --- |
 | There's no workspace at … | Check the address. On the hosted service, it ends with your workspace's name. |
 | … runs a version of Ticketer the app can't use yet | Ask the server's admin to update Ticketer. |
-| Use an https:// address | The app only uses plain `http://` for this computer (`localhost`) and private networks. |
+| Use an https:// address | The app only uses plain `http://` for this computer (`localhost`) and private networks, and never on Android. |
 | Sign-in was cancelled in the browser | You selected **Cancel** on the sign-in page. Start again. |
 | The sign-in came back from a different server | The browser answered for another server than the one you chose. Start again. |
 

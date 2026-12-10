@@ -5,7 +5,9 @@
 use crate::error::{AppError, AppResult};
 use crate::AppState;
 use serde::Serialize;
-use tauri::{AppHandle, Manager, State};
+#[cfg(desktop)]
+use tauri::Manager;
+use tauri::{AppHandle, State};
 
 /// Where `latest.json` is on phones: set at build time with TENZI_UPDATE_URL, the GitHub release by default.
 /// Desktop reads the same address from the updater's configuration (scripts/tauri.mjs).
