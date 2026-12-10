@@ -8,7 +8,7 @@
 
 ## Summary
 
-The hosted product is named **Tenzi**. Until `tenzi.app` is bought it lives under `tenzi.chiba.llc`, and the apps use
+The hosted product is named **Tenzi**. Until `tenzi.app` is bought it lives under `tenzi-app.chiba.llc`, and the apps use
 the identifier `llc.chiba.tenzi`. The open-source project keeps the `ticketer` codename in code until one rename pass
 before the first store release.
 
@@ -110,7 +110,7 @@ The control plane creates a workspace with the Cloudflare API:
 1. A **D1 database**, with the app's migrations applied.
 2. A **user Worker** in a Workers for Platforms dispatch namespace: the same bundle self-hosters deploy, with the
    workspace's D1, the shared R2 bucket, its Durable Object namespace and its settings bound to it.
-3. A **hostname**: `acme.tenzi.chiba.llc` on the dispatch Worker, or the team's own domain through Cloudflare for
+3. A **hostname**: `acme.tenzi-app.chiba.llc` on the dispatch Worker, or the team's own domain through Cloudflare for
    SaaS custom hostnames.
 
 Every request reaches the workspace's own Worker, which only has its own database bound. A bug in a query can't read
@@ -279,7 +279,7 @@ Phases 2 and 3 can run in parallel once the monorepo exists. The private control
 
 ## Open questions
 
-1. **Domain.** `tenzi.app` once bought; workspaces then move from `*.tenzi.chiba.llc` with redirects.
+1. **Domain.** `tenzi.app` once bought; workspaces then move from `*.tenzi-app.chiba.llc` with redirects.
 2. **Push relay for self-hosters.** Free with a rate limit (proposed), paid, or not offered (self-hosters build their
    own app)?
 3. **Minimum supported versions.** Proposed: Windows 10, macOS 12, Ubuntu 22.04, Android 8 (API 26), iOS 16.
