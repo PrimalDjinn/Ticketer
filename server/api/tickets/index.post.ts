@@ -45,15 +45,6 @@ export default defineEventHandler(async (event) => {
 
   if (ticket!.visibility === 'public') await broadcastPublicIssue(event, ticket!, 'published', user.id)
   await broadcastTicket(event, ticket!, 'ticket.created')
-  const what = input.urgency === 'Default' ? 'a ticket' : `an ${input.urgency.toLowerCase()} ticket`
-  await notify(
-    event,
-    (await adminIds()).filter((id) => id !== user.id),
-    {
-      type: 'ticket',
-      message: input.visibility === 'public' ? `${user.name} published ${quotedTitle(ticket!)}` : `${user.name} opened ${what}: ${quotedTitle(ticket!)}`,
-      link: ticketLink(ticket!),
-    },
-  )
+  await notifyNewTicket(event, ticket!, user)
   return ticketDTO(ticket!, user)
 })

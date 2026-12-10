@@ -79,6 +79,14 @@ export default defineEventHandler(async (event) => {
       link,
     })
   }
+  // Raising a ticket to Urgent or Emergency (by hand, AI triage or an automation) gets the whole team's attention.
+  if (patch.urgency && isUrgent(patch.urgency) && TICKET_URGENCIES.indexOf(patch.urgency) > TICKET_URGENCIES.indexOf(ticket.urgency)) {
+    await notify(event, (await staffIds()).filter((uid) => uid !== staff.id), {
+      type: 'ticket',
+      message: `${patch.urgency} ticket: ${staff.name} raised ${title} to ${patch.urgency.toLowerCase()}`,
+      link,
+    })
+  }
   if (patch.assigneeId) await startAgentSessions(event, { subject: { type: 'ticket', id }, userIds: [patch.assigneeId], trigger: 'assigned', by: staff })
   if (patch.assigneeId && patch.assigneeId !== staff.id) {
     await notify(event, patch.assigneeId, { type: 'ticket', message: `${staff.name} assigned you ${title}`, link })

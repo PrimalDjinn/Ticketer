@@ -66,8 +66,9 @@ the account.
 | `ticket.context` | object of strings | No | Up to 30 entries; keys up to 60 characters, values up to 2,000. |
 | `returnUrl` | URL, up to 2,000 characters | No | Shown as a **Back to** link. Ignored unless its origin is one of the app's allowed return origins. |
 
-With `ticket`, Ticketer opens the ticket in the person's name, makes them follow it, and notifies admins. The
-description ends with a "Reported from" section that names your app and lists each `context` entry as `key: value`.
+With `ticket`, Ticketer opens the ticket in the person's name, makes them follow it, and notifies admins, or every
+admin and member when its `urgency` is `Urgent` or `Emergency`. The description ends with a "Reported from" section
+that names your app and lists each `context` entry as `key: value`.
 
 ## How the person is found
 

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm'
+import { and, count, desc, eq, gte, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
@@ -63,7 +63,8 @@ export default defineEventHandler(async (event) => {
       .select()
       .from(t)
       .where(filter)
-      .orderBy(desc(t.createdAt), desc(t.id))
+      // Latest activity first (the list's Updated column), so a ticket with a new reply rises to the top.
+      .orderBy(desc(sql`coalesce(${t.updatedAt}, ${t.createdAt})`), desc(t.id))
       .limit(input.pageSize)
       .offset((input.page - 1) * input.pageSize),
     db.select({ value: count() }).from(t).where(filter),

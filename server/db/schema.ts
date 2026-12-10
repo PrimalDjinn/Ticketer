@@ -1087,8 +1087,21 @@ export const monitors = sqliteTable('monitors', {
   lastMs: integer('last_ms'),
   lastError: text('last_error'),
   lastAlertAt: integer('last_alert_at', { mode: 'timestamp_ms' }),
+  /** A down or up alert some channels couldn't take yet; the monitoring job sends it to them again. */
+  alertRetry: text('alert_retry', { mode: 'json' }).$type<MonitorAlertRetry | null>(),
   createdAt: createdAt(),
 })
+
+export interface MonitorAlertRetry {
+  /** The alert as first sent (`MonitorAlert` in server/utils/alerts.ts). */
+  alert: { kind: 'down' | 'up'; monitor: { id: number; name: string; url: string }; error: string | null; status: number | null; since: string; downFor: number; link: string }
+  /** The channels still to reach. */
+  channelIds: number[]
+  /** Attempts so far, the first send included. */
+  attempts: number
+  /** Not before this time (ms). */
+  nextAt: number
+}
 
 export const monitorChecks = sqliteTable(
   'monitor_checks',

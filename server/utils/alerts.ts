@@ -188,11 +188,21 @@ async function loadConfig(row: typeof schema.alertChannels.$inferSelect): Promis
   return parsed.success ? parsed.data : null
 }
 
-/** Sends an alert to channels. Failures are recorded on the channel, never thrown. */
-export async function sendAlerts(event: H3Event, channelIds: number[], alert: MonitorAlert) {
-  if (!channelIds.length) return
+export interface AlertResult {
+  id: number
+  name: string
+  ok: boolean
+  error: string | null
+}
+
+/**
+ * Sends an alert to channels and returns how each enabled one did, so the caller can retry the failures. Failures
+ * are also recorded on the channel, never thrown. Disabled and deleted channels are skipped.
+ */
+export async function sendAlerts(event: H3Event, channelIds: number[], alert: MonitorAlert): Promise<AlertResult[]> {
+  if (!channelIds.length) return []
   const rows = await db.select().from(schema.alertChannels).where(inArray(schema.alertChannels.id, channelIds))
-  await Promise.all(
+  return Promise.all(
     rows
       .filter((r) => r.enabled)
       .map(async (row) => {
@@ -201,10 +211,12 @@ export async function sendAlerts(event: H3Event, channelIds: number[], alert: Mo
           if (!config) throw new Error('The channel’s settings can’t be read')
           await send(event, config, alert)
           await db.update(schema.alertChannels).set({ lastSentAt: new Date(), lastError: null }).where(eq(schema.alertChannels.id, row.id))
+          return { id: row.id, name: row.name, ok: true, error: null }
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
           log.warn('alert failed', { channel: row.id, type: row.type, error: message })
           await db.update(schema.alertChannels).set({ lastError: message.slice(0, 300) }).where(eq(schema.alertChannels.id, row.id))
+          return { id: row.id, name: row.name, ok: false, error: message.slice(0, 200) }
         }
       }),
   )

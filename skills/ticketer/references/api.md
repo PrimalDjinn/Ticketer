@@ -46,7 +46,8 @@ Response `200`:
 - `url` works once, until `expiresAt` (5 minutes). Redirect the browser to it.
 - `created` is `true` when this call created the account.
 - `ticket` is present only when you sent one. The ticket's description ends with a "Reported from" section naming
-  the app and listing each `context` entry as `key: value`. The person follows the ticket; admins are notified.
+  the app and listing each `context` entry as `key: value`. The person follows the ticket; admins are notified (every
+  admin and member when `urgency` is `Urgent` or `Emergency`).
 
 How the person is found: by `externalId` if the app linked it before, then by `email`, otherwise a new external
 account is created if the app **May create accounts** (else `403`). So every call, even without a ticket, may create

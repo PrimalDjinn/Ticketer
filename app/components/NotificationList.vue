@@ -33,6 +33,8 @@ const icons: Record<string, string> = {
   webhook: 'i-lucide-webhook',
   app: 'i-lucide-blocks',
   automation: 'i-lucide-workflow',
+  conversation: 'i-lucide-message-circle',
+  monitor: 'i-lucide-activity',
 }
 </script>
 

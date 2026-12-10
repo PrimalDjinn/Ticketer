@@ -328,12 +328,7 @@ export async function createReportedTicket(event: H3Event, app: AppRow, user: Us
     .returning()
   await watchTicket(row!.id, user.id)
   await broadcastTicket(event, row!, 'ticket.created')
-  const what = row!.urgency === 'Default' ? 'a ticket' : `an ${row!.urgency.toLowerCase()} ticket`
-  await notify(event, await adminIds(), {
-    type: 'ticket',
-    message: `${displayName(user)} opened ${what} from ${app.name}: ${quotedTitle(row!)}`,
-    link: ticketLink(row!),
-  })
+  await notifyNewTicket(event, row!, { id: user.id, name: displayName(user) }, app.name)
   await bump(app.id, { ticketsCreated: 1 })
   log.info('ticket created', { appId: app.id, userId: user.id, ticketId: row!.id })
   return row!

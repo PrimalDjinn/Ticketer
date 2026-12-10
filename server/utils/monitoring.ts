@@ -1,12 +1,13 @@
 import type { H3Event } from 'h3'
-import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
 /**
  * Uptime monitoring (rfcs/0003-uptime-monitoring.md). The every-minute job checks the monitors that are due; a monitor
- * goes down after `confirmAfter` failed checks in a row, which opens an outage, records `monitor.down` in the event log
- * and alerts its channels; the first good check closes it (`monitor.up`).
+ * goes down after `confirmAfter` failed checks in a row, which opens an outage, records `monitor.down` in the event log,
+ * alerts its channels and notifies admins and members in the app; the first good check closes it (`monitor.up`).
+ * Channels that fail a down or up alert get it again on the next runs, up to `ALERT_ATTEMPTS` tries in all.
  *
  * History: raw checks for `RAW_DAYS`, hourly rollups for 90 days, daily rollups and outages for good. Rollups are
  * recomputed from raw rows (idempotent), so a missed run catches up.
@@ -19,6 +20,10 @@ const DAY = 86_400_000
 /** Checks one run may start: well under Workers' subrequest limit, and gentle on a small server. */
 const MAX_PER_RUN = 50
 const PARALLEL = 10
+/** Tries at a down or up alert per channel, the first included. Retries wait 1, 2, 4, then 8 minutes. */
+const ALERT_ATTEMPTS = 5
+/** When to try again after `attempts` tries; a little early, since the job runs once a minute. */
+const retryAt = (from: number, attempts: number) => from + 60_000 * 2 ** (attempts - 1) - 5000
 
 type MonitorRow = typeof schema.monitors.$inferSelect
 
@@ -271,14 +276,70 @@ async function applyCheck(event: H3Event, m: MonitorRow, r: CheckResult) {
     if (change) {
       await recordEvent(event, `monitor.${change}`, { type: 'monitor', id: String(m.id) }, { id: m.id, name: m.name, public: m.public, error: r.error, status: r.status, since: alert.since, downMinutes: alert.downFor }, { type: 'system', id: null, name: 'Monitoring' })
     }
-    await sendAlerts(event, m.channelIds, alert)
+    const results = await sendAlerts(event, m.channelIds, alert)
+    const failed = results.filter((c) => !c.ok)
     log.info(`monitor ${kind}`, { monitor: m.id, error: r.error })
+    if (change) {
+      // Channels that missed it get it again on later runs (retryAlerts); the others aren't sent it twice. A new
+      // alert replaces one still being retried: once the monitor is back up, "it's down" is old news.
+      const alertRetry: MonitorRow['alertRetry'] = failed.length
+        ? { alert: { ...alert, kind: change }, channelIds: failed.map((c) => c.id), attempts: 1, nextAt: retryAt(now.getTime(), 1) }
+        : null
+      if (alertRetry || m.alertRetry) await db.update(schema.monitors).set({ alertRetry }).where(eq(schema.monitors.id, m.id))
+
+      // In the app too, so an outage reaches the team even with no channel set up or working. Down and up only:
+      // reminders are for the channels, and would flood the notification list.
+      await notify(event, await staffIds(), {
+        type: 'monitor',
+        message: change === 'down' ? `${m.name} is down${r.error ? `: ${r.error}` : ''}` : `${m.name} is back up after ${alert.downFor} min`,
+        link: '/monitoring',
+      })
+    }
+    // A channel that can't deliver the down alert is worth fixing before the next outage, and only admins can. Once
+    // per outage: retries don't notify again.
+    if (change === 'down' && failed.length) {
+      const names = failed.map((c) => `“${c.name}”`).join(', ')
+      await notify(event, await adminIds(), {
+        type: 'monitor',
+        message: `${failed.length === 1 ? 'Alert channel' : 'Alert channels'} ${names} couldn’t send that ${m.name} is down; Ticketer will retry.${failed.length === 1 ? ` ${failed[0]!.error}` : ''}`,
+        link: '/monitoring?tab=channels',
+      })
+    }
   }
   return change
 }
 
-/** The every-minute job: checks every monitor that's due. */
+/**
+ * Sends down and up alerts again to the channels that couldn't take them, until each has it or `ALERT_ATTEMPTS` is
+ * reached. Runs before the checks, so a check that changes the state replaces the alert afterwards.
+ */
+async function retryAlerts(event: H3Event) {
+  const now = Date.now()
+  const pending = await db.select().from(schema.monitors).where(isNotNull(schema.monitors.alertRetry))
+  for (const m of pending) {
+    const retry = m.alertRetry!
+    if (retry.nextAt > now) continue
+    // Channels taken off the monitor since are dropped, and so is the alert once the monitor is paused or, for a down
+    // alert, no longer down.
+    const channelIds = retry.channelIds.filter((id) => m.channelIds.includes(id))
+    const stale = !m.enabled || (retry.alert.kind === 'down' && m.state !== 'down')
+    const results = stale ? [] : await sendAlerts(event, channelIds, retry.alert)
+    const failed = results.filter((c) => !c.ok).map((c) => c.id)
+    const attempts = retry.attempts + 1
+    const next = failed.length && attempts < ALERT_ATTEMPTS ? { ...retry, channelIds: failed, attempts, nextAt: retryAt(now, attempts) } : null
+    if (failed.length && !next) log.warn('alert retries used up', { monitor: m.id, kind: retry.alert.kind, channels: failed })
+    else if (results.length) log.info('alert retried', { monitor: m.id, kind: retry.alert.kind, attempt: attempts, failed: failed.length })
+    await db.update(schema.monitors).set({ alertRetry: next }).where(eq(schema.monitors.id, m.id))
+  }
+}
+
+/** The every-minute job: retries alerts that didn't go out, then checks every monitor that's due. */
 export async function checkDueMonitors(event: H3Event) {
+  try {
+    await retryAlerts(event)
+  } catch (error) {
+    log.error('alert retries failed', error instanceof Error ? error.message : String(error))
+  }
   const now = new Date()
   const due = await db
     .select()

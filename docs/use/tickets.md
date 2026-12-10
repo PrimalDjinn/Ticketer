@@ -20,7 +20,8 @@ Anyone can open a ticket, with or without an account.
 If you aren't signed in, Ticketer creates a guest session for you and shows a confirmation with the ticket reference.
 If you register later in the same browser, the ticket moves to your account.
 
-Admins are notified of every new ticket. You follow your own tickets automatically.
+Admins are notified of every new ticket. A ticket opened as **Urgent** or **Emergency** notifies every admin and
+member, and so does raising an existing ticket to either. You follow your own tickets automatically.
 
 ## Your queue
 
@@ -42,7 +43,7 @@ through the list and <kbd>Enter</kbd> to open an item.
 
 - People on the team see tickets under **Tickets**. The **Active** tab, shown first, lists open and pending
   tickets; resolved and closed ones are under their own tabs, out of the way. Filters narrow by assignee, visibility,
-  label and dates.
+  label and dates. Tickets with the latest activity, such as a new reply or a status change, come first.
 - People outside the team see **My tickets** and can switch to **Public issues**.
 
 ## Reply and mention people
@@ -109,7 +110,11 @@ Ticketer also changes the status for you when someone replies (internal notes do
 | When | Status becomes |
 | --- | --- |
 | An admin or member replies to an **Open** ticket | **Pending** |
-| The person who opened the ticket replies to a **Resolved** or **Closed** ticket | **Pending** |
+| Someone outside the team replies to a **Pending**, **Resolved** or **Closed** ticket | **Open** |
+| The person who opened the ticket replies to a **Resolved** or **Closed** ticket | **Open** |
+
+**Open** means the ticket needs the team; **Pending** means the team is waiting for an answer. If nobody is assigned to
+the ticket, a reply from outside the team also notifies every admin and member, so it isn't missed.
 
 ## Hand a ticket to a project
 

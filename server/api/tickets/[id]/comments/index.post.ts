@@ -56,12 +56,19 @@ export default defineEventHandler(async (event) => {
   // Replying follows the ticket (guests only ever reply on their own tickets, which they already follow).
   await watchTicket(id, user.id)
 
+  const outside = !isInternal(user)
   if (!internal) {
-    // Replies move work along: staff picking up a new ticket, or the reporter answering a closed one, makes it Pending.
-    const reopen = (staff && ticket.status === 'Open') || (ticket.creatorId === user.id && (ticket.status === 'Resolved' || ticket.status === 'Closed'))
+    // Replies move work along. The team answering an Open ticket makes it Pending (waiting on the reporter); someone
+    // outside the team answering a ticket that isn't Open, or the reporter answering a finished one, makes it Open
+    // again, so it shows up as needing the team instead of sitting in Pending or Resolved.
+    const finished = ticket.status === 'Resolved' || ticket.status === 'Closed'
+    const status: TicketStatus | null =
+      (outside && ticket.status !== 'Open') || (ticket.creatorId === user.id && finished) ? 'Open'
+      : staff && ticket.status === 'Open' ? 'Pending'
+      : null
     const [updated] = await db
       .update(schema.tickets)
-      .set(reopen ? { status: 'Pending', updatedAt: new Date(), resolvedAt: null } : { updatedAt: new Date() })
+      .set(status ? { status, updatedAt: new Date(), resolvedAt: null } : { updatedAt: new Date() })
       .where(eq(schema.tickets.id, id))
       .returning()
     await broadcastTicket(event, updated!, 'ticket.updated')
@@ -92,6 +99,11 @@ export default defineEventHandler(async (event) => {
   const yours = audience.filter((uid) => uid === ticket.creatorId)
   await notify(event, yours, { type: 'comment', message: `${user.name} ${verb} your ticket ${title}`, link })
   await notify(event, audience.filter((uid) => uid !== ticket.creatorId), { type: 'comment', message: `${user.name} ${verb} ${title}`, link })
+  // Nobody on the team may follow an unassigned ticket, so a reply from outside goes to the whole team.
+  if (outside && !ticket.assigneeId) {
+    const told = new Set([user.id, ...mentioned, ...audience])
+    await notify(event, (await staffIds()).filter((uid) => !told.has(uid)), { type: 'comment', message: `${user.name} replied on unassigned ticket ${title}`, link })
+  }
 
   // The team (not apps, so agents can't set each other off) can start agents by mentioning them, and answer their questions.
   if (isInternal(user) && !event.context.apiAppId) {

@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, eq, gt, inArray, isNotNull, like, ne, or } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNotNull, isNull, like, ne, or } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 const log = useLogger('notify')
@@ -87,4 +87,18 @@ async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$i
 export async function adminIds() {
   const rows = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.role, 'admin'))
   return rows.map((r) => r.id)
+}
+
+/** Admins and members: the people who handle tickets and chats. Not the automation and AI accounts. */
+export async function staffIds() {
+  const rows = await db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...STAFF_ROLES]), isNull(schema.users.botAppId)))
+  return rows.map((r) => r.id)
+}
+
+/** Urgent and Emergency tickets go to the whole team, not just admins, so someone picks them up quickly. */
+export function isUrgent(urgency: TicketUrgency) {
+  return urgency === 'Urgent' || urgency === 'Emergency'
 }
