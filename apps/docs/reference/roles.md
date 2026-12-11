@@ -29,6 +29,7 @@ A role change applies immediately, without the person signing out.
 | Read internal notes | Yes | Yes | Yes | No | No |
 | Write internal notes | Yes | Yes | No | No | No |
 | Change status, assignee, title | Yes | Yes | No | No | No |
+| **Take** an unassigned ticket on **Home** | Yes | Yes | No | No | No |
 | Make public or private, or open as public | Yes | Yes | No | No | No |
 | Be assigned | Yes | Yes | No | No | No |
 | Create a task from a ticket | Yes | Yes | No | No | No |
@@ -52,6 +53,7 @@ which task a reply was posted from.
 | Reply | Yes | Yes | No | Own | Own |
 | Write internal notes | Yes | Yes | No | No | No |
 | Assign, close, reopen, create a ticket | Yes | Yes | No | No | No |
+| **Take** an unassigned chat on **Home** | Yes | Yes | No | No | No |
 | Be assigned | Yes | Yes | No | No | No |
 | Direct messages with teammates | Yes | Yes | Yes | No | No |
 
@@ -91,8 +93,8 @@ which task a reply was posted from.
 | Add and change monitors and alert channels | Yes | No | No | No | No |
 | Choose which urgent tickets page alert channels, the paging limits and the heartbeat (**Settings** > **Paging settings**) | Yes | No | No | No | No |
 | Set up the Telegram bot, reminders, escalation and personal channel rules; see and unlink people's channels (**Settings** > **Paging settings**) | Yes | No | No | No | No |
-| See pages and their timelines (**Paging**, banners on tickets and monitors) | Yes | Yes | Yes | No | No |
-| Acknowledge, resolve, or mark a page not urgent (in Tenzi, Telegram, or a signed link) | Yes | Yes | No | No | No |
+| See pages and their timelines (**Paging**, the alert on **Home**, banners on tickets and monitors) | Yes | Yes | Yes | No | No |
+| Acknowledge, resolve, or mark a page not urgent (in Tenzi, including **Home**, Telegram, or a signed link) | Yes | Yes | No | No | No |
 | **Page the team** about a ticket or monitor | Yes | Yes | No | No | No |
 | Follow a monitor | Yes | Yes | Yes | No | No |
 | See AI suggestions and summaries on tickets | Yes | Yes | Yes | No | No |

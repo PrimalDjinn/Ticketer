@@ -64,7 +64,15 @@ export default defineConfig({
           timeout: 120_000,
           stdout: 'pipe',
           stderr: 'pipe',
-          env: { HOST: '127.0.0.1', PORT: String(port), LIBSQL_URL: `file:${database}`, NUXT_APP_SECRET: secret },
+          env: {
+            HOST: '127.0.0.1',
+            PORT: String(port),
+            LIBSQL_URL: `file:${database}`,
+            NUXT_APP_SECRET: secret,
+            // Specs that act as many visitors give each its own X-Forwarded-For, so they don't share one address's
+            // limits (5 chats and 5 tickets an hour). Requests without the header still count as 127.0.0.1.
+            NUXT_TRUST_PROXY: '1',
+          },
         },
         {
           command: 'node e2e/serve-managed.mjs',
