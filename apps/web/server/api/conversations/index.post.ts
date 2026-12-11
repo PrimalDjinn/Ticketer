@@ -10,7 +10,7 @@ const fields = z.object({ body: conversationMessageBody, subject: conversationSu
  */
 export default defineEventHandler(async (event): Promise<ConversationDetailDTO> => {
   const { files, text } = await readMultipart(event)
-  const input = fields.parse({ body: text('body'), subject: text('subject') })
+  const input = parseFormFields(fields, { body: text('body'), subject: text('subject') })
   if (!input.body && !files.length) throw createError({ status: 400, message: 'Write a message or attach a file' })
 
   const user = await withFreshRole(await ensureUser(event))

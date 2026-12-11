@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   await limitOutsidePosting(event, user, 'ticket')
   const { files, text } = await readMultipart(event)
 
-  const input = fields.parse({ title: text('title'), info: text('info'), urgency: text('urgency') || undefined, visibility: text('visibility') || undefined })
+  const input = parseFormFields(fields, { title: text('title'), info: text('info'), urgency: text('urgency') || undefined, visibility: text('visibility') || undefined })
   if (input.visibility === 'public' && !ticketAccess.manage(user)) {
     throw createError({ status: 403, message: 'Only the support team can publish tickets' })
   }

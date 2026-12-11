@@ -179,6 +179,13 @@ await check('a task comment reaches the ticket and the chat as a reply, without 
   assert(task.data.comments.filter((c) => c.body === body).length === 1, 'the task comment came back to the task')
 })
 
+await check('invalid form values answer 400, not 500', async () => {
+  const comment = await admin.call('POST', `/api/tickets/${ticketId}/comments`, { body: 'x', internal: 'maybe' }, { form: true, expect: [400] })
+  assert(String(comment.data?.message ?? '').includes('internal'), `the error should name the field: ${JSON.stringify(comment.data)}`)
+  assert(comment.data?.statusMessage === 'Validation Error', `the error should be a Validation Error: ${JSON.stringify(comment.data)}`)
+  await admin.call('POST', '/api/tickets', { title: `Bad urgency ${stamp}`, info: 'x', urgency: 'whenever' }, { form: true, expect: [400] })
+})
+
 await check('search, the audit log and the main pages answer', async () => {
   const found = await admin.call('GET', `/api/tickets?q=${encodeURIComponent(stamp)}`)
   assert(JSON.stringify(found.data).includes(String(ticketId)), 'ticket search did not find the new ticket')
