@@ -14,6 +14,8 @@ const isCloudflare = preset.startsWith('cloudflare')
 // A third build for the desktop and mobile apps (apps/native, `pnpm native:frontend`): the same pages built
 // client-only into `.output-native/public`, talking to a server the person chooses at runtime. See app/native/.
 const isNative = process.env.NUXT_TARGET === 'native'
+// The UX prototypes under /_design: in `nuxt dev`, or in any build with TENZI_DESIGN=1. Production builds leave them out.
+const designPrototypes = !isNative && (process.env.TENZI_DESIGN === '1' || process.env.NODE_ENV === 'development')
 
 // Cloudflare resources are declared in the repository's wrangler.jsonc (at the root); scripts/build.mjs applies
 // per-deployment IDs from the environment (CF_D1_DATABASE_ID, CF_R2_BUCKET, CF_WORKER_NAME, CF_CUSTOM_DOMAIN,
@@ -47,6 +49,17 @@ export default defineNuxtConfig({
     },
     'pages:extend'(pages) {
       if (isNative) pages.push({ name: 'native-connect', path: '/native/connect', file: fileURLToPath(new URL('./app/native/connect.vue', import.meta.url)) })
+      // Design prototypes (app/design, design/ux/proposal.md): mock data only, at /_design. Never in a production build
+      // unless asked for with TENZI_DESIGN=1, e.g. to screenshot them.
+      if (designPrototypes) {
+        for (const name of ['index', 'home-agent', 'home-admin', 'settings', 'tickets']) {
+          pages.push({
+            name: `design-${name}`,
+            path: name === 'index' ? '/_design' : `/_design/${name}`,
+            file: fileURLToPath(new URL(`./app/design/pages/${name}.vue`, import.meta.url)),
+          })
+        }
+      }
     },
   },
 
