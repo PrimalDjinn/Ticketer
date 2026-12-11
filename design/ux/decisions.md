@@ -83,7 +83,16 @@ touches the server), and checks the `DESIGN.md` craft list.
   5. **Role boundaries:** tests now use a guest with a chat, search the team's content from outside it, check the first HTML and payload and the realtime events. Shared state (counts, notifications, projects, chats) is cleared when another account signs in without a reload.
   6. **Touch targets:** 44 px on phones; header actions are icon-only below 360 px (400 px for **Report an issue**).
 
-  Also done: **New task** in the palette's Create group, Notifications moved to Go to, **My tickets** and **Report an issue** for people outside the team, **Open chat** on tickets, **New** documented in `use/projects.md`, a label on the Paging badge, a neutral unread badge, and operations refreshed when the tab is visible again. The review's other suggestions (findings 7 and 8) are deferred to package 5, to be handled as those pages are touched.
+  Also done: **New task** in the palette's Create group, Notifications moved to Go to, **My tickets** and **Report an issue** for people outside the team, **Open chat** on tickets, **New** documented in `use/projects.md`, a label on the Paging badge, a neutral unread badge, and operations refreshed when the tab is visible again. The review's other suggestions (findings 7 and 8), each assigned to a package:
+
+  | Suggestion                                                                                                                                                         | Package                      |
+  | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+  | The palette loads the whole hosted usage summary only to decide whether to list **Plan**: use a cheap flag                                                         | 2 (Plan & usage moves there) |
+  | Debounce bursts of page updates before refreshing the Operations badges                                                                                            | 2 (with `/paging`)           |
+  | Settings menu driven by the shared destinations catalogue                                                                                                          | 2 (as agreed in decision 4)  |
+  | Playwright: create the accounts in a setup fixture instead of depending on the support journey, and make sure `testMatch` can't silently leave out a new spec file | 2 (it adds specs)            |
+  | The connection-trouble indicator shouldn't rely on a coloured dot and a tooltip alone                                                                              | 5                            |
+  | Bring back the inline `Ctrl K` hint on the search button where there's room                                                                                        | 5                            |
 
 ### Package 2: Settings, Paging and redirects, then Account
 
