@@ -59,7 +59,7 @@ const chips = computed(() => [
 ])
 const statusText: Record<TicketStatus, string> = { Open: 'text-info', Pending: 'text-warning', Resolved: 'text-success', Closed: 'text-muted' }
 
-const { registered } = useAccess()
+const { registered, internal } = useAccess()
 const { data: services } = await useFetch<{ services: PublicServiceDTO[] }>('/api/public/services', { default: () => ({ services: [] }) })
 const [DefinePage, ReusePage] = createReusableTemplate()
 </script>
@@ -130,7 +130,7 @@ const [DefinePage, ReusePage] = createReusableTemplate()
 
   <UDashboardPanel v-if="registered" id="public-issues">
     <template #header>
-      <AppNavbar :title="'Public issues'" />
+      <AppNavbar :title="internal ? 'Status page' : 'Status'" />
     </template>
     <template #body>
       <div class="mx-auto w-full max-w-5xl">

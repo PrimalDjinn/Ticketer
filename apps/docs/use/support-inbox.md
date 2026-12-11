@@ -1,7 +1,7 @@
-# Answer support chats
+# Answer chats
 
-This page explains how support chats work: how people outside the team start one, and how the team answers them from
-the shared inbox, assigns them, writes internal notes, closes them, and turns them into tickets.
+This page explains how chats with customers work: how people outside the team start one, and how the team answers them
+from **Chats**, assigns them, writes internal notes, closes them, and turns them into tickets.
 
 ## How customers start a chat
 
@@ -12,7 +12,7 @@ People outside the team, including visitors without an account, can start a chat
 - the chat button in the top bar of the app.
 
 They can add a **Subject** and send their first message. A visitor gets a guest session with the first message and
-keeps the conversation if they register later.
+keeps the chat if they register later.
 
 ## Reply time shown to customers
 
@@ -23,21 +23,22 @@ team's first reply that isn't an internal note, over conversations started in th
 With fewer than 5 such replies, Tenzi doesn't show a time. The help page then says "The team replies here as soon as
 they can", and the chat panel says "The team replies as soon as they can". The figure can be up to a minute old.
 
-Customers see their own conversations only. They see the team's replies, marked **Team**, but never internal notes.
+Customers see their own chats only. They see the team's replies, marked **Team**, but never internal notes.
 
-People on the team talk to each other in direct messages instead, under the **Team** tab of the same chat panel.
+People on the team talk to each other in direct messages instead: select **Direct messages** (the speech bubble) in
+the top bar, then a teammate.
 
 ## Open the inbox
 
-The team finds all conversations under **Conversations** in the sidebar. The badge shows unread or open conversations.
-New conversations notify admins.
+The team finds all chats under **Chats** in the sidebar, or with `G` then `C`. The badge shows how many are unread
+(**3 new**), or else how many are open. New chats notify admins.
 
-The inbox has four tabs: **Open**, **Mine** (assigned to you), **Unassigned** and **Closed**. Use the search box to
+**Chats** has four tabs: **Open**, **Mine** (assigned to you), **Unassigned** and **Closed**. Use the search box to
 search by name, email, subject or message text. A guest who didn't give a name is found by the label you see, such as
-`Guest 4k9x2m`; type `guest` alone to match every such guest. The command palette (`Ctrl+K` or `Cmd+K`) searches conversations the
+`Guest 4k9x2m`; type `guest` alone to match every such guest. The command palette (`Ctrl+K` or `Cmd+K`) searches chats the
 same way, open and closed, from any page; see [Search from anywhere](/use/tickets#search-from-anywhere).
 
-Viewers can read conversations but can't reply, assign or close them.
+Viewers can read chats but can't reply, assign or close them.
 
 ## Reply or write an internal note
 

@@ -7,7 +7,8 @@ where you're signed in and sign other devices out.
 ## Before you begin
 
 - You have a registered account. Guests have no **Account** page.
-- To open it, open the user menu at the bottom of the sidebar and select **Account**.
+- To open it, open the user menu at the bottom of the sidebar and select **Account**. To go straight to a part of it,
+  press `Ctrl+K` and type its name, such as `two-factor` or `devices`.
 
 ## Change your profile picture
 

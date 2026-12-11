@@ -57,7 +57,7 @@ You can also end the app's sign-in from elsewhere:
   in the app on another device.
 - People on the team: in the browser, under **Account** > **Access tokens**, select **Revoke** next to
   **Tenzi app**.
-- Admins: under **Settings** > **API**, for anyone.
+- Admins: under **Settings** > **API access**, for anyone.
 
 The app is also signed out on every device when your password changes or is reset (except where you changed it), when
 an admin resets your two-factor sign-in, and when an admin suspends your account.

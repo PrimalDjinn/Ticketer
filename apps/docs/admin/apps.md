@@ -55,7 +55,7 @@ Tenzi checks installed apps' manifests about once a day. To check now, open the 
 
 People on the team can also connect AI assistants, such as the Claude and ChatGPT apps, which then act as that person.
 These connections appear under **Account** > **Access tokens** for the person who connected them, and under
-**Settings** > **API** for admins, where you can revoke any of them. See
+**Settings** > **API access** for admins, where you can revoke any of them. See
 [Connect an AI assistant](/integrate/mcp).
 
 ## What's next

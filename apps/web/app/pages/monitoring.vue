@@ -134,6 +134,11 @@ function openCreate() {
   tryResult.value = null
   formOpen.value = true
 }
+// New > Monitor in the sidebar opens Monitoring with ?new=1.
+useCreateIntent(() => {
+  tab.value = 'monitors'
+  openCreate()
+}, admin)
 function openEdit(m: MonitorDTO) {
   editing.value = m
   draft.value = { ...blank(), ...m, publicName: m.publicName ?? '', group: m.group ?? '', keyword: m.keyword ?? '', headersText: '' }

@@ -52,7 +52,7 @@ function preview(chat: ChatDTO) {
     </template>
 
     <div v-else class="flex-1 overflow-y-auto">
-      <UEmpty v-if="dm.loaded.value && !dm.sorted.value.length" icon="i-lucide-users" title="No teammates yet" description="Invite people from the Members page." class="py-10" />
+      <UEmpty v-if="dm.loaded.value && !dm.sorted.value.length" icon="i-lucide-users" title="No teammates yet" description="Invite people from the People page." class="py-10" />
       <button
         v-for="chat in dm.sorted.value"
         :key="chat.id"

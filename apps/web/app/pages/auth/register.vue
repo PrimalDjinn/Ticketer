@@ -88,7 +88,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         <template v-else-if="ssoOnly">Accounts are created when you first sign in with {{ sso?.name }}.</template>
         <template v-else-if="closed && sso">Sign in with {{ sso.name }}; otherwise accounts are by invitation.</template>
         <template v-else-if="closed">Accounts here are by invitation. Ask an admin to invite you.</template>
-        <template v-else-if="user?.isGuest">Your conversations so far will move to the new account.</template>
+        <template v-else-if="user?.isGuest">Your chats and tickets so far will move to the new account.</template>
         <template v-else>Track tickets and talk to support in one place.</template>
       </p>
     </div>

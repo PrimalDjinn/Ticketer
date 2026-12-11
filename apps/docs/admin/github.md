@@ -101,7 +101,7 @@ issues**. It imports each open issue once, so it's safe to select again.
 
 ## Map GitHub assignees
 
-1. As a Tenzi admin, open **Members** and select **GitHub account for _name_** next to an admin or member.
+1. As a Tenzi admin, open **People** and select **GitHub account for _name_** next to an admin or member.
 2. Confirm that person's GitHub username with them, enter it under **GitHub username**, and select **Save**.
 3. Make sure the person can be assigned issues in the linked repository on GitHub.
 
@@ -157,7 +157,7 @@ The server log shows the reason under the tag `[github]`. Common causes:
 - The app was uninstalled, or lost access to the repository. Check **Repositories** next to the account in
   **Settings → GitHub**.
 - **Settings → GitHub** shows a problem with the keys, such as after `NUXT_APP_SECRET` changed. Enter them again.
-- If only the assignee is missing, check the mapping in **Members** and make sure that account is assignable in the
+- If only the assignee is missing, check the mapping in **People** and make sure that account is assignable in the
   repository. Then use **Sync task to GitHub** to retry.
 
 ## What's next

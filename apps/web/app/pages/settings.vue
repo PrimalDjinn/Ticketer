@@ -40,10 +40,10 @@ const groups = computed<{ label: string; items: NavigationMenuItem[] }[]>(() => 
     label: 'Connections',
     items: [
       { label: 'GitHub', icon: 'i-lucide-github', to: '/settings/github' },
-      { label: 'Integrations', icon: 'i-lucide-plug', to: '/settings/integrations' },
+      { label: 'Launch links', icon: 'i-lucide-plug', to: '/settings/integrations' },
       { label: 'Apps', icon: 'i-lucide-blocks', to: '/settings/apps' },
       { label: 'Webhooks', icon: 'i-lucide-webhook', to: '/settings/webhooks' },
-      { label: 'API', icon: 'i-lucide-braces', to: '/settings/api' },
+      { label: 'API access', icon: 'i-lucide-braces', to: '/settings/api' },
     ],
   },
   {

@@ -73,7 +73,7 @@ async function patch(body: { status?: ConversationStatus; assigneeId?: string | 
     const { unread: _u, ...rest } = updated
     Object.assign(detail.value, rest)
     emit('changed', updated)
-    if (body.status) toast.add({ title: body.status === 'closed' ? 'Conversation closed' : 'Conversation reopened', icon: body.status === 'closed' ? 'i-lucide-circle-check' : 'i-lucide-rotate-ccw', color: 'success' })
+    if (body.status) toast.add({ title: body.status === 'closed' ? 'Chat closed' : 'Chat reopened', icon: body.status === 'closed' ? 'i-lucide-circle-check' : 'i-lucide-rotate-ccw', color: 'success' })
   } catch (e) {
     toast.add({ color: 'error', title: errorMessage(e) })
   } finally {
@@ -133,7 +133,7 @@ const customerLink = computed(() => (detail.value ? `/tickets?q=${encodeURICompo
   <div class="flex min-h-0 flex-1 flex-col">
     <div v-if="failed" class="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
       <UIcon name="i-lucide-message-circle-off" class="size-10 text-dimmed" />
-      <p class="text-sm text-muted">This conversation does not exist or was removed.</p>
+      <p class="text-sm text-muted">This chat doesn't exist or was removed.</p>
       <UButton color="neutral" variant="outline" label="Back to inbox" @click="emit('back')" />
     </div>
     <div v-else-if="!detail" class="flex flex-1 items-center justify-center">
@@ -216,7 +216,7 @@ const customerLink = computed(() => (detail.value ? `/tickets?q=${encodeURICompo
           v-if="canAct"
           :send="send"
           allow-internal
-          :placeholder="detail.status === 'closed' ? 'Reply (the conversation stays closed)…' : `Reply to ${detail.customer.name}…`"
+          :placeholder="detail.status === 'closed' ? 'Reply (the chat stays closed)…' : `Reply to ${detail.customer.name}…`"
         />
         <p v-else class="flex items-center gap-2 text-sm text-muted">
           <UIcon name="i-lucide-eye" class="size-4" />
@@ -224,7 +224,7 @@ const customerLink = computed(() => (detail.value ? `/tickets?q=${encodeURICompo
         </p>
       </div>
 
-      <UModal v-model:open="ticketModal" title="Create a ticket from this conversation" :description="`${detail.customer.name} follows the ticket and gets a reply here with its number.`">
+      <UModal v-model:open="ticketModal" title="Create a ticket from this chat" :description="`${detail.customer.name} follows the ticket and gets a reply here with its number.`">
         <template #body>
           <div class="space-y-4 text-sm">
             <UCheckbox

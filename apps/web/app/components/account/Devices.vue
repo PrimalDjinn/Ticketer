@@ -44,7 +44,7 @@ defineExpose({ refresh: async () => void (await refresh()) })
 </script>
 
 <template>
-  <section class="space-y-4">
+  <section id="devices" class="scroll-mt-4 space-y-4">
     <div class="flex flex-wrap items-end justify-between gap-2">
       <div>
         <h2 class="font-semibold text-highlighted">Signed-in devices</h2>

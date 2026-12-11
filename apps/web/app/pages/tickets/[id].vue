@@ -319,7 +319,7 @@ async function copyReference() {
             color="neutral"
             variant="subtle"
             icon="i-lucide-messages-square"
-            title="Opened from a support conversation"
+            title="Opened from a chat"
             :actions="[{ label: 'Open conversation', to: `/conversations?c=${ticket.conversationId}`, color: 'neutral', variant: 'outline', trailingIcon: 'i-lucide-arrow-right' }]"
           />
 

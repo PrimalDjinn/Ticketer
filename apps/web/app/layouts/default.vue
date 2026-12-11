@@ -1,114 +1,182 @@
 <script setup lang="ts">
 import type { NavigationMenuItem, DropdownMenuItem } from '@nuxt/ui'
 
+/**
+ * The signed-in shell (design/ux/decisions.md, package 1):
+ *  - the team: Home and the work queues, then Operations, then Projects (collapsible, at most six, alphabetical);
+ *    People and Settings (admins) sit in the footer with the account menu;
+ *  - people outside the team: Home, My tickets and Status;
+ *  - Search and New at the top; notifications and direct messages in each page's top bar (AppNavbar).
+ */
 const { clear } = useUserSession()
-const { user, internal, staff: canEdit, admin } = useAccess()
-const { items: notifications } = useNotificationFeed()
+const { user, internal, staff, admin } = useAccess()
+useNotificationFeed()
 const notificationsOpen = useState('notifications-open', () => false)
 const colorMode = useColorMode()
 const { active: projects, refresh: refreshProjects } = useProjects()
 useProjectsFeed()
 await refreshProjects()
 const newProjectOpen = ref(false)
-// Open/unread support conversations for the sidebar badge (team only; kept live by the composable).
+function openNewProject(): void {
+  newProjectOpen.value = true
+}
+function openNotifications(): void {
+  notificationsOpen.value = true
+}
+// Open/unread chats for the sidebar badge (team only; kept live by the composable).
 const { stats: inbox } = useSupportInbox()
+// Monitors that are down, and pages nobody has acknowledged: badges under Operations.
+const { data: ops, refresh: refreshOps } = useFetch<{ down: number; pages: number }>('/api/me/operations', {
+  key: 'sidebar-operations',
+  default: () => ({ down: 0, pages: 0 }),
+  immediate: internal.value,
+  server: false,
+})
+// Pages change in realtime; monitors are checked every minute or more, so the count follows on a timer.
+onRealtime('page.updated', () => internal.value && refreshOps())
+onRealtimeResync(() => internal.value && refreshOps())
+if (import.meta.client) {
+  const timer = setInterval(() => internal.value && refreshOps(), 60_000)
+  onBeforeUnmount(() => clearInterval(timer))
+}
+// Hosted service only: Settings > Plan exists (shared with pages/settings.vue).
+const { data: plan } = useFetch<PlanView>('/api/settings/plan', { key: 'settings-plan', immediate: admin.value, server: false })
 
-const notificationsLink = computed<NavigationMenuItem>(() => ({
-  label: 'Notifications',
-  icon: 'i-lucide-bell',
-  badge: notifications.value.length ? String(notifications.value.length) : undefined,
-  onSelect: () => (notificationsOpen.value = true),
-}))
+const route = useRoute()
+const path = computed(() => route.path)
+const under = (prefix: string) => path.value === prefix || path.value.startsWith(`${prefix}/`)
+const access = computed(() => ({ internal: internal.value, staff: staff.value, admin: admin.value, managed: !!plan.value?.managed }))
 
-const workLinks = computed<NavigationMenuItem[]>(() =>
-  internal.value
-    ? [{ label: 'Home', icon: 'i-lucide-house', to: '/', exact: true }, notificationsLink.value, { label: 'My tasks', icon: 'i-lucide-circle-check-big', to: '/my-tasks' }]
-    : [{ label: 'Home', icon: 'i-lucide-house', to: '/', exact: true }, notificationsLink.value],
-)
-
-const supportLinks = computed<NavigationMenuItem[]>(() =>
+// --- sidebar ------------------------------------------------------------------------------------------------------
+const mainLinks = computed<NavigationMenuItem[]>(() =>
   internal.value
     ? [
+        { label: 'Home', icon: 'i-lucide-house', to: '/', active: path.value === '/' },
         {
-          label: 'Conversations',
+          label: 'Chats',
           icon: 'i-lucide-messages-square',
           to: '/conversations',
-          badge: inbox.value.unread ? { label: String(inbox.value.unread), color: 'primary' as const, variant: 'solid' as const } : inbox.value.open ? String(inbox.value.open) : undefined,
+          active: under('/conversations'),
+          badge: inbox.value.unread
+            ? { label: `${inbox.value.unread} new`, color: 'primary' as const, variant: 'subtle' as const }
+            : inbox.value.open
+              ? String(inbox.value.open)
+              : undefined,
         },
-        { label: 'Tickets', icon: 'i-lucide-life-buoy', to: '/tickets', exact: true },
-        { label: 'Public issues', icon: 'i-lucide-globe', to: '/issues' },
-        { label: 'New ticket', icon: 'i-lucide-square-pen', to: '/tickets/new' },
-        { label: 'Monitoring', icon: 'i-lucide-activity', to: '/monitoring' },
-        ...(admin.value
-          ? [
-              { label: 'Members', icon: 'i-lucide-users', to: '/users' },
-              { label: 'Settings', icon: 'i-lucide-settings', to: '/settings' },
-            ]
-          : []),
+        { label: 'Tickets', icon: 'i-lucide-life-buoy', to: '/tickets', active: under('/tickets') },
+        { label: 'My tasks', icon: 'i-lucide-circle-check-big', to: '/my-tasks', active: path.value === '/my-tasks' },
       ]
     : [
-        { label: 'My tickets', icon: 'i-lucide-life-buoy', to: '/tickets', exact: true },
-        { label: 'Public issues', icon: 'i-lucide-globe', to: '/issues' },
-        { label: 'New ticket', icon: 'i-lucide-square-pen', to: '/tickets/new' },
+        { label: 'Home', icon: 'i-lucide-house', to: '/', active: path.value === '/' },
+        { label: 'My tickets', icon: 'i-lucide-life-buoy', to: '/tickets', active: under('/tickets') },
+        { label: 'Status', icon: 'i-lucide-activity', to: '/issues', active: under('/issues') },
       ],
 )
 
-const projectLinks = computed<NavigationMenuItem[]>(() =>
-  projects.value.map((p) => ({
+const pagingTab = computed(() => path.value === '/monitoring' && route.query.tab === 'pages')
+const opsLinks = computed<NavigationMenuItem[]>(() => [
+  {
+    label: 'Monitoring',
+    icon: 'i-lucide-activity',
+    to: '/monitoring',
+    active: path.value === '/monitoring' && !pagingTab.value,
+    badge: ops.value.down ? { label: `${ops.value.down} down`, color: 'error' as const, variant: 'subtle' as const } : undefined,
+  },
+  {
+    // Its own page arrives in package 2; until then, the Pages tab of Monitoring.
+    label: 'Paging',
+    icon: 'i-lucide-siren',
+    to: '/monitoring?tab=pages',
+    active: pagingTab.value,
+    // Open pages nobody has acknowledged; no badge at zero.
+    badge: ops.value.pages ? { label: String(ops.value.pages), color: 'error' as const, variant: 'solid' as const } : undefined,
+  },
+  { label: 'Status page', icon: 'i-lucide-globe', to: '/issues', active: under('/issues') },
+])
+
+// Projects: alphabetical, at most six, plus the one you're in; the group's open state is remembered on this device.
+const PROJECT_CAP = 6
+const projectsOpen = useCookie<boolean>('sidebar-projects-open', { default: () => true, path: useSitePaths().cookiePath, sameSite: 'lax' })
+const sortedProjects = computed(() => [...projects.value].sort((a, b) => a.name.localeCompare(b.name)))
+const currentKey = computed(() => (path.value.startsWith('/projects/') ? String(route.params.key ?? '').toUpperCase() : ''))
+const shownProjects = computed(() => {
+  const first = sortedProjects.value.slice(0, PROJECT_CAP)
+  const current = sortedProjects.value.find((p) => p.key === currentKey.value)
+  return current && !first.includes(current) ? [...first, current] : first
+})
+const projectLinks = computed<NavigationMenuItem[]>(() => [
+  ...shownProjects.value.map((p) => ({
     label: p.name,
     to: `/projects/${p.key}`,
+    active: currentKey.value === p.key,
     badge: p.openCount ? String(p.openCount) : undefined,
     slot: 'project' as const,
     project: p,
   })),
+  { label: `All projects (${projects.value.length})`, icon: 'i-lucide-folder-kanban', to: '/projects', active: path.value === '/projects' },
+])
+
+const adminLinks = computed<NavigationMenuItem[]>(() =>
+  admin.value
+    ? [
+        { label: 'People', icon: 'i-lucide-users', to: '/users', active: path.value === '/users' },
+        { label: 'Settings', icon: 'i-lucide-settings', to: '/settings', active: under('/settings') },
+      ]
+    : [],
 )
 
-// Command palette (Ctrl/Cmd+K): pages and actions, plus tickets, tasks and conversations found as you type.
+// --- New ---------------------------------------------------------------------------------------------------------
+const createItems = computed<DropdownMenuItem[][]>(() => [
+  [
+    { label: 'Ticket', icon: 'i-lucide-life-buoy', to: '/tickets/new' },
+    ...(staff.value
+      ? [
+          {
+            label: 'Task',
+            icon: 'i-lucide-square-check-big',
+            disabled: !projects.value.length,
+            children: sortedProjects.value.map((p) => ({ label: p.name, suffix: p.key, to: `/projects/${p.key}?new=1` })),
+          },
+          { label: 'Project', icon: 'i-lucide-folder-plus', onSelect: openNewProject },
+        ]
+      : []),
+  ],
+  ...(admin.value
+    ? [
+        [
+          { label: 'Monitor', icon: 'i-lucide-activity', to: '/monitoring?new=1' },
+          { label: 'Invite people', icon: 'i-lucide-user-plus', to: '/users?new=1' },
+        ],
+      ]
+    : []),
+])
+
+// --- command palette (Ctrl/Cmd+K) ---------------------------------------------------------------------------------
+// Places and actions, then tickets, tasks and chats found as you type.
 const searchTerm = ref('')
 const { groups: contentGroups, loading: searching } = usePaletteSearch(searchTerm)
 const navigationGroups = computed(() => [
-  {
-    id: 'go',
-    label: 'Go to',
-    items: internal.value
-      ? [
-          { label: 'Home', icon: 'i-lucide-house', to: '/' },
-          { label: 'My tasks', icon: 'i-lucide-circle-check-big', to: '/my-tasks' },
-          { label: 'Conversations', icon: 'i-lucide-messages-square', to: '/conversations' },
-          { label: 'Tickets', icon: 'i-lucide-life-buoy', to: '/tickets' },
-          { label: 'Public issues', icon: 'i-lucide-globe', to: '/issues' },
-          { label: 'All projects', icon: 'i-lucide-folder-kanban', to: '/projects' },
-          { label: 'Monitoring', icon: 'i-lucide-activity', to: '/monitoring' },
-          ...(admin.value
-            ? [
-                { label: 'Members', icon: 'i-lucide-users', to: '/users' },
-                { label: 'Settings', icon: 'i-lucide-settings', to: '/settings' },
-              ]
-            : []),
-        ]
-      : [
-          { label: 'Home', icon: 'i-lucide-house', to: '/' },
-          { label: 'My tickets', icon: 'i-lucide-life-buoy', to: '/tickets' },
-          { label: 'Public issues', icon: 'i-lucide-globe', to: '/issues' },
-        ],
-  },
-  ...(internal.value
-    ? [
-        {
-          id: 'projects',
-          label: 'Projects',
-          items: projects.value.map((p) => ({ label: p.name, suffix: p.key, icon: 'i-lucide-folder', to: `/projects/${p.key}` })),
-        },
-      ]
+  { id: 'go', label: 'Go to', items: placesFor(access.value) },
+  ...(internal.value && projects.value.length
+    ? [{ id: 'projects', label: 'Projects', items: sortedProjects.value.map((p) => ({ label: p.name, suffix: p.key, icon: 'i-lucide-folder', to: `/projects/${p.key}` })) }]
     : []),
   {
     id: 'actions',
-    label: 'Actions',
+    label: 'Create',
     items: [
-      { label: 'New ticket', icon: 'i-lucide-square-pen', to: '/tickets/new' },
-      ...(canEdit.value ? [{ label: 'New project', icon: 'i-lucide-folder-plus', onSelect: () => (newProjectOpen.value = true) }] : []),
+      { label: 'New ticket', icon: 'i-lucide-square-pen', to: '/tickets/new', aliases: 'report an issue open' },
+      ...(staff.value ? [{ label: 'New project', icon: 'i-lucide-folder-plus', onSelect: openNewProject }] : []),
+      ...(admin.value
+        ? [
+            { label: 'Add monitor', icon: 'i-lucide-activity', to: '/monitoring?new=1' },
+            { label: 'Invite people', icon: 'i-lucide-user-plus', to: '/users?new=1', aliases: 'members invite' },
+          ]
+        : []),
+      { label: 'Notifications', icon: 'i-lucide-bell', kbds: ['g', 'n'], onSelect: openNotifications },
     ],
   },
+  ...(internal.value ? [{ id: 'settings', label: admin.value ? 'Settings' : 'Monitoring', items: settingsFor(access.value) }] : []),
+  { id: 'account', label: 'Your account', items: accountFor(access.value) },
 ])
 // Found items follow the pages and actions, except a group whose first item is an exact reference ("WEB-12",
 // "#3Z5PD85W"), which goes first so Enter opens it.
@@ -117,7 +185,20 @@ const searchGroups = computed(() => {
   const rest = contentGroups.value.filter((g) => !g.exact)
   return [...exact, ...navigationGroups.value, ...rest]
 })
+// Old names and providers find places too ("members", "conversations", "slack").
+const paletteFuse = { fuseOptions: { keys: ['label', 'suffix', 'aliases'] } }
 
+// G then a letter: go somewhere without the mouse (shown in the palette).
+defineShortcuts({
+  'g-h': () => navigateTo('/'),
+  'g-t': () => navigateTo('/tickets'),
+  'g-n': openNotifications,
+  'g-c': () => internal.value && navigateTo('/conversations'),
+  'g-m': () => internal.value && navigateTo('/my-tasks'),
+  'g-s': () => admin.value && navigateTo('/settings'),
+})
+
+// --- account menu ------------------------------------------------------------------------------------------------
 const accountItems = computed<DropdownMenuItem[][]>(() => [
   [{ type: 'label', label: user.value?.email ?? '' }, { type: 'label', label: user.value ? roleMeta[user.value.role].label : '', icon: user.value ? roleMeta[user.value.role].icon : undefined }],
   [
@@ -144,12 +225,12 @@ async function signOut() {
   await navigateTo('/auth/login')
 }
 
-
 // A toast whenever an issue is made public.
 useNewPublicIssueToasts()
 
 // The sidebar's size and state are kept in a cookie: keep it with this site when others share the host.
 const sidebarCookie = { path: useSitePaths().cookiePath, sameSite: 'lax' as const }
+const navUi = { linkTrailingBadge: 'tabular-nums' }
 </script>
 
 <template>
@@ -162,48 +243,90 @@ const sidebarCookie = { path: useSitePaths().cookiePath, sameSite: 'lax' as cons
       </template>
 
       <template #default="{ collapsed }">
-        <UDashboardSearchButton :collapsed="collapsed" class="bg-transparent ring-default" />
-        <UNavigationMenu :collapsed="collapsed" :items="workLinks" orientation="vertical" tooltip />
+        <div class="flex items-center gap-1.5" :class="collapsed && 'flex-col'">
+          <!-- No Ctrl K hint here: it doesn't fit beside New. The palette and the docs show it; the tooltip too. -->
+          <UTooltip text="Search or jump to" :kbds="['meta', 'k']" :disabled="collapsed">
+            <UDashboardSearchButton :collapsed="collapsed" :kbds="[]" class="min-w-0 bg-transparent ring-default" :class="!collapsed && 'flex-1'" />
+          </UTooltip>
+          <UDropdownMenu v-if="internal" :items="createItems" :content="{ align: 'end' }">
+            <!-- Neutral: each page's own main action is the one accent in view. -->
+            <UButton icon="i-lucide-plus" :label="collapsed ? undefined : 'New'" :square="collapsed" color="neutral" variant="outline" aria-label="New" />
+          </UDropdownMenu>
+        </div>
+        <UButton
+          v-if="!internal"
+          to="/tickets/new"
+          icon="i-lucide-square-pen"
+          :label="collapsed ? undefined : 'Report an issue'"
+          :square="collapsed"
+          color="neutral"
+          variant="outline"
+          block
+          aria-label="Report an issue"
+        />
+
+        <UNavigationMenu :collapsed="collapsed" :items="mainLinks" orientation="vertical" tooltip :ui="navUi" aria-label="Main" />
 
         <template v-if="internal">
-        <div class="mt-2 flex items-center justify-between px-2.5" :class="collapsed && 'justify-center'">
-          <NuxtLink v-if="!collapsed" to="/projects" class="text-xs font-medium text-dimmed hover:text-muted">Projects</NuxtLink>
-          <UTooltip v-if="canEdit" text="New project">
-            <UButton icon="i-lucide-plus" size="xs" color="neutral" variant="ghost" aria-label="New project" @click="newProjectOpen = true" />
-          </UTooltip>
-        </div>
-        <UNavigationMenu :collapsed="collapsed" :items="projectLinks" orientation="vertical" tooltip>
-          <template #project-leading="{ item }">
-            <span class="grid size-5 shrink-0 place-items-center">
-              <span class="size-2.5 rounded-sm" :class="color((item as { project: ProjectDTO }).project.color).dot" />
-            </span>
-          </template>
-        </UNavigationMenu>
-        <p v-if="!projects.length && !collapsed" class="px-2.5 text-xs text-dimmed">No projects yet</p>
-        </template>
+          <p v-if="!collapsed" class="mt-2 px-2.5 text-xs font-medium text-dimmed">Operations</p>
+          <UNavigationMenu :collapsed="collapsed" :items="opsLinks" orientation="vertical" tooltip :ui="navUi" aria-label="Operations" />
 
-        <p v-if="!collapsed" class="mt-2 px-2.5 text-xs font-medium text-dimmed">Support</p>
-        <UNavigationMenu :collapsed="collapsed" :items="supportLinks" orientation="vertical" tooltip />
+          <div class="mt-2 flex items-center justify-between px-2.5" :class="collapsed && 'hidden'">
+            <button
+              type="button"
+              class="flex items-center gap-1 rounded text-xs font-medium text-dimmed hover:text-muted focus-visible:outline-2 focus-visible:outline-primary"
+              :aria-expanded="projectsOpen"
+              aria-controls="sidebar-projects"
+              @click="projectsOpen = !projectsOpen"
+            >
+              Projects
+              <UIcon :name="projectsOpen ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5" />
+            </button>
+            <UTooltip v-if="staff" text="New project">
+              <UButton icon="i-lucide-plus" size="xs" color="neutral" variant="ghost" aria-label="New project" @click="newProjectOpen = true" />
+            </UTooltip>
+          </div>
+          <UNavigationMenu
+            v-if="projectsOpen || collapsed"
+            id="sidebar-projects"
+            :collapsed="collapsed"
+            :items="projectLinks"
+            orientation="vertical"
+            tooltip
+            :ui="navUi"
+            aria-label="Projects"
+          >
+            <template #project-leading="{ item }">
+              <span class="grid size-5 shrink-0 place-items-center">
+                <span class="size-2.5 rounded-sm" :class="color((item as { project: ProjectDTO }).project.color).dot" />
+              </span>
+            </template>
+          </UNavigationMenu>
+        </template>
       </template>
 
       <template #footer="{ collapsed }">
-        <UDropdownMenu :items="accountItems" :content="{ align: 'center', collisionPadding: 12 }" :ui="{ content: collapsed ? 'w-48' : 'w-(--reka-dropdown-menu-trigger-width)' }">
-          <UButton
-            color="neutral"
-            variant="ghost"
-            block
-            :square="collapsed"
-            class="data-[state=open]:bg-elevated"
-            :avatar="{ src: user?.avatarUrl ?? undefined, alt: user?.name ?? '?', text: initials(user?.name ?? '?'), size: 'sm' }"
-            :label="collapsed ? undefined : user?.name"
-            :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
-          />
-        </UDropdownMenu>
+        <div class="flex w-full min-w-0 flex-col gap-1">
+          <UNavigationMenu v-if="adminLinks.length" :collapsed="collapsed" :items="adminLinks" orientation="vertical" tooltip aria-label="Administration" />
+          <UDropdownMenu :items="accountItems" :content="{ align: 'center', collisionPadding: 12 }" :ui="{ content: collapsed ? 'w-48' : 'w-(--reka-dropdown-menu-trigger-width)' }">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              block
+              :square="collapsed"
+              class="data-[state=open]:bg-elevated"
+              :avatar="{ src: user?.avatarUrl ?? undefined, alt: user?.name ?? '?', text: initials(user?.name ?? '?'), size: 'sm' }"
+              :label="collapsed ? undefined : user?.name"
+              :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
+              :aria-label="`Account menu for ${user?.name ?? 'you'}`"
+            />
+          </UDropdownMenu>
+        </div>
       </template>
     </UDashboardSidebar>
 
     <slot />
-    <USlideover v-model:open="notificationsOpen" title="Notifications" :description="internal ? 'Mentions, replies, assignments and ticket updates' : 'Replies and updates on your tickets and conversations'">
+    <USlideover v-model:open="notificationsOpen" title="Notifications" :description="internal ? 'Mentions, replies, assignments and ticket updates' : 'Replies and updates on your tickets and chats'">
       <template #body>
         <NotificationList @navigate="notificationsOpen = false" />
       </template>
@@ -213,7 +336,9 @@ const sidebarCookie = { path: useSitePaths().cookiePath, sameSite: 'lax' as cons
       v-model:search-term="searchTerm"
       :groups="searchGroups"
       :loading="searching"
-      :placeholder="internal ? 'Search tickets, tasks, conversations, projects and pages…' : 'Search your tickets, public issues and pages…'"
+      :fuse="paletteFuse"
+      :transition="false"
+      :placeholder="internal ? 'Search or jump to: tickets, tasks, chats, projects, settings…' : 'Search your tickets and public issues, or jump to a page…'"
     >
       <template #ticket-trailing="{ item }">
         <UBadge v-if="item.status" :label="statusMeta[item.status as TicketStatus].label" :color="statusMeta[item.status as TicketStatus].color" variant="subtle" size="sm" />
@@ -223,4 +348,3 @@ const sidebarCookie = { path: useSitePaths().cookiePath, sameSite: 'lax' as cons
     <ProjectCloseLinkedModal v-if="internal" />
   </UDashboardGroup>
 </template>
-

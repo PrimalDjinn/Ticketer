@@ -13,7 +13,7 @@ Connected apps only ever sign in or create **external** accounts. An app can't s
 
 ## Create the app
 
-1. Go to **Settings** > **Integrations** and select **Connect an app**.
+1. Go to **Settings** > **Launch links** and select **Connect an app**.
 2. Enter a **Name**. People see it as "Back to …" and on tickets as "Reported from …".
 3. Optional: in **Allowed return origins**, enter the other app's origins, one per line, such as
    `https://app.example.com`. A return URL sent by the app is used only if its origin is in this list. Leave it empty
@@ -55,7 +55,7 @@ app's ID.
 
 Rotate when a key or secret may have leaked, or when someone who knew them leaves.
 
-1. Go to **Settings** > **Integrations**.
+1. Go to **Settings** > **Launch links**.
 2. Open the app's actions menu and select **Rotate key and secret**.
 3. Select **Rotate**.
 4. Copy the new API key and signing secret into the other app.

@@ -6,7 +6,7 @@ redirect. It does the same as [Create a login link](/integrate/login-link), but 
 
 ## Before you begin
 
-- An app in **Settings** > **Integrations**, and its API key. See [Connect an app](/admin/integrations).
+- An app in **Settings** > **Launch links**, and its API key. See [Connect an app](/admin/integrations).
 - The API key on your server. Send it in a header, never in the URL.
 
 ## Send the request

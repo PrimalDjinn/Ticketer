@@ -48,7 +48,7 @@ Either restore the previous value, or:
 1. In **Settings** > **Sign-in**, enter the client secret again. Until then, the page shows
    `The stored client secret cannot be read (was NUXT_APP_SECRET changed?). Enter it again.`
 2. In **Settings** > **Email**, enter the SMTP password again.
-3. In **Settings** > **Integrations**, rotate every app's credentials and update the apps. Their signed links fail
+3. In **Settings** > **Launch links**, rotate every app's credentials and update the apps. Their signed links fail
    with `launch_signature` until you do.
 4. Nothing to do for push notifications: Tenzi replaces its Web Push key, and browsers subscribe again by
    themselves. See [Push notifications stopped working for everyone](#push-notifications-stopped-working-for-everyone).
@@ -129,7 +129,7 @@ for example `[oidc] single sign-on refused (unverified_email): …` or `[oidc] s
 | `oidc_unverified_email` | Your email is not verified | An account with that email exists, but the provider didn't send `email_verified: true`. | Make the provider send a verified email, or have the person sign in with their password. |
 | `oidc_no_email` | No email address was shared | The provider sent no email address. | Add the `email` scope, and make sure the user has an email at the provider. |
 | `oidc_no_access` | You do not have access yet | **Role for new people** is **Nobody**, and the person has no invitation and no mapped group. | Invite them, or add them to a mapped group. |
-| `oidc_suspended` | Your account is suspended | An admin suspended the account. | Reactivate it under **Members**; see [Manage members' accounts](/admin/members#reactivate-an-account). |
+| `oidc_suspended` | Your account is suspended | An admin suspended the account. | Reactivate it under **People**; see [Manage people's accounts](/admin/members#reactivate-an-account). |
 | `oidc_invite_used` | Your invitation was already used | Two sign-ins used the same invitation at once. | Sign in again. |
 
 Common log messages behind `oidc_failed`:

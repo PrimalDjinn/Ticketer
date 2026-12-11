@@ -60,7 +60,7 @@ With **Nobody**, only invited people and people in a mapped group can get in; ev
 yet".
 
 ::: warning
-**Role for new people** applies to everyone your provider lets through, whatever **Members** > **Who can sign up** says.
+**Role for new people** applies to everyone your provider lets through, whatever **People** > **Who can sign up** says.
 With **Viewer** or **Member**, anyone who can sign in at the provider joins your team. Restrict access at the provider,
 or choose **Nobody** and use invitations or group mappings.
 :::

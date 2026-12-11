@@ -58,7 +58,7 @@ const eventGroups = computed(() => {
     const area = type.split('.')[0]!
     groups.set(area, [...(groups.get(area) ?? []), type])
   }
-  return [...groups.entries()].map(([area, types]) => ({ area: { ticket: 'Tickets', conversation: 'Support chats', project: 'Projects', task: 'Tasks' }[area] ?? area, types }))
+  return [...groups.entries()].map(([area, types]) => ({ area: { ticket: 'Tickets', conversation: 'Chats', project: 'Projects', task: 'Tasks' }[area] ?? area, types }))
 })
 function toggleEvent(type: string, on: boolean) {
   draft.value.events = on ? [...new Set([...draft.value.events, type])] : draft.value.events.filter((t) => t !== type)

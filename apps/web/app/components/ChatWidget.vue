@@ -3,7 +3,7 @@
  * Chat button and popover.
  *  - People outside the team (external accounts, guests, visitors without an account): "Chat with support". A visitor
  *    gets a guest session on their first message and keeps the conversation if they register later.
- *  - The team: a Support tab (open inbox conversations, each opens /conversations) and a Team tab (direct messages).
+ *  - The team: direct messages with teammates. Customer chats live under Chats in the sidebar (/conversations).
  * Other code opens it with `openSupportChat(id?)`.
  */
 /** `floating`: round button in the corner (sign-in and public pages). `inline`: icon button for the app's top bar. */
@@ -12,7 +12,6 @@ const props = withDefaults(defineProps<{ variant?: 'floating' | 'inline' }>(), {
 const { internal } = useAccess()
 const open = useState<boolean>('support-chat-open', () => false)
 const target = useState<number | null>('support-chat-target', () => null)
-const tab = ref<'support' | 'team'>('support')
 const supportView = ref<'thread' | 'new' | 'list'>('thread')
 
 function ping() {
@@ -24,12 +23,11 @@ const chat = useSupportChat({
   onIncoming: () => !open.value && ping(),
 })
 const dm = useDirectChats({
-  isViewing: (chatId) => open.value && internal.value && tab.value === 'team' && dm.activeId.value === chatId,
+  isViewing: (chatId) => open.value && internal.value && dm.activeId.value === chatId,
   onIncoming: ping,
 })
-const { stats } = useSupportInbox()
-
-const badge = computed(() => (internal.value ? stats.value.unread + dm.unread.value : chat.unread.value))
+// Direct messages only, for the team: unread customer chats have their own badge on Chats in the sidebar.
+const badge = computed(() => (internal.value ? dm.unread.value : chat.unread.value))
 
 /** Picks what to show when the popover opens: a requested conversation, the latest one, or the start screen. */
 async function prepare() {
@@ -101,11 +99,17 @@ const { data: overview } = usePublicOverview({ server: false })
       :ui="{ content: 'w-[calc(100vw-2rem)] sm:w-96 p-0 overflow-hidden' }"
     >
       <UChip v-if="props.variant === 'floating'" :show="badge > 0" :text="badge" color="error" size="3xl">
-        <UButton size="xl" class="rounded-full shadow-lg" :icon="open ? 'i-lucide-x' : 'i-lucide-message-circle'" :aria-label="internal ? 'Messages' : 'Chat with support'" />
+        <UButton size="xl" class="rounded-full shadow-lg" :icon="open ? 'i-lucide-x' : 'i-lucide-message-circle'" :aria-label="internal ? 'Direct messages' : 'Chat with support'" />
       </UChip>
-      <UTooltip v-else :text="internal ? 'Messages' : 'Chat with support'">
-        <UButton color="neutral" variant="ghost" square :aria-label="internal ? 'Messages' : 'Chat with support'">
-          <UChip :show="badge > 0" color="error" inset>
+      <UTooltip v-else :text="internal ? 'Direct messages' : 'Chat with support'">
+        <UButton
+          color="neutral"
+          variant="ghost"
+          square
+          :aria-label="`${internal ? 'Direct messages' : 'Chat with support'}${badge ? `, ${badge} unread` : ''}`"
+          class="max-sm:size-11 max-sm:justify-center"
+        >
+          <UChip :show="badge > 0" color="primary" inset>
             <UIcon name="i-lucide-message-circle" class="size-5 shrink-0" />
           </UChip>
         </UButton>
@@ -113,23 +117,15 @@ const { data: overview } = usePublicOverview({ server: false })
 
       <template #content>
         <div class="flex h-[min(34rem,75vh)] flex-col">
-          <!-- Team -->
+          <!-- Team: direct messages -->
           <template v-if="internal">
-            <div class="flex items-center gap-2 border-b border-default px-3 py-2">
-              <UTabs
-                v-model="tab"
-                :items="[
-                  { label: 'Support', value: 'support', icon: 'i-lucide-life-buoy', badge: stats.unread ? String(stats.unread) : undefined },
-                  { label: 'Team', value: 'team', icon: 'i-lucide-users', badge: dm.unread.value ? String(dm.unread.value) : undefined },
-                ]"
-                :content="false"
-                size="xs"
-                variant="pill"
-                class="w-full"
-              />
+            <div class="flex items-center gap-2 border-b border-default px-3 py-2.5">
+              <span class="grid size-8 shrink-0 place-items-center rounded-full bg-elevated text-muted">
+                <UIcon name="i-lucide-message-circle" class="size-4" />
+              </span>
+              <p class="text-sm font-semibold text-highlighted">Direct messages</p>
             </div>
-            <ChatInboxPanel v-if="tab === 'support'" @navigate="open = false" />
-            <ChatDirectPanel v-else :dm="dm" />
+            <ChatDirectPanel :dm="dm" />
           </template>
 
           <!-- Everyone else -->
@@ -141,7 +137,7 @@ const { data: overview } = usePublicOverview({ server: false })
                 color="neutral"
                 variant="ghost"
                 size="sm"
-                aria-label="Back to the conversation"
+                aria-label="Back to the chat"
                 @click="supportView = 'thread'"
               />
               <span v-else class="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
@@ -149,13 +145,13 @@ const { data: overview } = usePublicOverview({ server: false })
               </span>
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-semibold text-highlighted">Chat with support</p>
-                <p class="truncate text-xs text-muted">{{ supportView === 'list' ? 'Your conversations' : (overview.reply.text ?? 'The team replies as soon as they can') }}</p>
+                <p class="truncate text-xs text-muted">{{ supportView === 'list' ? 'Your chats' : (overview.reply.text ?? 'The team replies as soon as they can') }}</p>
               </div>
-              <UTooltip v-if="chat.sorted.value.length && supportView !== 'list'" text="Your conversations">
-                <UButton icon="i-lucide-history" color="neutral" variant="ghost" size="sm" square aria-label="Your conversations" @click="showList" />
+              <UTooltip v-if="chat.sorted.value.length && supportView !== 'list'" text="Your chats">
+                <UButton icon="i-lucide-history" color="neutral" variant="ghost" size="sm" square aria-label="Your chats" @click="showList" />
               </UTooltip>
-              <UTooltip v-if="supportView !== 'new'" text="New conversation">
-                <UButton icon="i-lucide-square-pen" color="neutral" variant="ghost" size="sm" square aria-label="New conversation" @click="startNew" />
+              <UTooltip v-if="supportView !== 'new'" text="New chat">
+                <UButton icon="i-lucide-square-pen" color="neutral" variant="ghost" size="sm" square aria-label="New chat" @click="startNew" />
               </UTooltip>
             </div>
             <ChatSupportPanel v-model:view="supportView" :chat="chat" />

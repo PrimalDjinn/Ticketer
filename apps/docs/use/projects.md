@@ -42,7 +42,7 @@ Use the filter bar to search tasks and narrow them by assignee, priority and lab
 type its reference (such as `WEB-12`) or words from its title in the command palette (`Ctrl+K` or `Cmd+K`); see
 [Search from anywhere](/use/tickets#search-from-anywhere).
 
-**My tasks** in the sidebar lists the open tasks assigned to you across projects, grouped by **Overdue**, **Due soon**,
+**My tasks** in the sidebar (or `G` then `M`) lists the open tasks assigned to you across projects, grouped by **Overdue**, **Due soon**,
 **Later** and **No due date**.
 
 ## Keyboard shortcuts

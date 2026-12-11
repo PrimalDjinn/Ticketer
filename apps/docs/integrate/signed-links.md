@@ -8,7 +8,7 @@ A signed link is accepted for 5 minutes after its timestamp, and only once.
 
 ## Before you begin
 
-- An app in **Settings** > **Integrations**, its **App ID** and its signing secret. See
+- An app in **Settings** > **Launch links**, its **App ID** and its signing secret. See
   [Connect an app](/admin/integrations).
 - The signing secret on your server, for example in `TENZI_SIGNING_SECRET`. Never send it to a browser.
 - A server clock that is correct to within a minute.

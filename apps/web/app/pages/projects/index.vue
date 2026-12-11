@@ -21,7 +21,7 @@ function progress(p: ProjectDTO) {
     <template #header>
       <AppNavbar title="Projects">
         <template #right>
-          <UButton v-if="canEdit" icon="i-lucide-plus" label="New project" class="hidden sm:inline-flex" @click="newProjectOpen = true" />
+          <UButton v-if="canEdit" icon="i-lucide-plus" label="New project" @click="newProjectOpen = true" />
         </template>
       </AppNavbar>
     </template>

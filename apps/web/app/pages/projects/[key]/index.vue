@@ -154,6 +154,9 @@ function newTask() {
   if (!readonly.value && board.value) newTaskOpen.value = true
 }
 
+// New > Task in the sidebar opens the project with ?new=1.
+useCreateIntent(newTask, () => !readonly.value)
+
 defineShortcuts({
   c: newTask,
   meta_b: () => (view.value = view.value === 'board' ? 'list' : 'board'),

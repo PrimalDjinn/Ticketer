@@ -139,7 +139,7 @@ reached gets "Acknowledged by Sam (Telegram)".
 | Telegram     | Select **Acknowledge** under the page                                                           |
 | ntfy         | Select **Acknowledge** on the notification                                                      |
 | Browser push | Select **Acknowledge** on the notification                                                      |
-| Tenzi     | Select **Acknowledge** in the banner on the ticket or monitor, or on **Monitoring** > **Pages** |
+| Tenzi     | Select **Acknowledge** in the banner on the ticket or monitor, or on **Paging** in the sidebar |
 
 The same places offer:
 
@@ -178,7 +178,8 @@ someone acknowledged it. Select **Timeline** to see:
 - every delivery: who, which channel, when, and whether it was sent, held for quiet hours, retried or failed, and why;
 - reminders, the escalation, the acknowledgement and how it resolved.
 
-**Monitoring** > **Pages** lists pages that aren't resolved yet, or all of them. Pages and their timelines are kept 90
+**Paging**, under **Operations** in the sidebar, lists pages that aren't resolved yet, or all of them. Its badge counts
+open pages nobody has acknowledged. (It opens **Monitoring** > **Pages**.) Pages and their timelines are kept 90
 days after they resolve.
 
 If a page can't reach you on a channel after every retry (1, 2, 5, 10 and 20 minutes later), you and the admins get a

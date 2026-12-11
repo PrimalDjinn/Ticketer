@@ -72,7 +72,7 @@ const indexOf = (item: QueueItem) => flat.value.indexOf(item)
     <template #header>
       <AppNavbar title="Home">
         <template #right>
-          <UButton to="/tickets/new" icon="i-lucide-plus" label="New ticket" class="hidden sm:inline-flex" />
+          <UButton to="/tickets/new" icon="i-lucide-plus" label="New ticket" />
         </template>
       </AppNavbar>
     </template>

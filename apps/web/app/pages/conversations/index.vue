@@ -3,11 +3,11 @@ import { z } from 'zod'
 import { useDebounceFn, watchDebounced } from '@vueuse/core'
 
 /**
- * The support inbox: every conversation people outside the team started. Any admin or member can reply, assign,
+ * Chats: every customer chat people outside the team started. Any admin or member can reply, assign,
  * close and turn one into a ticket; viewers read along. The selected conversation lives in the URL (`?c=<id>`).
  */
 definePageMeta({ middleware: ['auth', 'internal'] })
-useSeoMeta({ title: 'Conversations' })
+useSeoMeta({ title: 'Chats' })
 
 const route = useRoute()
 const router = useRouter()
@@ -86,13 +86,13 @@ const emptyText = computed(() => {
   if (filters.value.q) return { title: 'No matches', description: 'Try a name, email, subject or words from a message.' }
   switch (filters.value.view) {
     case 'mine':
-      return { title: 'Nothing assigned to you', description: 'Pick up a conversation from Unassigned.' }
+      return { title: 'Nothing assigned to you', description: 'Pick up a chat from Unassigned.' }
     case 'unassigned':
-      return { title: 'Everything is assigned', description: 'Every open conversation has an owner.' }
+      return { title: 'Everything is assigned', description: 'Every open chat has an owner.' }
     case 'closed':
-      return { title: 'No closed conversations', description: 'Closed conversations show up here.' }
+      return { title: 'No closed chats', description: 'Closed chats show up here.' }
     default:
-      return { title: 'Inbox zero', description: 'When someone outside the team starts a chat, it lands here.' }
+      return { title: 'No open chats', description: 'When someone outside the team starts a chat, it lands here.' }
   }
 })
 </script>
@@ -100,15 +100,20 @@ const emptyText = computed(() => {
 <template>
   <UDashboardPanel id="conversations" :ui="{ body: 'flex-row gap-0 sm:gap-0 p-0 sm:p-0 overflow-hidden' }">
     <template #header>
-      <AppNavbar title="Conversations" />
+      <AppNavbar title="Chats">
+        <template #title>
+          <span class="font-semibold">Chats</span>
+          <span class="ml-2 hidden text-sm font-normal text-muted sm:inline">Customer chats</span>
+        </template>
+      </AppNavbar>
     </template>
 
     <template #body>
       <!-- List -->
-      <aside class="min-h-0 w-full flex-col border-default lg:flex lg:w-96 lg:shrink-0 lg:border-e" :class="selectedId ? 'hidden' : 'flex'" aria-label="Conversations">
+      <aside class="min-h-0 w-full flex-col border-default lg:flex lg:w-96 lg:shrink-0 lg:border-e" :class="selectedId ? 'hidden' : 'flex'" aria-label="Chats">
         <div class="space-y-2 border-b border-default p-3">
           <UTabs v-model="activeTab" :items="tabs" :content="false" size="xs" variant="link" class="w-full" />
-          <UInput v-model="searchText" icon="i-lucide-search" placeholder="Search name, email, subject, message…" size="sm" class="w-full" aria-label="Search conversations">
+          <UInput v-model="searchText" icon="i-lucide-search" placeholder="Search name, email, subject, message…" size="sm" class="w-full" aria-label="Search chats">
             <template v-if="searchText" #trailing>
               <UButton icon="i-lucide-x" color="neutral" variant="link" size="xs" aria-label="Clear search" @click="searchText = ''" />
             </template>
@@ -124,12 +129,12 @@ const emptyText = computed(() => {
       </aside>
 
       <!-- Thread -->
-      <section class="min-h-0 min-w-0 flex-1 flex-col lg:flex" :class="selectedId ? 'flex' : 'hidden'" aria-label="Conversation">
+      <section class="min-h-0 min-w-0 flex-1 flex-col lg:flex" :class="selectedId ? 'flex' : 'hidden'" aria-label="Chat">
         <ConversationDetail v-if="selectedId" :id="selectedId" :staff="staff" @back="setQuery({ c: null })" @changed="onChanged" />
         <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
           <UIcon name="i-lucide-messages-square" class="size-10 text-dimmed" />
-          <p class="font-medium text-highlighted">Pick a conversation</p>
-          <p class="max-w-xs text-sm text-muted">Reply to people outside the team, assign conversations, and turn them into tickets.</p>
+          <p class="font-medium text-highlighted">Pick a chat</p>
+          <p class="max-w-xs text-sm text-muted">Reply to people outside the team, assign chats, and turn them into tickets.</p>
         </div>
       </section>
     </template>

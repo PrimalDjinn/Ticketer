@@ -38,7 +38,7 @@ export default defineEventHandler(async (event): Promise<ConversationDetailDTO> 
   const name = displayName({ id: user.id, name: user.isGuest ? null : user.name })
   await notify(event, (await adminIds()).filter((id) => id !== user.id), {
     type: 'conversation',
-    message: `${name} started a conversation${fresh.subject ? `: ${firstLine(fresh.subject, 80)}` : ''}`,
+    message: `${name} started a chat${fresh.subject ? `: ${firstLine(fresh.subject, 80)}` : ''}`,
     link: conversationLink(fresh, false),
   })
   return detail

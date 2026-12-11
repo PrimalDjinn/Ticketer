@@ -109,10 +109,10 @@ const rows = computed(() => [
   },
   {
     icon: 'i-lucide-plug',
-    title: 'Integrations',
+    title: 'Launch links',
     to: '/settings/integrations',
     ok: true,
-    status: 'Let other apps send their users here',
+    status: 'Sign in from another app: let other products send their users here',
   },
   {
     icon: 'i-lucide-sparkles',
@@ -162,7 +162,7 @@ const rows = computed(() => [
   },
   {
     icon: 'i-lucide-braces',
-    title: 'API',
+    title: 'API access',
     to: '/settings/api',
     ok: true,
     status: api.value?.enabled ? `Access tokens allowed · ${api.value.tokens.length} in use` : 'Access tokens turned off',

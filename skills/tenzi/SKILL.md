@@ -10,7 +10,7 @@ metadata:
 # Integrate a product with Tenzi
 
 Tenzi is a self-hosted help desk. Each install has its own address, such as `https://tickets.example.com`. A
-product connects to it as an **app** that an admin creates in Tenzi under **Settings > Integrations**. The app
+product connects to it as an **app** that an admin creates in Tenzi under **Settings > Launch links** (called Integrations before). The app
 has three credentials:
 
 | Credential | Looks like | Secret | Used for |
@@ -25,7 +25,7 @@ Ask the user for anything you don't know. Don't guess or invent values:
 
 1. The Tenzi address. It's different for every install.
 2. Which credentials they have. If they have none, tell them to have an admin create an app under **Settings >
-   Integrations** (guide: https://chiballc.github.io/tenzi/admin/integrations). The admin adds the product's
+   Launch links** (guide: https://chiballc.github.io/tenzi/admin/integrations). The admin adds the product's
    origin to **Allowed return origins** if they want a **Back to** link.
 3. What the button should do: open a report form, open a support chat, show the person's tickets, or something else.
 
@@ -114,7 +114,7 @@ API errors are JSON with `statusCode` and `message`. Browser links never show an
 | `launch_expired` | Link older than 5 minutes, or server clock wrong | Make links on click; sync the clock |
 | `launch_used`, `launch_replayed` | Link opened twice, or a nonce reused | New link and nonce for every click |
 | No **Back to** link | `returnUrl` origin isn't allowed for the app | Ask an admin to add the origin |
-| `403 … did not come through this integration` on delete | The person uses Tenzi directly, not through the app | Delete them in the product anyway; ask a Tenzi admin to delete them from **Members** |
+| `403 … did not come through this integration` on delete | The person uses Tenzi directly, not through the app | Delete them in the product anyway; ask a Tenzi admin to delete them from **People** |
 | Timeout while opening a ticket | Tenzi is slow, but the ticket may exist | Don't resend; tell the person it may have been received |
 
 The full list is in [references/errors.md](references/errors.md).

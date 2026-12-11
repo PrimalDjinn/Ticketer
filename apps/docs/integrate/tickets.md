@@ -5,7 +5,7 @@ issues" with links.
 
 ## Before you begin
 
-- An app in **Settings** > **Integrations**, and its API key. See [Connect an app](/admin/integrations).
+- An app in **Settings** > **Launch links**, and its API key. See [Connect an app](/admin/integrations).
 
 ## Send the request
 

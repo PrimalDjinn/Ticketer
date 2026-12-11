@@ -250,7 +250,7 @@ const emptyText = computed(() => {
     <template #header>
       <AppNavbar title="Tickets">
         <template #right>
-          <UButton to="/tickets/new" icon="i-lucide-plus" label="New ticket" class="hidden sm:inline-flex" />
+          <UButton to="/tickets/new" icon="i-lucide-plus" label="New ticket" />
         </template>
       </AppNavbar>
       <UDashboardToolbar>
