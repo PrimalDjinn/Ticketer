@@ -149,8 +149,13 @@ test('Ctrl+K finds the ticket and opens it', async () => {
   const page = adminPage
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible()
-  await page.keyboard.press('Control+k')
   const palette = page.getByRole('dialog', { name: 'Search…' })
+  // The heading is server-rendered, so it can show before the app has hydrated and the shortcut is listening. Press
+  // again until the palette opens, but never once it's open (a second press would close it).
+  await expect(async () => {
+    if (!(await palette.isVisible())) await page.keyboard.press('Control+k')
+    await expect(palette).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 20_000 })
   await palette.getByRole('textbox').fill(stamp)
   const result = palette
     .getByRole('listbox', { name: 'Results' })
