@@ -64,6 +64,7 @@ export default defineConfig({
       {
         text: 'Use Tenzi',
         items: [
+          { text: 'Find what needs you', link: '/use/home' },
           { text: 'Work with tickets', link: '/use/tickets' },
           { text: 'Publish an issue', link: '/use/public-issues' },
           { text: 'Answer chats', link: '/use/support-inbox' },

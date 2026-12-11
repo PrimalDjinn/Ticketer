@@ -11,11 +11,17 @@ const { unread: unreadUpdates } = useNotifications()
 type TicketPage = { items: TicketDTO[]; total: number; page: number; pageSize: number }
 const emptyPage = (): TicketPage => ({ items: [], total: 0, page: 1, pageSize: 5 })
 
-const [{ data: mine, refresh: refreshMine }, { data: conversationPage, refresh: refreshConversations }] = await Promise.all([
+const [
+  { data: mine, refresh: refreshMine, status: mineStatus },
+  { data: conversationPage, refresh: refreshConversations, status: chatStatus },
+] = await Promise.all([
   useFetch<TicketPage>('/api/tickets', { query: { scope: 'mine', pageSize: 5 }, default: emptyPage }),
   useFetch<ConversationPage>('/api/conversations', { query: { limit: 3 }, default: () => ({ items: [], total: 0, page: 1, pageSize: 3 }) }),
 ])
 const conversations = computed(() => conversationPage.value.items)
+// A failed request says so; "No tickets yet" only after an answer that says it.
+const ticketsFailed = computed(() => mineStatus.value === 'error')
+const chatsFailed = computed(() => chatStatus.value === 'error')
 
 const refreshTickets = useDebounceFn(() => refreshMine(), 400)
 onRealtime('ticket.created', refreshTickets)
@@ -88,7 +94,11 @@ const greeting = computed(() => {
                 <UButton to="/tickets" variant="link" color="neutral" trailing-icon="i-lucide-arrow-right" label="View all" size="sm" />
               </div>
             </template>
-            <UEmpty v-if="!mine.items.length" variant="naked" icon="i-lucide-life-buoy" title="No tickets yet" description="When you report an issue it shows up here." class="py-10" />
+            <div v-if="ticketsFailed" class="flex flex-wrap items-center gap-3 px-4 py-6 text-sm text-muted sm:px-6" data-customer-tickets="failed">
+              <UIcon name="i-lucide-cloud-off" class="size-4" /> Your tickets couldn’t be loaded.
+              <UButton label="Try again" size="sm" color="neutral" variant="outline" class="max-sm:min-h-11" @click="refreshMine()" />
+            </div>
+            <UEmpty v-else-if="!mine.items.length" variant="naked" icon="i-lucide-life-buoy" title="No tickets yet" description="When you report an issue it shows up here." class="py-10" />
             <ul v-else class="divide-y divide-default">
               <li v-for="ticket in mine.items" :key="ticket.id">
                 <NuxtLink draggable="false" :to="`/tickets/${ticket.id}`" class="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/50 sm:px-6">
@@ -115,7 +125,11 @@ const greeting = computed(() => {
                   <UButton variant="link" color="neutral" trailing-icon="i-lucide-message-circle" label="Open chat" size="sm" @click="openSupportChat()" />
                 </div>
               </template>
-              <p v-if="!conversations.length" class="px-4 py-6 text-center text-sm text-muted sm:px-6">No chats yet.</p>
+              <div v-if="chatsFailed" class="flex flex-wrap items-center gap-3 px-4 py-6 text-sm text-muted sm:px-6" data-customer-chats="failed">
+                <UIcon name="i-lucide-cloud-off" class="size-4" /> Your chats couldn’t be loaded.
+                <UButton label="Try again" size="sm" color="neutral" variant="outline" class="max-sm:min-h-11" @click="refreshConversations()" />
+              </div>
+              <p v-else-if="!conversations.length" class="px-4 py-6 text-center text-sm text-muted sm:px-6">No chats yet.</p>
               <ul v-else class="divide-y divide-default">
                 <li v-for="c in conversations" :key="c.id">
                   <button type="button" class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-elevated/50 sm:px-6" @click="openSupportChat(c.id)">

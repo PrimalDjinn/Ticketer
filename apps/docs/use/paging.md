@@ -134,12 +134,12 @@ Turn on **Quiet hours**, and choose **From**, **To** and your **Time zone**, suc
 Acknowledging says "I have it". The first acknowledgement wins: reminders and the escalation stop, and everyone the page
 reached gets "Acknowledged by Sam (Telegram)".
 
-| Where        | How                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| Telegram     | Select **Acknowledge** under the page                                                          |
-| ntfy         | Select **Acknowledge** on the notification                                                     |
-| Browser push | Select **Acknowledge** on the notification                                                     |
-| Tenzi        | Select **Acknowledge** in the banner on the ticket or monitor, or on **Paging** in the sidebar |
+| Where        | How                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Telegram     | Select **Acknowledge** under the page                                                                                                                    |
+| ntfy         | Select **Acknowledge** on the notification                                                                                                               |
+| Browser push | Select **Acknowledge** on the notification                                                                                                               |
+| Tenzi        | Select **Acknowledge** in the alert on [**Home**](/use/home#acknowledge-a-page), in the banner on the ticket or monitor, or on **Paging** in the sidebar |
 
 The same places offer:
 

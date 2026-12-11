@@ -5,6 +5,7 @@
 export function useNotifications() {
   const items = useState<NotificationDTO[]>('notifications', () => [])
   const unread = useState<number>('notifications-unread', () => 0)
+  const readVersion = useState('notifications-read-version', () => 0)
   const { loggedIn } = useUserSession()
   const request = useRequestFetch()
 
@@ -35,13 +36,17 @@ export function useNotifications() {
   async function markRead(id: number) {
     if (items.value.some((n) => n.id === id)) unread.value = Math.max(0, unread.value - 1)
     items.value = items.value.filter((n) => n.id !== id)
-    await $fetch(`/api/notifications/${id}/read`, { method: 'POST' }).catch(() => {})
+    await $fetch(`/api/notifications/${id}/read`, { method: 'POST' })
+      .then(() => { readVersion.value++ })
+      .catch(() => {})
   }
 
   async function markAllRead() {
     items.value = []
     unread.value = 0
-    await $fetch('/api/notifications/read-all', { method: 'POST' }).catch(() => {})
+    await $fetch('/api/notifications/read-all', { method: 'POST' })
+      .then(() => { readVersion.value++ })
+      .catch(() => {})
   }
 
   return { items, unread, refresh, refreshCount, clear, markRead, markAllRead }

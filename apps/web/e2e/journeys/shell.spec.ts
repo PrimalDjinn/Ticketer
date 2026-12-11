@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { PEOPLE, journey, openPalette, roleContexts, sidebar, type Role } from './helpers'
+import { PEOPLE, journey, openPalette, roleContexts, sidebar, type Role } from '../helpers'
 
 /**
  * Package 1 of the UX overhaul (design/ux/decisions.md): the shell, names and entry points, for every role, with the

@@ -25,3 +25,27 @@ export function useKeptList<T>(result: { data: Ref<T[] | null | undefined>; stat
   const reset = () => (kept.value = null)
   return { items, loading, failed, stale, empty, reset }
 }
+
+/**
+ * The same states for one answer that isn't a list (Home's queue): `value` is the last good answer, or null while
+ * loading or when nothing ever loaded.
+ */
+export function useKeptData<T>(result: {
+  data: Ref<T | null | undefined>
+  status: Ref<AsyncDataRequestStatus>
+  error: Ref<{ status?: number; statusCode?: number } | null | undefined>
+}) {
+  const kept = shallowRef<T | null>(null)
+  watch(
+    [result.data, result.status, result.error],
+    ([data, status, error]) => {
+      if (error && [401, 403, 404].includes(error.status ?? error.statusCode ?? 0)) kept.value = null
+      else if (status === 'success' && data != null) kept.value = data
+    },
+    { immediate: true, flush: 'sync' },
+  )
+  const loading = computed(() => kept.value === null && result.status.value !== 'error')
+  const failed = computed(() => kept.value === null && result.status.value === 'error')
+  const stale = computed(() => kept.value !== null && result.status.value === 'error')
+  return { value: kept, loading, failed, stale, reset: () => (kept.value = null) }
+}

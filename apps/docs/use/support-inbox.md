@@ -58,6 +58,8 @@ their actions in an **Apps** menu there.
 ## Assign a conversation
 
 Choose a person under **Assignee**, or select **Assign to me**. Conversations can be assigned to admins and members.
+On **Home**, **Take** assigns the next unassigned chat to you and opens it, unless someone took it first. See
+[Take a chat or ticket](/use/home#take-a-chat-or-ticket).
 Replying doesn't assign the conversation to you; assignment is always explicit. The assignee is notified of new
 customer messages. While nobody is assigned, every admin and member is notified of them.
 

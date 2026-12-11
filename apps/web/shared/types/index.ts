@@ -716,22 +716,86 @@ export interface TicketDuplicatesDTO {
   duplicates: { id: number; reference: string; title: string; status: TicketStatus; public: boolean; link: string }[]
 }
 
-/** One row in the dashboard queue (server/api/me/queue.get.ts). */
+/**
+ * One row in the team's Home queue (server/api/me/queue.get.ts; what qualifies is in docs/use/home.md and
+ * shared/utils/queue.ts). One row per subject: a mention about a ticket already listed marks that row instead.
+ */
 export interface QueueItem {
   kind: 'ticket' | 'chat' | 'task' | 'mention'
+  /** The subject: `ticket:12`, `chat:4`, `task:WEB/3`; a mention without a listed subject: `mention:<id>`. */
   key: string
+  /** The ticket's, chat's or task's id (Take uses it); a mention's notification id. */
+  id: number
   /** Short reference shown in mono: #ABC12345, WEB-12, Chat, @. */
   ref: string
   title: string
-  to: string
+  to: string | null
+  /** One line of what's known: who, and why it's here. Never invented ("replied", "waiting 6 min"). */
   meta: string
+  /** When it started waiting (see shared/utils/queue.ts); Home shows it relative. */
   at: string | number | Date
-  urgent?: boolean
-  unread?: number
+  /** A ticket's urgency, when not Default. A task's due date is a separate signal (`due`, `overdue`). */
+  urgency?: 'Urgent' | 'Emergency'
   due?: string | null
+  overdue?: boolean
   status?: TicketStatus
+  /** Chat messages this person hasn't read. */
+  unread?: number
+  /** Unread mentions folded into this row (Home shows "mentioned you"); on a mention row, how many it stands for. */
+  mentions?: number
+  mentionId?: number
 }
+
+/** An unacknowledged page, for Home's alert. */
+export interface QueuePage {
+  id: string
+  severity: 'urgent' | 'critical'
+  subject: { type: 'ticket' | 'monitor'; label: string; link: string }
+  reason: string | null
+  createdAt: string | number | Date
+  /** Best known personal channel delivery, not in-app notification receipt. */
+  delivery: 'sent' | 'pending' | 'held' | 'failed' | null
+}
+
+/** One step of an admin's first setup (Home's setup row). */
+export interface SetupStep {
+  key: 'email' | 'team' | 'two-factor' | 'project' | 'monitor'
+  label: string
+  description: string
+  to: string
+  done: boolean
+  /** Can wait: setup counts as complete without it. */
+  optional: boolean
+}
+
+/** Home for the team: one request, kept fresh over realtime. People outside the team get a 404. */
 export interface QueueDTO {
-  sections: { needsYou: QueueItem[]; upForGrabs: QueueItem[]; waiting: QueueItem[]; comingUp: QueueItem[] }
-  stats: { open: number; pending: number; unassignedChats: number; unassignedTickets: number; unreadChats: number; servicesDown: string[] }
+  owner: { id: string; role: UserRole }
+  today: string
+  timeZone: string
+  followsBrowser: boolean
+  byKind: Record<QueueItem['kind'], QueueItem[]>
+  /** Open pages nobody has acknowledged: critical first, then personal channel status, then oldest. */
+  pages: QueuePage[]
+  /** Monitors that are down without an unacknowledged page about them. */
+  servicesDown: { id: number; name: string }[]
+  sections: {
+    needsYou: QueueItem[]
+    unassignedChats: QueueItem[]
+    unassignedTickets: QueueItem[]
+    waiting: QueueItem[]
+    comingUp: QueueItem[]
+  }
+  /** Real totals (the lists above are capped). */
+  totals: {
+    needsYou: { all: number; chat: number; ticket: number; task: number; mention: number }
+    unassignedChats: number
+    unassignedTickets: number
+    waiting: number
+    comingUp: number
+    openTickets: number
+    pages: number
+  }
+  /** Admins only, while a required step is left; null for everyone else and once done. */
+  setup: SetupStep[] | null
 }

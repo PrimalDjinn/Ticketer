@@ -55,19 +55,10 @@ reason. Admins and members can. See [Page the team](/use/paging#page-the-team).
 
 ## Your queue
 
-**Home** shows what needs you, for people on the team:
-
-| Section | What's in it |
-| --- | --- |
-| **Needs you** | Unread @mentions, support chats assigned to you with unread messages, your overdue tasks, and open tickets assigned to you |
-| **Up for grabs** | Open tickets and chats nobody has picked up, oldest first (admins and members) |
-| **Waiting on others** | Your pending tickets, and your chats with nothing new |
-| **Coming up** | Your other tasks, by due date |
-
-The tiles at the top show open and pending tickets, unassigned and unread chats, and the median first reply; each is a
-link. A banner appears when a [monitored service](/admin/monitoring) is down. On wide screens, **Needs you** and
-**Waiting on others** sit on the left, **Up for grabs** and **Coming up** on the right. Press <kbd>J</kbd> and <kbd>K</kbd> to move
-through the list and <kbd>Enter</kbd> to open an item.
+**Home** shows people on the team what needs them now: a page waiting to be acknowledged, then **Needs you** beside
+**Unassigned chats** and **Unassigned tickets**, then **Coming up this week** and **Waiting on others**. A ticket
+assigned to you needs you while it's **Open**, including tickets you reopen by hand. Select **Take** to
+assign an unassigned ticket to yourself and open it. See [Find what needs you](/use/home).
 
 ## Find tickets
 

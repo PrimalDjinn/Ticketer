@@ -1,115 +1,229 @@
-import { and, asc, count, desc, eq, isNull } from 'drizzle-orm'
+import { and, asc, count, eq, gt, isNull, ne, sql } from 'drizzle-orm'
+import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
-/**
- * The dashboard, in one request: what needs the signed-in person now, what nobody has picked up, what waits on
- * someone else, and what's coming up, plus one line of numbers. Team only.
- */
+import {
+  HOME_LIST_LIMIT as LIST,
+  homeWorkRows,
+  homePageDelivery,
+  homePageOrder,
+  uncoveredMonitor,
+  type WorkRow,
+} from '../../utils/home-queue'
+const query = z.object({
+  mentionPage: z.coerce.number().int().min(1).max(1000000).default(1),
+  timeZone: homeZoneHint.optional(),
+})
+
 export default defineEventHandler(async (event): Promise<QueueDTO> => {
   const user = await requireInternal(event)
-  const t = schema.tickets
-  const c = schema.conversations
-  const now = Date.now()
-  const today = new Date(now).toISOString().slice(0, 10)
-  const week = new Date(now + 7 * 86_400_000).toISOString().slice(0, 10)
-
-  const [myOpen, myPending, poolTickets, myChats, poolChats, myTaskRows, mentions, [openCount], [pendingCount], openChats, services, [poolCount]] = await Promise.all([
-    db.select().from(t).where(and(eq(t.assigneeId, user.id), eq(t.status, 'Open'))).orderBy(asc(t.updatedAt)).limit(25),
-    db.select().from(t).where(and(eq(t.assigneeId, user.id), eq(t.status, 'Pending'))).orderBy(desc(t.updatedAt)).limit(10),
-    db.select().from(t).where(and(isNull(t.assigneeId), eq(t.status, 'Open'))).orderBy(asc(t.createdAt)).limit(10),
-    db.select().from(c).where(and(eq(c.assigneeId, user.id), eq(c.status, 'open'))).orderBy(desc(c.lastMessageAt)).limit(15),
-    db.select().from(c).where(and(isNull(c.assigneeId), eq(c.status, 'open'))).orderBy(asc(c.createdAt)).limit(10),
+  setResponseHeader(event, 'cache-control', 'private, no-store')
+  const { mentionPage, timeZone: requestZone } = await getValidatedQuery(event, query.parse)
+  const account = await db.query.users.findFirst({ where: eq(schema.users.id, user.id), columns: { timeZone: true } })
+  const timeZone = homeTimeZone(account?.timeZone, getCookie(event, HOME_ZONE_COOKIE), requestZone)
+  const today = zonedNow(new Date(), timeZone).date
+  const week = addDays(today, 7)
+  const p = schema.pages
+  // A successful personal delivery takes priority; a pending/held/failed one also identifies a routed recipient.
+  const delivery = homePageDelivery(user.id)
+  const [rows, [openCount], openPages, [openPageCount], down, setup] = await Promise.all([
+    db.all<WorkRow>(homeWorkRows(user.id, today, week, mentionPage)),
+    db.select({ n: count() }).from(schema.tickets).where(eq(schema.tickets.status, 'Open')),
     db
-      .select({ task: schema.tasks })
-      .from(schema.tasks)
-      .innerJoin(schema.projectStatuses, eq(schema.tasks.statusId, schema.projectStatuses.id))
-      .where(and(eq(schema.tasks.assigneeId, user.id), eq(schema.projectStatuses.isDone, false)))
-      .orderBy(asc(schema.tasks.dueDate), asc(schema.tasks.id))
-      .limit(40),
+      .select({ page: p, delivery })
+      .from(p)
+      .where(eq(p.state, 'open'))
+      .orderBy(homePageOrder, delivery, asc(p.createdAt), asc(p.id))
+      .limit(50),
+    db.select({ n: count() }).from(p).where(eq(p.state, 'open')),
     db
-      .select()
-      .from(schema.notifications)
-      .where(and(eq(schema.notifications.userId, user.id), eq(schema.notifications.type, 'mention'), isNull(schema.notifications.readAt)))
-      .orderBy(desc(schema.notifications.createdAt))
-      .limit(10),
-    db.select({ n: count() }).from(t).where(eq(t.status, 'Open')),
-    db.select({ n: count() }).from(t).where(eq(t.status, 'Pending')),
-    db.select({ id: c.id, assigneeId: c.assigneeId }).from(c).where(eq(c.status, 'open')),
-    db.select({ name: schema.monitors.name, state: schema.monitors.state }).from(schema.monitors).where(eq(schema.monitors.enabled, true)),
-    db.select({ n: count() }).from(t).where(and(isNull(t.assigneeId), eq(t.status, 'Open'))),
+      .select({ id: schema.monitors.id, name: schema.monitors.name })
+      .from(schema.monitors)
+      .where(and(eq(schema.monitors.enabled, true), eq(schema.monitors.state, 'down'), uncoveredMonitor))
+      .orderBy(asc(schema.monitors.name), asc(schema.monitors.id)),
+    user.role === 'admin' ? setupSteps(event, user.id) : null,
   ])
-
-  const [names, chatUnread, chatDTOs, tasks] = await Promise.all([
-    namesFor([...myOpen, ...myPending, ...poolTickets].map((r) => r.creatorId)),
-    unreadCounts(openChats.map((r) => r.id), user.id, false),
-    toConversationDTOs([...myChats, ...poolChats], { id: user.id, asCustomer: false }),
-    toTaskDTOs(myTaskRows.map((r) => r.task)),
+  const [names, unread, pageDTOs] = await Promise.all([
+    namesFor(rows.map((r) => r.actor)),
+    unreadCounts(
+      rows.filter((r) => r.kind === 'chat').map((r) => r.id),
+      user.id,
+      false,
+    ),
+    toPageDTOs(openPages.map((r) => r.page)),
   ])
-  const projects = tasks.length ? new Map((await db.select({ id: schema.projects.id, key: schema.projects.key }).from(schema.projects).where(inList(schema.projects.id, [...new Set(tasks.map((x) => x.projectId))]))).map((p) => [p.id, p.key])) : new Map<number, string>()
-  const chatsById = new Map(chatDTOs.map((d) => [d.id, d]))
-
-  const ticketItem = (r: typeof myOpen[number], note: string): QueueItem => ({
-    kind: 'ticket',
-    key: `t${r.id}`,
-    ref: `#${r.reference.slice(-8)}`,
-    title: ticketTitle(r),
-    to: `/tickets/${r.id}`,
-    meta: `${(r.creatorId && names.get(r.creatorId)) || 'Someone'} · ${note}`,
-    at: r.updatedAt ?? r.createdAt,
-    urgent: r.urgency !== 'Default',
-    status: r.status,
-  })
-  const chatItem = (id: number): QueueItem | null => {
-    const d = chatsById.get(id)
-    if (!d) return null
+  // Resolve mention destinations against existing subjects. Deleted subjects remain dismissible, with no dead link.
+  const mentionSubjects = rows.filter((r) => r.kind === 'mention').map((r) => r.subject)
+  const existing = mentionSubjects.length
+    ? await db.all<{ subject: string }>(sql`
+    select '/tickets/' || id as subject from tickets where ${inList(sql`'/tickets/' || id`, mentionSubjects)}
+    union all select '/projects/' || p.key || '/' || k.number from tasks k join projects p on p.id = k.project_id
+      where ${inList(sql`'/projects/' || p.key || '/' || k.number`, mentionSubjects)}
+    union all select '/conversations?c=' || id from conversations where ${inList(sql`'/conversations?c=' || id`, mentionSubjects)}`)
+    : []
+  const available = new Set(existing.map((r) => r.subject))
+  function item(r: WorkRow): QueueItem {
+    const who = (r.actor && names.get(r.actor)) || 'Someone'
+    const overdue = !!r.due && r.due < today
+    let meta = ''
+    if (r.kind === 'chat')
+      meta = `${who} · ${r.section === 'needsYou' ? 'waiting for a reply' : r.section === 'waiting' ? 'the team replied last' : 'not picked up yet'}`
+    if (r.kind === 'ticket')
+      meta = `${who} · ${r.section === 'waiting' ? 'Pending: waiting on them' : r.section === 'unassignedTickets' ? 'not picked up yet' : 'Open: needs your attention'}`
+    if (r.kind === 'task') meta = overdue ? 'Overdue since' : r.due === today ? 'Due today' : 'Due'
+    if (r.kind === 'mention')
+      meta = available.has(r.subject)
+        ? `${r.mentions} unread mention${r.mentions === 1 ? '' : 's'}`
+        : 'Item no longer available'
     return {
-      kind: 'chat',
-      key: `c${id}`,
-      ref: 'Chat',
-      title: d.subject || d.customer.name,
-      to: `/conversations?c=${id}`,
-      meta: d.preview ? `${d.preview.fromTeam ? `${d.preview.authorName}: ` : ''}${d.preview.body.slice(0, 90)}` : d.customer.name,
-      at: d.lastMessageAt ?? d.createdAt,
-      unread: chatUnread.get(id) ?? 0,
+      kind: r.kind,
+      id: r.id,
+      key: r.key,
+      ref: r.reference,
+      at: r.at,
+      meta,
+      title: r.kind === 'ticket' ? ticketTitle({ title: r.title, info: r.info ?? '' }) : r.title || who,
+      to: r.kind === 'mention' ? (available.has(r.subject) ? (r.info ?? r.subject) : null) : r.subject,
+      ...(r.urgency && r.urgency !== 'Default' ? { urgency: r.urgency } : {}),
+      ...(r.status ? { status: r.status } : {}),
+      ...(r.due ? { due: r.due, overdue } : {}),
+      ...(unread.get(r.id) && r.kind === 'chat' ? { unread: unread.get(r.id) } : {}),
+      ...(r.mentionId ? { mentions: r.mentions, mentionId: r.mentionId } : {}),
     }
   }
-  const taskItem = (x: (typeof tasks)[number]): QueueItem => ({
-    kind: 'task',
-    key: `k${x.id}`,
-    ref: x.ref,
-    title: x.title,
-    to: `/projects/${projects.get(x.projectId) ?? ''}/${x.number}`,
-    meta: x.dueDate ? (x.dueDate < today ? `Overdue since ${x.dueDate}` : x.dueDate === today ? 'Due today' : `Due ${x.dueDate}`) : 'No due date',
-    at: x.updatedAt ?? x.createdAt,
-    due: x.dueDate,
-    urgent: !!x.dueDate && x.dueDate <= today,
-  })
-
-  const overdueTasks = tasks.filter((x) => x.dueDate && x.dueDate <= today)
-  const needsYou: QueueItem[] = [
-    ...mentions.map((n): QueueItem => ({ kind: 'mention', key: `n${n.id}`, ref: '', title: n.message, to: n.link ?? '/notifications', meta: '', at: n.createdAt })),
-    ...myChats.map((r) => chatItem(r.id)).filter((x): x is QueueItem => !!x && (x.unread ?? 0) > 0),
-    ...overdueTasks.map(taskItem),
-    ...myOpen.map((r) => ticketItem(r, 'waiting for your reply')),
-  ]
-  const upForGrabs: QueueItem[] = [...poolChats.map((r) => chatItem(r.id)).filter((x): x is QueueItem => !!x), ...poolTickets.map((r) => ticketItem(r, 'not picked up yet'))].sort(
-    (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime(),
-  )
-  const waiting: QueueItem[] = [
-    ...myPending.map((r) => ticketItem(r, 'waiting on them')),
-    ...myChats.map((r) => chatItem(r.id)).filter((x): x is QueueItem => !!x && !x.unread),
-  ]
-  const comingUp = tasks.filter((x) => !x.dueDate || (x.dueDate > today && x.dueDate <= week) || x.dueDate > week).filter((x) => !overdueTasks.includes(x)).slice(0, 10).map(taskItem)
-
+  const list = (section: WorkRow['section']) => rows.filter((r) => r.section === section).map(item)
+  const total = (section: WorkRow['section'], kind?: QueueItem['kind']) =>
+    rows.find((r) => r.section === section && (!kind || r.kind === kind))?.total ?? 0
+  const byKind = {
+    chat: list('needsYou').filter((r) => r.kind === 'chat'),
+    ticket: list('needsYou').filter((r) => r.kind === 'ticket'),
+    task: list('needsYou').filter((r) => r.kind === 'task'),
+    mention: rows
+      .filter(
+        (r) =>
+          r.section === 'needsYou' &&
+          r.kind === 'mention' &&
+          r.rank > (mentionPage - 1) * LIST &&
+          r.rank <= mentionPage * LIST,
+      )
+      .map(item),
+  }
+  const needsYou = rows
+    .filter((r) => r.section === 'needsYou' && r.rank <= LIST)
+    .map(item)
+    .sort((a, b) => compareNeedsYou({ ...a, waitingSince: Number(a.at) }, { ...b, waitingSince: Number(b.at) }))
+    .slice(0, LIST)
+  const needsTotals = {
+    chat: total('needsYou', 'chat'),
+    ticket: total('needsYou', 'ticket'),
+    task: total('needsYou', 'task'),
+    mention: total('needsYou', 'mention'),
+  }
   return {
-    sections: { needsYou, upForGrabs, waiting, comingUp },
-    stats: {
-      open: openCount?.n ?? 0,
-      pending: pendingCount?.n ?? 0,
-      unassignedChats: openChats.filter((r) => !r.assigneeId).length,
-      unassignedTickets: poolCount?.n ?? 0,
-      unreadChats: [...chatUnread.values()].filter((n) => n > 0).length,
-      servicesDown: services.filter((s) => s.state === 'down').map((s) => s.name),
+    owner: { id: user.id, role: user.role },
+    today,
+    timeZone,
+    followsBrowser: !account?.timeZone,
+    pages: pageDTOs.map((page, i) => ({
+      id: page.id,
+      severity: page.severity,
+      subject: page.subject,
+      reason: page.reason,
+      createdAt: page.createdAt,
+      delivery: (['sent', 'pending', 'held', 'failed'] as const)[openPages[i]!.delivery - 1] ?? null,
+    })),
+    servicesDown: down,
+    sections: {
+      needsYou,
+      unassignedChats: list('unassignedChats'),
+      unassignedTickets: list('unassignedTickets'),
+      waiting: list('waiting'),
+      comingUp: list('comingUp'),
     },
+    byKind,
+    totals: {
+      needsYou: { ...needsTotals, all: Object.values(needsTotals).reduce((a, b) => a + b, 0) },
+      unassignedChats: total('unassignedChats'),
+      unassignedTickets: total('unassignedTickets'),
+      waiting: total('waiting'),
+      comingUp: total('comingUp'),
+      openTickets: openCount?.n ?? 0,
+      pages: openPageCount?.n ?? 0,
+    },
+    setup,
   }
 })
+
+/** An admin's first setup. Email and the team are needed; two-factor, a project and a monitor can wait. */
+async function setupSteps(event: Parameters<typeof mailConfig>[0], userId: string): Promise<SetupStep[] | null> {
+  const [mail, me, [team], [invited], [projects], [monitors]] = await Promise.all([
+    mailConfig(event),
+    db.query.users.findFirst({ where: eq(schema.users.id, userId), columns: { twoFactorAt: true } }),
+    db
+      .select({ n: count() })
+      .from(schema.users)
+      .where(
+        and(
+          eq(schema.users.isGuest, false),
+          inList(schema.users.role, [...INTERNAL_ROLES]),
+          ne(schema.users.id, userId),
+          isNull(schema.users.suspendedAt),
+        ),
+      ),
+    db
+      .select({ n: count() })
+      .from(schema.invites)
+      .where(
+        and(
+          isNull(schema.invites.acceptedAt),
+          gt(schema.invites.expiresAt, new Date()),
+          inList(schema.invites.role, [...INTERNAL_ROLES]),
+        ),
+      ),
+    db.select({ n: count() }).from(schema.projects).where(isNull(schema.projects.archivedAt)),
+    db.select({ n: count() }).from(schema.monitors),
+  ])
+  const steps: SetupStep[] = [
+    {
+      key: 'email',
+      label: 'Set up email',
+      description: 'Invitations and password resets are only logged until you do.',
+      to: '/settings/email',
+      done: mail.transport !== 'none' && !!mail.from,
+      optional: false,
+    },
+    {
+      key: 'team',
+      label: 'Invite your team',
+      description: 'Members work on tickets, chats and tasks; viewers only read.',
+      to: '/users',
+      done: (team?.n ?? 0) > 0 || (invited?.n ?? 0) > 0,
+      optional: false,
+    },
+    {
+      key: 'two-factor',
+      label: 'Turn on two-factor sign-in',
+      description: 'Protect your admin account.',
+      to: '/account#security',
+      done: !!me?.twoFactorAt,
+      optional: true,
+    },
+    {
+      key: 'project',
+      label: 'Create a project',
+      description: 'Plan the work that support turns up.',
+      to: '/projects',
+      done: (projects?.n ?? 0) > 0,
+      optional: true,
+    },
+    {
+      key: 'monitor',
+      label: 'Add a monitor',
+      description: 'Know when a service is down before customers tell you.',
+      to: '/monitoring',
+      done: (monitors?.n ?? 0) > 0,
+      optional: true,
+    },
+  ]
+  return steps.some((s) => !s.optional && !s.done) ? steps : null
+}

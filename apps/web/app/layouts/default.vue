@@ -61,7 +61,7 @@ onMounted(refreshPlan)
 
 // Someone else signed in while the shell stayed mounted (the desktop and mobile apps can switch accounts): start over.
 watch(
-  () => user.value?.id,
+  () => user.value ? `${user.value.id}:${user.value.role}` : null,
   (id, before) => {
     if (id === before || !personal.claim()) return
     searchTerm.value = ''
