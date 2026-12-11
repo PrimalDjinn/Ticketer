@@ -208,7 +208,7 @@ importers:
 
   apps/push-relay:
     dependencies:
-      '@ticketer/push':
+      '@tenzi/push':
         specifier: workspace:*
         version: link:../../packages/push
     devDependencies:
@@ -260,7 +260,7 @@ importers:
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0
-      '@ticketer/push':
+      '@tenzi/push':
         specifier: workspace:*
         version: link:../../packages/push
       '@vue-email/body':

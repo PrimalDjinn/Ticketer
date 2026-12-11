@@ -1,10 +1,10 @@
 /**
  * Web Push with WebCrypto only (runs on Node and Workers): message encryption per RFC 8291 (aes128gcm, in
- * @ticketer/push, shared with UnifiedPush) and sender identification per RFC 8292 (VAPID). The VAPID key pair is created on first use and kept in Settings, the private
+ * @tenzi/push, shared with UnifiedPush) and sender identification per RFC 8292 (VAPID). The VAPID key pair is created on first use and kept in Settings, the private
  * half encrypted with `encryptSecret`, so deployments need no setup.
  */
 import { z } from 'zod'
-import { encryptPushPayload } from '@ticketer/push'
+import { encryptPushPayload } from '@tenzi/push'
 import { db, schema } from 'hub:db'
 
 const log = useLogger('push')
@@ -43,7 +43,7 @@ async function loadVapid(retried = false): Promise<{ publicKey: string; signingK
     if (retried) throw new Error('A new Web Push key could not be stored and read back')
     // NUXT_APP_SECRET changed: the old key is unusable. Start over with a new pair; every browser's subscription
     // belonged to the old key, so they are dropped and people turn push on again.
-    log.warn('the Web Push key could not be decrypted (NUXT_APP_SECRET changed?); creating a new one; browsers re-subscribe the next time they open Ticketer')
+    log.warn('the Web Push key could not be decrypted (NUXT_APP_SECRET changed?); creating a new one; browsers re-subscribe the next time they open Tenzi')
     await deleteSetting('vapid')
     await db.delete(schema.pushSubscriptions)
     return loadVapid(true)

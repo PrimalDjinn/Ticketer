@@ -30,7 +30,7 @@
         "NODE_OPTIONS"
       ]
     },
-    "@ticketer/docs#build": {
+    "@tenzi/docs#build": {
       "outputs": [
         ".vitepress/dist/**"
       ]

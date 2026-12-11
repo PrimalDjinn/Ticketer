@@ -1,5 +1,5 @@
 /**
- * The push relay protocol, between a Ticketer server and a relay (apps/push-relay) that holds the app publisher's FCM
+ * The push relay protocol, between a Tenzi server and a relay (apps/push-relay) that holds the app publisher's FCM
  * and APNs credentials.
  *
  *   POST <relay>/v1/send

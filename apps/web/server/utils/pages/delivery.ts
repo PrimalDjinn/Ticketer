@@ -2,7 +2,7 @@ import type { H3Event } from 'h3'
 import { and, asc, count, eq, gt, inArray, lte } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { db, schema } from 'hub:db'
-import type { PushContent } from '@ticketer/push'
+import type { PushContent } from '@tenzi/push'
 
 /**
  * Page deliveries (`page_deliveries`): one row per page, person and channel. Planned with the person's channels,
@@ -285,10 +285,10 @@ async function messageFor(page: PageRow, view: PageView, kind: Kind) {
 }
 
 export const VIA_LABEL: Record<string, string> = {
-  app: 'in Ticketer',
+  app: 'in Tenzi',
   telegram: 'Telegram',
   link: 'a link',
-  system: 'Ticketer',
+  system: 'Tenzi',
 }
 
 // --- sending ---------------------------------------------------------------------------------------------------------

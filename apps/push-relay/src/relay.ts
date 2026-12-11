@@ -1,5 +1,5 @@
 /**
- * The push relay. Ticketer servers can't hold the app publisher's FCM and APNs credentials, so they send each push here
+ * The push relay. Tenzi servers can't hold the app publisher's FCM and APNs credentials, so they send each push here
  * (protocol: packages/push/src/relay.ts) and the relay delivers it:
  *
  *   POST /v1/send   signed with a relay key; up to 100 messages; answers a result per device token
@@ -23,7 +23,7 @@ import {
   verifyRelayRequest,
   type RelayMessage,
   type RelayResult,
-} from '@ticketer/push'
+} from '@tenzi/push'
 import { ControlPlane, type DenylistCache } from './control-plane.ts'
 import { DERIVED_KEY_ID, KeyDeriver, MIN_SECRET_LENGTH, keyKind, type KeyKind } from './keys.ts'
 
@@ -201,7 +201,7 @@ export function createRelay(env: RelayEnv, deps: RelayDeps = {}) {
     if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/healthz')) {
       return json(200, {
         ok: true,
-        service: 'ticketer-push-relay',
+        service: 'tenzi-push-relay',
         fcm: !!fcm,
         apns: !!apns,
         keys: keys.size,
