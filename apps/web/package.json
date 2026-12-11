@@ -21,7 +21,7 @@
     "db:migrate": "nuxt db migrate",
     "db:studio": "drizzle-kit studio",
     "admin": "node scripts/admin.mjs",
-    "generate:native": "NUXT_TARGET=native nuxt generate"
+    "generate:native": "node scripts/generate-native.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.115",
