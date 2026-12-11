@@ -106,7 +106,7 @@ async function runNow() {
       variant="subtle"
       icon="i-lucide-globe"
       title="The site address isn't known yet"
-      description="Reminder emails need a link back here. It's picked up the next time someone in the team opens Ticketer, or set NUXT_SITE_URL."
+      description="Reminder emails need a link back here. It's picked up the next time someone in the team opens Tenzi, or set NUXT_SITE_URL."
     />
 
     <section class="space-y-3 rounded-lg border border-default p-4">

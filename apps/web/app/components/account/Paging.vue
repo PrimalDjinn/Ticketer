@@ -192,7 +192,7 @@ const STATE = {
     <div>
       <h2 class="font-semibold text-highlighted">Paging</h2>
       <p class="mt-1 text-sm text-muted">
-        Get paged outside Ticketer for urgent tickets and outages, with a button to acknowledge. A page repeats until
+        Get paged outside Tenzi for urgent tickets and outages, with a button to acknowledge. A page repeats until
         someone acknowledges it.
         <template v-if="data.isDefault"
           >You’re on the defaults for
@@ -354,7 +354,7 @@ const STATE = {
             {{
               data.phones
                 ? `${data.phones} ${data.phones === 1 ? 'phone' : 'phones'} signed in to the app.`
-                : 'Sign in to the Ticketer app on your phone to get pages there.'
+                : 'Sign in to the Tenzi app on your phone to get pages there.'
             }}
           </p>
         </div>
@@ -465,7 +465,7 @@ const STATE = {
             ><USelect v-model="ntfy.severities" :items="options(pagingChannelLevelMeta)" class="w-full"
           /></UFormField>
           <p class="text-xs text-muted">
-            Ticketer sends a six-digit code to the topic. Enter it here to confirm the topic is yours.
+            Tenzi sends a six-digit code to the topic. Enter it here to confirm the topic is yours.
           </p>
         </form>
       </template>

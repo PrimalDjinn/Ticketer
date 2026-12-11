@@ -413,6 +413,7 @@ export async function redeemLoginLink(token: string): Promise<Redeemed> {
   return { ok: true, user, app, target: link.target, returnUrl: link.returnUrl }
 }
 
+// The cookie keeps the project's former name, so links back keep working across an upgrade.
 export const BACK_COOKIE = 'ticketer-back'
 
 /** Remembers "Back to <app>" for the session's pages (read by the app's back-link banner). */

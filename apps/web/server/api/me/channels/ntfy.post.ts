@@ -1,4 +1,4 @@
-/** Adds an ntfy topic. Ticketer sends a six-digit code to it; the topic works once the code is confirmed. */
+/** Adds an ntfy topic. Tenzi sends a six-digit code to it; the topic works once the code is confirmed. */
 export default defineEventHandler(async (event) => {
   const user = await requireInternal(event)
   const input = await readValidatedBody(event, ntfyBody.parse)

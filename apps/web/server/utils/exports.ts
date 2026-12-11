@@ -111,6 +111,7 @@ export async function startWorkspaceExport(
 let linkKey: Promise<CryptoKey> | undefined
 
 function key() {
+  // The label keeps the project's former name: changing it would change the derived key.
   linkKey ??= deriveSecret('ticketer:export-link').then((hex) => {
     const raw = new Uint8Array(hex.match(/../g)!.map((byte) => parseInt(byte, 16)))
     return crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])

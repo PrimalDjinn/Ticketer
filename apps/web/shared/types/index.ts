@@ -505,7 +505,7 @@ export interface PublicOverview {
 
 /** GET /api/public/site: how this site presents itself, and what public forms need. Loaded once per visit. */
 export interface SiteInfo {
-  /** The organisation or product name shown everywhere ("Ticketer" until set). */
+  /** The organisation or product name shown everywhere ("Tenzi" until set). */
   name: string
   /** Public URL of the logo, or null for the name alone. */
   logoUrl: string | null

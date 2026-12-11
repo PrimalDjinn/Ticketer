@@ -91,7 +91,7 @@ async function testPush() {
     const result = await $fetch<{ sent: number; failed: number }>('/api/push/test', { method: 'POST' })
     toast.add({
       title: result.sent ? `Sent to ${result.sent} browser${result.sent === 1 ? '' : 's'}` : 'Nothing was delivered',
-      description: result.sent ? 'It shows when no Ticketer tab is in front of you.' : 'The push service refused the message; turn push off and on again.',
+      description: result.sent ? 'It shows when no Tenzi tab is in front of you.' : 'The push service refused the message; turn push off and on again.',
       color: result.sent ? 'success' : 'warning',
     })
   } catch (e) {
@@ -138,7 +138,7 @@ async function remove() {
     })
     confirmOpen.value = false
     await clear()
-    toast.add({ title: 'Your account was deleted', description: 'Thanks for using Ticketer.', color: 'success' })
+    toast.add({ title: 'Your account was deleted', description: 'Thanks for using Tenzi.', color: 'success' })
     await navigateTo('/issues')
   } catch (e) {
     error.value = errorMessage(e, 'Could not delete the account')
@@ -160,7 +160,7 @@ async function remove() {
         <section v-if="notif" class="space-y-4">
           <div>
             <h2 class="font-semibold text-highlighted">Notifications</h2>
-            <p class="mt-1 text-sm text-muted">You always see notifications in the app. Push reaches this device when Ticketer isn't in front of you; email copies go to your inbox either way.</p>
+            <p class="mt-1 text-sm text-muted">You always see notifications in the app. Push reaches this device when Tenzi isn't in front of you; email copies go to your inbox either way.</p>
           </div>
           <div class="divide-y divide-default rounded-lg border border-default">
             <div class="flex items-start justify-between gap-4 px-4 py-3">
@@ -168,9 +168,9 @@ async function remove() {
                 <p class="text-sm font-medium text-highlighted">Push notifications on this device</p>
                 <p class="text-sm text-muted">
                   <template v-if="!push.checked.value">Checking…</template>
-                  <template v-else-if="!push.supported.value">This browser doesn't support push notifications. On iPhone and iPad, add Ticketer to the Home Screen first.</template>
+                  <template v-else-if="!push.supported.value">This browser doesn't support push notifications. On iPhone and iPad, add Tenzi to the Home Screen first.</template>
                   <template v-else-if="push.permission.value === 'denied'">Blocked in this browser. Allow notifications for this site in the browser's settings.</template>
-                  <template v-else>Pops up on this device even when every Ticketer tab is closed.</template>
+                  <template v-else>Pops up on this device even when every Tenzi tab is closed.</template>
                 </p>
                 <p v-if="notif.browsers.length" class="mt-1 text-xs text-dimmed">
                   On for: {{ notif.browsers.map((b) => browserName(b.userAgent)).join(', ') }}

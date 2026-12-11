@@ -1,4 +1,4 @@
-// Ticketer service worker: shows Web Push notifications when no Ticketer tab is in front of you, and opens the
+// Tenzi service worker: shows Web Push notifications when no Tenzi tab is in front of you, and opens the
 // right page when one is clicked. It caches nothing.
 //
 // It is registered at the site's base path (`/`, or e.g. `/acme/` when several sites share a host), and that is its
@@ -11,7 +11,7 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 const siteUrl = (path) => new URL(String(path || '/').replace(/^\/+/, ''), self.registration.scope).href
 
 self.addEventListener('push', (event) => {
-  let message = { title: 'Ticketer', body: '', link: '/', tag: undefined }
+  let message = { title: 'Tenzi', body: '', link: '/', tag: undefined }
   try {
     message = { ...message, ...event.data.json() }
   } catch {

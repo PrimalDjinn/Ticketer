@@ -210,7 +210,7 @@ async function removeMonitor() {
   await refresh()
 }
 const channelItems = computed(() => channels.value.map((c) => ({ value: c.id, label: `${c.name} (${CHANNEL_TYPES[c.type].label})${c.enabled ? '' : ' · off'}` })))
-/** Nobody outside Ticketer hears about an outage when the monitor has no channel that's on. */
+/** Nobody outside Tenzi hears about an outage when the monitor has no channel that's on. */
 const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.value.find((c) => c.id === id)?.enabled))
 
 // --- channels ---------------------------------------------------------------------------------------------------------
@@ -409,7 +409,7 @@ async function removeChannel(c: AlertChannelDTO) {
             v-else
             icon="i-lucide-activity"
             title="No monitors yet"
-            :description="admin ? 'Add a website or API to check. Ticketer checks it on a schedule and alerts you when it goes down.' : 'An admin can add services to check.'"
+            :description="admin ? 'Add a website or API to check. Tenzi checks it on a schedule and alerts you when it goes down.' : 'An admin can add services to check.'"
           />
 
           <div v-for="m in data.monitors" :key="m.id" class="rounded-lg border border-default">
@@ -545,7 +545,7 @@ async function removeChannel(c: AlertChannelDTO) {
                 <h2 class="font-medium text-highlighted">Urgent tickets from people outside the team</h2>
                 <p class="text-sm text-muted">
                   Choose which tickets page a channel under <strong>Alert channels</strong>. The team raising urgency always pages. Customers choose urgency themselves, so their pages are limited. Past a limit, the
-                  ticket waits in Ticketer and each channel gets one summary an hour.
+                  ticket waits in Tenzi and each channel gets one summary an hour.
                 </p>
               </div>
               <UCheckbox v-model="caps.guestTickets" label="Page for guests’ urgent tickets" description="Guests have no account, so anyone can open one. Off: their tickets reach the team in the app only." />
@@ -565,7 +565,7 @@ async function removeChannel(c: AlertChannelDTO) {
               <div>
                 <h2 class="font-medium text-highlighted">Heartbeat</h2>
                 <p class="text-sm text-muted">
-                  Ticketer can’t alert you when Ticketer itself is down. Give it a heartbeat or push URL from Healthchecks.io, Better Stack or Uptime Kuma: Ticketer calls it every minute after its checks
+                  Tenzi can’t alert you when Tenzi itself is down. Give it a heartbeat or push URL from Healthchecks.io, Better Stack or Uptime Kuma: Tenzi calls it every minute after its checks
                   run, and that service alerts you when the calls stop.
                 </p>
               </div>

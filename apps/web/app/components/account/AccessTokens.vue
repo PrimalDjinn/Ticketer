@@ -67,13 +67,13 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
       <div>
         <h2 class="font-semibold text-highlighted">Access tokens</h2>
         <p class="mt-1 max-w-xl text-sm text-muted">
-          Let scripts and other tools use Ticketer's API as you. A token can only do what you can do, and only what its scopes allow.
-          <ULink to="https://chiballc.github.io/Ticketer/integrate/api" target="_blank" class="text-primary">How to use the API</ULink>
+          Let scripts and other tools use Tenzi's API as you. A token can only do what you can do, and only what its scopes allow.
+          <ULink to="https://chiballc.github.io/tenzi/integrate/api" target="_blank" class="text-primary">How to use the API</ULink>
         </p>
       </div>
       <UButton v-if="data.enabled" icon="i-lucide-plus" label="Create token" color="neutral" variant="outline" @click="open = true" />
     </div>
-    <UAlert v-if="!data.enabled" color="neutral" variant="subtle" icon="i-lucide-ban" title="An admin has turned off access tokens on this Ticketer." />
+    <UAlert v-if="!data.enabled" color="neutral" variant="subtle" icon="i-lucide-ban" title="An admin has turned off access tokens on this Tenzi." />
 
     <ul v-if="data.tokens.length" class="divide-y divide-default rounded-lg border border-default">
       <li v-for="t in data.tokens" :key="t.id" class="flex flex-wrap items-center gap-3 px-4 py-3">

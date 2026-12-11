@@ -195,7 +195,7 @@ async function installUpdate() {
               :help="
                 mode === 'hosted'
                   ? 'The address you open your workspace at, with its name at the end.'
-                  : 'The address your team opens Ticketer at.'
+                  : 'The address your team opens Tenzi at.'
               "
             >
               <UInput

@@ -5,7 +5,7 @@ const body = z.object({
     .string()
     .trim()
     .max(200)
-    .refine((v) => !v || /^(?:[^<>]*<)?[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>?$/.test(v), 'Use an address like Ticketer <support@example.com>'),
+    .refine((v) => !v || /^(?:[^<>]*<)?[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>?$/.test(v), 'Use an address like Tenzi <support@example.com>'),
   host: z.string().trim().max(253).regex(/^[a-zA-Z0-9.-]*$/, 'Enter a host name such as smtp.example.com'),
   port: z.number().int().min(1).max(65535),
   security: z.enum(['tls', 'starttls', 'none']),

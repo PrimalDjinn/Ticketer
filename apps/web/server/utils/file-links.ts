@@ -14,6 +14,7 @@ export const FILE_LINK_TTL_MS = 5 * 60_000
 let linkKey: Promise<CryptoKey> | undefined
 
 function key() {
+  // The label keeps the project's former name: changing it would change the derived key.
   linkKey ??= deriveSecret('ticketer:file-link').then((hex) => {
     const raw = new Uint8Array(hex.match(/../g)!.map((byte) => parseInt(byte, 16)))
     return crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])

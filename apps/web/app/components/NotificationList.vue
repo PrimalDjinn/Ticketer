@@ -45,7 +45,7 @@ const icons: Record<string, string> = {
       color="neutral"
       variant="subtle"
       icon="i-lucide-bell-ring"
-      title="Get notified when Ticketer is closed"
+      title="Get notified when Tenzi is closed"
       description="Push notifications reach this device even with no tab open."
       :actions="[{ label: 'Turn on', loading: push.busy.value, onClick: enablePush }]"
     />

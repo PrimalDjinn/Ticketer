@@ -465,6 +465,7 @@ const STATE_MAX_AGE = 10 * 60
 /** The short-lived, sealed cookie that carries state, nonce, PKCE verifier and where to go afterwards. */
 async function loginStateSession(event: H3Event) {
   return useSession<Partial<LoginState>>(event, {
+    // The cookie name and key label keep the project's former name, so sign-ins in progress during an upgrade finish.
     name: 'ticketer-oidc',
     password: await deriveSecret('ticketer:oidc-login-state'),
     maxAge: STATE_MAX_AGE,
@@ -789,7 +790,7 @@ export async function testOidcIssuer(issuer: string): Promise<OidcTestResult> {
     return {
       ok: !unsupported,
       message: unsupported
-        ? `Connected, but the provider signs ID tokens with ${algs.join(', ')}, which Ticketer does not support`
+        ? `Connected, but the provider signs ID tokens with ${algs.join(', ')}, which Tenzi does not support`
         : `Connected to ${doc.issuer}: ${keys.length} signing key${keys.length === 1 ? '' : 's'}${pkce ? ', PKCE supported' : ', PKCE not advertised'}`,
       issuer: doc.issuer,
       endpoints: { authorization: doc.authorization_endpoint, token: doc.token_endpoint, userinfo: doc.userinfo_endpoint ?? null, jwks: doc.jwks_uri },

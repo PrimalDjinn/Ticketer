@@ -91,7 +91,7 @@ const hasFilters = computed(() => !!(filters.value.actor || filters.value.area |
 
 function actorLabel(entry: AuditEntry) {
   if (entry.actor.name) return entry.actor.name
-  if (entry.actor.type === 'system') return 'Ticketer'
+  if (entry.actor.type === 'system') return 'Tenzi'
   if (entry.actor.type === 'person' && !entry.actor.id) return 'Someone not signed in'
   return entry.actor.id ?? 'Unknown'
 }

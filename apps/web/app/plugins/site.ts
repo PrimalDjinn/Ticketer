@@ -8,7 +8,7 @@ export default defineNuxtPlugin(async () => {
     try {
       site.value = await $fetch<SiteInfo>('/api/public/site')
     } catch {
-      site.value = { name: useRuntimeConfig().public.appName || 'Ticketer', logoUrl: null, accent: 'cobalt', website: null, captcha: null }
+      site.value = { name: useRuntimeConfig().public.appName || 'Tenzi', logoUrl: null, accent: 'cobalt', website: null, captcha: null }
     }
   }
 
@@ -24,7 +24,7 @@ export default defineNuxtPlugin(async () => {
   const favicon = joinBasePath(useRuntimeConfig().app.baseURL, '/favicon.ico')
   useHead({
     titleTemplate: (title) => {
-      const name = site.value?.name ?? 'Ticketer'
+      const name = site.value?.name ?? 'Tenzi'
       return title && title !== name ? `${title} · ${name}` : name
     },
     link: computed(() => (site.value?.logoUrl ? [{ rel: 'icon', href: site.value.logoUrl, key: 'favicon' }] : [{ rel: 'icon', href: favicon, key: 'favicon' }])),

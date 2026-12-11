@@ -12,7 +12,7 @@ here has been submitted or reviewed.
 These are the facts the privacy forms below are based on. Re-check them whenever the app changes.
 
 - The app sends no analytics, crash reports or advertising identifiers, and has no third-party SDKs that do.
-- It talks only to the Ticketer servers the person adds, and to GitHub (`latest.json` on the newest release) to check
+- It talks only to the Tenzi servers the person adds, and to GitHub (`latest.json` on the newest release) to check
   for updates. GitHub sees the device's IP address when it checks.
 - Through the server, the person reads and writes what they do in the browser: their name, email address and profile
   picture, tickets, comments, chat messages and attachments. That data lives on the server, operated by whoever runs

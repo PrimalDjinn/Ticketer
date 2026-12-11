@@ -14,7 +14,7 @@ use tauri::{AppHandle, State};
 #[cfg(mobile)]
 pub const UPDATE_URL: &str = match option_env!("TENZI_UPDATE_URL") {
     Some(url) => url,
-    None => "https://github.com/ChibaLLC/Ticketer/releases/latest/download/latest.json",
+    None => "https://github.com/ChibaLLC/tenzi/releases/latest/download/latest.json",
 };
 
 #[derive(Serialize, Clone)]

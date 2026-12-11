@@ -177,7 +177,7 @@ async function githubFetch<T>(config: Pick<GithubConfig, 'apiUrl'>, path: string
       accept: 'application/vnd.github+json',
       ...(options.auth && { authorization: options.auth }),
       'x-github-api-version': '2022-11-28',
-      'user-agent': 'Ticketer',
+      'user-agent': 'Tenzi',
       ...(options.body !== undefined && { 'content-type': 'application/json' }),
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -241,6 +241,7 @@ export async function verifyWebhookSignature(secret: string, body: string, heade
 // ---------------------------------------------------------------------------------------------------------------------
 
 async function stateKey() {
+  // The label keeps the project's former name: changing it would change the derived key.
   const hex = await deriveSecret('ticketer:github-state')
   return crypto.subtle.importKey('raw', encoder.encode(hex), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
 }

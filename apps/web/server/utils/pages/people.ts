@@ -224,7 +224,7 @@ export const ntfyBody = z.object({
   severities: z.enum(PAGING_CHANNEL_LEVELS).default('urgent'),
 })
 
-/** Adds an ntfy topic, waiting for the six-digit code Ticketer sends to it. */
+/** Adds an ntfy topic, waiting for the six-digit code Tenzi sends to it. */
 export async function addNtfyChannel(event: H3Event, userId: string, input: z.output<typeof ntfyBody>) {
   const { personal } = await readPagingSettings()
   const url = new URL(input.url)
@@ -273,8 +273,8 @@ export async function sendNtfyConfirmation(event: H3Event, row: ChannelRow) {
   if (!config) throw createError({ status: 400, message: 'The topic’s settings can’t be read' })
   try {
     await postNtfy(config, {
-      title: 'Ticketer',
-      message: `Your code to connect this topic to Ticketer: ${code}`,
+      title: 'Tenzi',
+      message: `Your code to connect this topic to Tenzi: ${code}`,
       priority: 3,
       tags: ['key'],
     })

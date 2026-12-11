@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
 /**
- * AI inside Ticketer (rfcs/0002-ai.md). Off until an admin turns it on in Settings → AI.
+ * AI inside Tenzi (rfcs/0002-ai.md). Off until an admin turns it on in Settings → AI.
  *
  * - Writing (summaries, drafts) uses a chat model: Workers AI (the `AI` binding on Cloudflare, the REST API with an
  *   account ID and token on Node), or any OpenAI- or Anthropic-compatible API with a key, through the AI SDK.

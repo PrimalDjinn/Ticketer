@@ -457,7 +457,7 @@ export function pageMessage(
     case 'summary':
       return {
         title: 'More pages',
-        headline: `📟 More pages are waiting: you've had ${PERSON_PAGE_LIMIT} in ${PERSON_WINDOW_MS / 60_000} minutes here, so the rest wait in Ticketer for a while.`,
+        headline: `📟 More pages are waiting: you've had ${PERSON_PAGE_LIMIT} in ${PERSON_WINDOW_MS / 60_000} minutes here, so the rest wait in Tenzi for a while.`,
         details: [],
         actionable: false,
       }

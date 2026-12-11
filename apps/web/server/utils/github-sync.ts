@@ -1,9 +1,9 @@
 /**
  * Two-way sync between a project's tasks and its GitHub repository's issues.
  *
- * Ticketer → GitHub: `pushTask` writes the title, body with a link back, open/closed and labels. An explicit assignee
+ * Tenzi → GitHub: `pushTask` writes the title, body with a link back, open/closed and labels. An explicit assignee
  * change (or issue creation) also syncs mapped assignees, without replacing GitHub-only assignees.
- * GitHub → Ticketer: webhooks (`handleGithubEvent`) apply issue and comment changes to tasks.
+ * GitHub → Tenzi: webhooks (`handleGithubEvent`) apply issue and comment changes to tasks.
  *
  * Echo prevention: everything we write to GitHub is attributed to the app's bot account, and webhooks sent by that bot
  * are ignored; changes applied from GitHub never trigger a push back. Repositories are addressed by numeric id
@@ -38,7 +38,7 @@ function issueBody(description: string, ref: string, url: string, brand: string)
 }
 
 /**
- * Ticketer mentions are `@Name`; on GitHub that would ping whichever GitHub user has that login. Mentions of people on
+ * Tenzi mentions are `@Name`; on GitHub that would ping whichever GitHub user has that login. Mentions of people on
  * the team go to GitHub as their email address instead (which GitHub doesn't treat as a mention), and come back as
  * `@Name`. Other `@handles` are left alone: someone may mean a GitHub user.
  */
@@ -98,7 +98,7 @@ async function labelIdsFor(names: string[]) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Ticketer → GitHub
+// Tenzi → GitHub
 // ---------------------------------------------------------------------------------------------------------------------
 
 interface IssueResponse {
@@ -177,7 +177,7 @@ export async function pushTaskNow(event: H3Event, taskId: number, options: PushT
 export function pushComment(event: H3Event, commentId: number, author: string) {
   const work = (async () => {
     const comment = await db.query.taskComments.findFirst({ where: eq(schema.taskComments.id, commentId) })
-    // Internal comments (notes from a ticket, and replies under them) never leave Ticketer.
+    // Internal comments (notes from a ticket, and replies under them) never leave Tenzi.
     if (!comment || comment.githubCommentId || comment.internal) return
     const task = await db.query.tasks.findFirst({ where: eq(schema.tasks.id, comment.taskId) })
     const link = task && (await projectGithubLink(task.projectId))
@@ -216,7 +216,7 @@ export function pushCommentEdit(event: H3Event, commentId: number, author: strin
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// GitHub → Ticketer
+// GitHub → Tenzi
 // ---------------------------------------------------------------------------------------------------------------------
 
 const account = z.object({ login: z.string(), type: z.string().optional(), id: z.number().optional() })
@@ -262,7 +262,7 @@ async function taskFromIssue(event: H3Event, config: GithubConfig, link: Link, i
     : undefined
   const task = await createTask(event, { id: null, name: `${by} (GitHub)` }, project, {
     title: issue.title.slice(0, 300) || `Issue #${issue.number}`,
-    description: (await githubContextLinks(event, await mentionsFromGithub(stripFooter(issue.body)), 'ticketer')).slice(0, 20_000),
+    description: (await githubContextLinks(event, await mentionsFromGithub(stripFooter(issue.body)), 'tenzi')).slice(0, 20_000),
     statusId: status?.id,
     assigneeId,
     labelIds: await labelIdsFor(issueLabelNames(issue)),
@@ -341,7 +341,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
           patch.title = issue.title.slice(0, 300)
           activity.push({ field: 'title', from: task.title, to: patch.title })
         }
-        const description = await githubContextLinks(event, await mentionsFromGithub(stripFooter(issue.body)), 'ticketer')
+        const description = await githubContextLinks(event, await mentionsFromGithub(stripFooter(issue.body)), 'tenzi')
         if (payload.changes?.body !== undefined && description !== task.description.trimEnd()) {
           patch.description = description.slice(0, 20_000)
           activity.push({ field: 'description' })
@@ -402,7 +402,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
         .insert(schema.taskComments)
         .values({
           taskId: task.id,
-          body: (await githubContextLinks(event, await mentionsFromGithub(comment.body ?? ''), 'ticketer')).slice(0, 10_000),
+          body: (await githubContextLinks(event, await mentionsFromGithub(comment.body ?? ''), 'tenzi')).slice(0, 10_000),
           githubCommentId: comment.id,
           externalAuthor: comment.user?.login ?? by,
           externalUrl: comment.html_url,
@@ -418,7 +418,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
     const mirrored = await db.query.taskComments.findFirst({ where: eq(schema.taskComments.githubCommentId, comment.id) })
     if (!mirrored) return 'ignored: comment not mirrored'
     if (payload.action === 'edited') {
-      const body = (await githubContextLinks(event, await mentionsFromGithub(comment.body ?? ''), 'ticketer')).slice(0, 10_000)
+      const body = (await githubContextLinks(event, await mentionsFromGithub(comment.body ?? ''), 'tenzi')).slice(0, 10_000)
       if (body === mirrored.body) return `comment on ${ref} unchanged`
       const [updated] = await db.update(schema.taskComments).set({ body, editedAt: new Date() }).where(eq(schema.taskComments.id, mirrored.id)).returning()
       const [dto] = await toTaskCommentDTOs([updated!])
@@ -426,7 +426,7 @@ export async function handleGithubEvent(event: H3Event, name: string, raw: unkno
       return `comment on ${ref} edited`
     }
     if (payload.action === 'deleted') {
-      // Replies written in Ticketer stay; the comment is kept as a "removed" placeholder when it has any.
+      // Replies written in Tenzi stay; the comment is kept as a "removed" placeholder when it has any.
       publishTaskCommentRemoval(event, task.id, mirrored.id, await removeComment(event, 'task', task.id, mirrored.id))
       return `comment on ${ref} deleted`
     }

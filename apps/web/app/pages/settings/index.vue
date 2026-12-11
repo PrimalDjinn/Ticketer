@@ -142,7 +142,7 @@ const rows = computed(() => [
     to: '/settings/apps',
     ok: !apps.value?.apps.some((a) => a.pendingScopes),
     status: !apps.value?.apps.length
-      ? 'None — software that works in Ticketer with its own account'
+      ? 'None — software that works in Tenzi with its own account'
       : apps.value.apps.some((a) => a.pendingScopes)
         ? 'An app wants more access'
         : `${apps.value.apps.filter((a) => a.enabled).length} on`,
@@ -155,7 +155,7 @@ const rows = computed(() => [
     status: !hooks.value?.webhooks.length
       ? 'None — send events to n8n, Zapier or your own code'
       : hooks.value.webhooks.some((h) => h.disabledReason)
-        ? 'Ticketer turned a failing webhook off'
+        ? 'Tenzi turned a failing webhook off'
         : hooks.value.webhooks.some((h) => h.failingSince)
           ? 'A webhook is failing'
           : `${hooks.value.webhooks.filter((h) => h.enabled).length} on`,

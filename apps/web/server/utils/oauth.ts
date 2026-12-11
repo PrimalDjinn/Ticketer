@@ -271,7 +271,7 @@ export async function registerClient(input: z.output<typeof registrationBody>) {
 }
 
 /**
- * RFC 8414 metadata. The issuer is the site on the host the client asked (the origin, plus the base path when Ticketer
+ * RFC 8414 metadata. The issuer is the site on the host the client asked (the origin, plus the base path when Tenzi
  * is served under one: `https://x.example/acme`), so it always matches the address the document was fetched from.
  */
 export function authorizationServerMetadata(event: H3Event) {
@@ -300,6 +300,6 @@ export function protectedResourceMetadata(event: H3Event, path = '/mcp') {
     authorization_servers: [origin],
     scopes_supported: [...API_SCOPES],
     bearer_methods_supported: ['header'],
-    resource_name: 'Ticketer',
+    resource_name: 'Tenzi',
   }
 }

@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 
 /**
- * Where this site lives, for every URL Ticketer hands out.
+ * Where this site lives, for every URL Tenzi hands out.
  *
  *  - The base path (NUXT_APP_BASE_URL, `/` by default) is where the server is mounted, e.g. `/acme/`. Paths handed to
  *    the browser (attachments, avatars, the logo) carry it: `sitePath('/files/1/a.png')` → `/acme/files/1/a.png`.
@@ -12,7 +12,7 @@ import type { H3Event } from 'h3'
  *    `requestSiteUrl(event, path)`.
  *
  * Every helper takes app paths (`/tickets/1`) and adds the base itself. With base `/` and NUXT_SITE_URL unset, the
- * results are exactly the URLs Ticketer built before base paths existed.
+ * results are exactly the URLs Tenzi built before base paths existed.
  */
 
 /** The path the site is served at: `/`, or e.g. `/acme/`. */

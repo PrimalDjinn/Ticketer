@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
-/** Admins: whether tokens are allowed, and every token on this Ticketer with its owner. */
+/** Admins: whether tokens are allowed, and every token on this Tenzi with its owner. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const rows = await db

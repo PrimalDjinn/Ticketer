@@ -109,6 +109,7 @@ let ticketKey: Promise<CryptoKey> | undefined
 const usedTickets = new Map<string, number>()
 
 function key() {
+  // The label keeps the project's former name: changing it would change the derived key.
   ticketKey ??= deriveSecret('ticketer:realtime-ticket').then((hex) => {
     const raw = new Uint8Array(hex.match(/../g)!.map((byte) => parseInt(byte, 16)))
     return crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])

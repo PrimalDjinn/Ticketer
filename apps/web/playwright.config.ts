@@ -8,13 +8,13 @@ import { defineConfig, devices } from '@playwright/test'
  *   pnpm e2e                                     starts .output/server/index.mjs on a fresh database
  *   PLAYWRIGHT_BASE_URL=http://… pnpm e2e        uses a server you started (its first account must not exist yet)
  *
- * E2E_PORT (default 3150) and E2E_DB (default ticketer-e2e.db in the temp folder) pick the port and the database file;
+ * E2E_PORT (default 3150) and E2E_DB (default tenzi-e2e.db in the temp folder) pick the port and the database file;
  * the file is deleted before the server starts.
  */
 const external = process.env.PLAYWRIGHT_BASE_URL
 const port = Number(process.env.E2E_PORT || 3150)
 const baseURL = external || `http://127.0.0.1:${port}`
-const database = process.env.E2E_DB || join(tmpdir(), 'ticketer-e2e.db')
+const database = process.env.E2E_DB || join(tmpdir(), 'tenzi-e2e.db')
 
 export default defineConfig({
   testDir: 'e2e',

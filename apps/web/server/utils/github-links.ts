@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 import { translateSyncedLinks } from '../../shared/utils/github-links'
 
-export async function githubContextLinks(event: H3Event, text: string, direction: 'github' | 'ticketer') {
+export async function githubContextLinks(event: H3Event, text: string, direction: 'github' | 'tenzi') {
   if (!text.includes('http')) return text
   const site = (await knownPublicUrl('/')) ?? publicUrl(event, '/')
   const rows = await db.select({

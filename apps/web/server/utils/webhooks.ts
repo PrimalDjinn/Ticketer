@@ -144,7 +144,7 @@ export async function sendWebhook(hook: WebhookRow, id: string, body: string): P
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
         'content-type': 'application/json',
-        'user-agent': 'Ticketer-Webhooks/1',
+        'user-agent': 'Tenzi-Webhooks/1',
         'webhook-id': id,
         'webhook-timestamp': String(timestamp),
         'webhook-signature': await signWebhook(secret, id, timestamp, body),

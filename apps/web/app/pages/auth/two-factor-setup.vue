@@ -39,7 +39,7 @@ async function signOut() {
         <div class="space-y-1">
           <h1 class="text-xl font-semibold text-highlighted">Set up two-factor sign-in</h1>
           <p v-if="!enabled" class="text-sm text-muted">
-            Your team's admins require it. Set up an authenticator app or add a passkey; you can use Ticketer as soon as
+            Your team's admins require it. Set up an authenticator app or add a passkey; you can use Tenzi as soon as
             one is set up.
           </p>
         </div>
