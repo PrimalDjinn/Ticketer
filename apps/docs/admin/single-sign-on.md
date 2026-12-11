@@ -1,10 +1,10 @@
 # Set up single sign-on
 
-This page shows admins how to let people sign in to Ticketer with an OpenID Connect (OIDC) identity provider, such as
+This page shows admins how to let people sign in to Tenzi with an OpenID Connect (OIDC) identity provider, such as
 Authentik, Keycloak, Microsoft Entra ID, Google Workspace or Zitadel. For a click-by-click Authentik walkthrough, see
 [Single sign-on with Authentik](/admin/sso-authentik).
 
-Ticketer uses the authorization code flow with PKCE (S256), `state` and `nonce`, and finds the provider's endpoints at
+Tenzi uses the authorization code flow with PKCE (S256), `state` and `nonce`, and finds the provider's endpoints at
 `<issuer>/.well-known/openid-configuration`. It verifies ID tokens signed with RS256, RS384, RS512, PS256, PS384,
 PS512, ES256, ES384 or EdDSA (Ed25519) against the provider's keys, or with HS256, HS384 or HS512 using the client
 secret.
@@ -15,9 +15,9 @@ secret.
 - Your provider's issuer URL. It must use `https://` (plain `http://` works only for `localhost`).
 - Permission to create an application (a client) at the provider.
 
-## Register Ticketer at your provider
+## Register Tenzi at your provider
 
-1. In Ticketer, go to **Settings** > **Sign-in** and copy the **Callback URL**. It's your site's address followed by
+1. In Tenzi, go to **Settings** > **Sign-in** and copy the **Callback URL**. It's your site's address followed by
    `/auth/oidc/callback`, for example `https://tickets.example.com/auth/oidc/callback`. Under a path set with
    `NUXT_APP_BASE_URL`, the path comes first: `https://example.com/support/auth/oidc/callback`.
 2. At your provider, create an OpenID Connect application:
@@ -26,10 +26,10 @@ secret.
    - Scopes: `openid`, `email` and `profile`, plus whatever your provider needs to include groups.
 3. Note the issuer URL, the client ID and the client secret.
 
-## Connect Ticketer
+## Connect Tenzi
 
 1. Go to **Settings** > **Sign-in**.
-2. Enter the **Issuer URL** and select **Test connection**. Ticketer fetches the discovery document and key set and
+2. Enter the **Issuer URL** and select **Test connection**. Tenzi fetches the discovery document and key set and
    shows the endpoints it found. Fix any error before you continue.
 3. Enter the **Client ID** and **Client secret**.
 4. Optional: change the **Button label** (default `Single sign-on`) and the **Scopes** (default
@@ -42,10 +42,10 @@ it.
 
 ## Choose who gets in
 
-Ticketer matches a person who signs in, in this order:
+Tenzi matches a person who signs in, in this order:
 
 1. An account already linked to the same subject (`sub`) at this provider.
-2. An account with the same email, if the provider says the email is verified (`email_verified` is `true`). Ticketer
+2. An account with the same email, if the provider says the email is verified (`email_verified` is `true`). Tenzi
    then links the two. If the email isn't verified, sign-in stops with the error `oidc_unverified_email`.
 3. Otherwise, a new account. If the browser has a guest session, its tickets and chats move to the new account.
 
@@ -84,7 +84,7 @@ How mappings apply:
 - People in no mapped group keep their current role.
 - The last admin is never demoted by a mapping.
 
-Ticketer reads groups from the ID token. If the ID token has no email or no groups claim, it also asks the provider's
+Tenzi reads groups from the ID token. If the ID token has no email or no groups claim, it also asks the provider's
 userinfo endpoint.
 
 ## Turn on single sign-on only
@@ -123,12 +123,12 @@ be changed there. Fields you don't pin stay editable.
 | `NUXT_OIDC_SCOPES` | **Scopes** | `openid email profile` |
 | `NUXT_OIDC_DEFAULT_ROLE` | **Role for new people** | `external`; also `viewer`, `member`, `none` |
 | `NUXT_OIDC_GROUPS_CLAIM` | **Groups claim** | `groups` |
-| `NUXT_OIDC_ROLE_GROUPS` | **Groups to roles** | None. Format: `admin:ticketer-admins,member:staff` |
+| `NUXT_OIDC_ROLE_GROUPS` | **Groups to roles** | None. Format: `admin:tenzi-admins,member:staff` |
 | `NUXT_OIDC_ONLY` | **Single sign-on only** | `false` |
 | `NUXT_OIDC_ALLOW_PASSWORD` | None: overrides **Single sign-on only** | `false`. See [If nobody can get in](#if-nobody-can-get-in). |
 | `NUXT_OIDC_REDIRECT_URL` | None | `<origin><base path>auth/oidc/callback` |
 
-Set `NUXT_OIDC_REDIRECT_URL` only when a proxy hides the public address from Ticketer. Ticketer builds the callback URL
+Set `NUXT_OIDC_REDIRECT_URL` only when a proxy hides the public address from Tenzi. Tenzi builds the callback URL
 from the request's host, the `X-Forwarded-Proto` header and `NUXT_APP_BASE_URL`, so the person returns to the host
 they started on.
 
@@ -154,7 +154,7 @@ changes, Settings shows a problem and you have to enter the client secret again.
 - Register a web application with the callback URL as a redirect URI, and create a client secret.
 - Entra ID adds a `groups` claim only if you configure it under **Token configuration**, and then sends group object
   IDs, not names. Use the IDs in your mappings.
-- Entra ID tokens don't include an `email_verified` claim. As a result, Ticketer doesn't link existing accounts with
+- Entra ID tokens don't include an `email_verified` claim. As a result, Tenzi doesn't link existing accounts with
   the same email (those people see `oidc_unverified_email`) and doesn't apply pending invitations. New accounts get
   their role from group mappings or **Role for new people**.
 
@@ -163,13 +163,13 @@ changes, Settings shows a problem and you have to enter the client secret again.
 If a hosting service runs your workspace, it may preset sign-in with its own accounts: the sign-in page shows
 **Continue with** *the service* next to the password form, and **Enable single sign-on**, the issuer, client and name
 are marked **Managed by** *the service*. Who gets in, group mapping and **Single sign-on only** are still yours to
-choose. See [Run Ticketer as a hosted service](/guide/managed-mode).
+choose. See [Run Tenzi as a hosted service](/guide/managed-mode).
 
 ## Two-factor sign-in with single sign-on
 
-Ticketer doesn't ask single sign-on accounts for a second factor: turn on two-factor (MFA) at your identity provider.
+Tenzi doesn't ask single sign-on accounts for a second factor: turn on two-factor (MFA) at your identity provider.
 Accounts that sign in with a password, such as admins using `/auth/login?password` as a break-glass, can still use
-Ticketer's own [two-factor sign-in](/admin/two-factor). While **Single sign-on only** is on, **Sign in with a passkey**
+Tenzi's own [two-factor sign-in](/admin/two-factor). While **Single sign-on only** is on, **Sign in with a passkey**
 works for admins only, like password sign-in.
 
 ## What's next

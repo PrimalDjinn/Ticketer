@@ -1,6 +1,6 @@
 # Look up a person's tickets
 
-This page shows you how your backend lists the tickets a person opened in Ticketer, so your product can show "your open
+This page shows you how your backend lists the tickets a person opened in Tenzi, so your product can show "your open
 issues" with links.
 
 ## Before you begin
@@ -13,7 +13,7 @@ Call `GET /api/integrations/v1/tickets` with the key in `Authorization: Bearer <
 
 ```bash
 curl "https://tickets.example.com/api/integrations/v1/tickets?email=jane%40example.com&status=open" \
-  -H "Authorization: Bearer $TICKETER_API_KEY"
+  -H "Authorization: Bearer $TENZI_API_KEY"
 ```
 
 | Parameter | Type | Required | Description |

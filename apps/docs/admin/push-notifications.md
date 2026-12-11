@@ -14,7 +14,7 @@ Browsers get push notifications without any setup. See [Get notifications](/use/
 
 ## How pushes reach phones
 
-When someone is notified, Ticketer also sends a push to each phone where they signed in to the app and allowed
+When someone is notified, Tenzi also sends a push to each phone where they signed in to the app and allowed
 notifications.
 
 | Phone                                                                                                                   | How the push travels                                                              | Setup on your server                       |

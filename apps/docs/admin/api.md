@@ -1,6 +1,6 @@
 # Control API access
 
-This page shows admins how to allow or stop personal access tokens, which let people on the team use Ticketer's API
+This page shows admins how to allow or stop personal access tokens, which let people on the team use Tenzi's API
 from scripts and other tools, and how to revoke tokens. For how to use the API, see [Use the API](/integrate/api).
 
 ## How tokens work
@@ -8,7 +8,7 @@ from scripts and other tools, and how to revoke tokens. For how to use the API, 
 - Admins, members and viewers can create tokens under **Account** > **Access tokens**. People outside the team can't.
 - A token acts as the person who made it, limited to the scopes chosen for it. It can never do more than that
   person's role allows, and a role change applies to their tokens at once.
-- Ticketer stores only a hash of each token, and shows the token once, when it's created.
+- Tenzi stores only a hash of each token, and shows the token once, when it's created.
 
 ## Stop or allow tokens
 

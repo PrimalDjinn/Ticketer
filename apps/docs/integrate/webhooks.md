@@ -1,7 +1,7 @@
 # Receive webhooks
 
-This page shows you how to receive Ticketer's webhooks: what Ticketer sends when tickets, support chats, projects and
-tasks change, how to check that a request really came from Ticketer, and what happens when your receiver fails.
+This page shows you how to receive Tenzi's webhooks: what Tenzi sends when tickets, support chats, projects and
+tasks change, how to check that a request really came from Tenzi, and what happens when your receiver fails.
 
 Webhooks follow the [Standard Webhooks](https://www.standardwebhooks.com) format, so the official `standardwebhooks`
 libraries verify them in most languages. n8n, Zapier and Make can receive them with their webhook triggers.
@@ -13,14 +13,14 @@ libraries verify them in most languages. n8n, Zapier and Make can receive them w
 - You have the webhook's signing secret. It starts with `whsec_` and is shown when the webhook is created or its secret
   is rotated.
 
-## What Ticketer sends
+## What Tenzi sends
 
 Each event is a `POST` with a JSON body:
 
 ```http
-POST /ticketer HTTP/1.1
+POST /tenzi HTTP/1.1
 Content-Type: application/json
-User-Agent: Ticketer-Webhooks/1
+User-Agent: Tenzi-Webhooks/1
 webhook-id: evt_01m8c3b7k2q9x4v6n8p0r2t4w6
 webhook-timestamp: 1764148443
 webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
@@ -88,9 +88,9 @@ import express from 'express'
 import { Webhook } from 'standardwebhooks'
 
 const app = express()
-const webhook = new Webhook(process.env.TICKETER_WEBHOOK_SECRET) // whsec_…
+const webhook = new Webhook(process.env.TENZI_WEBHOOK_SECRET) // whsec_…
 
-app.post('/ticketer', express.raw({ type: 'application/json' }), (req, res) => {
+app.post('/tenzi', express.raw({ type: 'application/json' }), (req, res) => {
   let event
   try {
     event = webhook.verify(req.body.toString('utf8'), req.headers)
@@ -111,11 +111,11 @@ from flask import Flask, request
 from standardwebhooks.webhooks import Webhook
 
 app = Flask(__name__)
-webhook = Webhook(os.environ["TICKETER_WEBHOOK_SECRET"])
+webhook = Webhook(os.environ["TENZI_WEBHOOK_SECRET"])
 
 
-@app.post("/ticketer")
-def ticketer():
+@app.post("/tenzi")
+def tenzi():
     try:
         event = webhook.verify(request.get_data(), dict(request.headers))
     except Exception:
@@ -130,11 +130,11 @@ Libraries for Go, Ruby, PHP, Java, C# and Rust are listed at
 ## Answer, retries and turning off
 
 - Answer with any `2xx` within 10 seconds. Do slow work after answering.
-- Anything else is a failure, including redirects, which Ticketer doesn't follow.
+- Anything else is a failure, including redirects, which Tenzi doesn't follow.
 - A failed delivery is tried again 1 minute, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 24 hours later,
   then given up. The `webhook-id` stays the same; the timestamp and signature are new each time.
-- Answer `410 Gone` to stop all deliveries: Ticketer turns the webhook off.
-- If every delivery fails for 3 days, Ticketer turns the webhook off and tells the admins.
+- Answer `410 Gone` to stop all deliveries: Tenzi turns the webhook off.
+- If every delivery fails for 3 days, Tenzi turns the webhook off and tells the admins.
 - Events can arrive out of order, and more than once. Use `webhook-id` to skip duplicates, and `data.occurredAt` or a
   fresh `GET` from the [API](/integrate/api) when order matters.
 

@@ -38,7 +38,7 @@ is described in its own repository. This RFC covers only what the public app nee
 
 ## Non-goals
 
-- Billing, pricing, plans, the marketing site and the operator console: private repository.
+- Billing, pricing, plans, the marketing site and the operator console: private repository (`ChibaLLC/tenzi-cloud`).
 - A different database. Ticketer stays on SQLite (see [Database](#database)).
 - Calls. Cloudflare Realtime fits well, but it gets its own RFC once the apps exist.
 - Paging and two-way chat channels: [RFC 0004](0004-urgent-paging.md).

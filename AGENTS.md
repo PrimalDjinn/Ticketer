@@ -1,4 +1,4 @@
-# Working on Ticketer
+# Working on Tenzi
 
 Instructions for AI coding agents (and people) changing this repository. `CLAUDE.md` points here.
 
@@ -15,7 +15,7 @@ affects. If nothing needs updating, say so in the pull request description.
 | Anything a person sees or does: a page, button, label, default, message, notification, email | The page under `apps/docs/use/` or `apps/docs/admin/` that describes it |
 | Who may do what | `apps/docs/reference/roles.md` |
 | An environment variable or setting | `apps/docs/reference/environment-variables.md`, `apps/web/.env.example`, and the admin page for that setting |
-| The integration API (`/api/integrations/v1`, `/launch`) | `apps/docs/integrate/`, `apps/docs/reference/integration-api.md`, and the AI skill in `skills/ticketer/` (its `references/` and recipes) |
+| The integration API (`/api/integrations/v1`, `/launch`) | `apps/docs/integrate/`, `apps/docs/reference/integration-api.md`, and the AI skill in `skills/tenzi/` (its `references/` and recipes) |
 | Deployment, Docker, Cloudflare, the build | `apps/docs/guide/` and `README.md` |
 | A new page | Add it to the sidebar in `apps/docs/.vitepress/config.mts` and link it from a related page |
 | A design decision under discussion | An RFC in `rfcs/`, not the docs |

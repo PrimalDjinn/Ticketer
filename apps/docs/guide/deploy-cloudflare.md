@@ -1,9 +1,9 @@
 # Deploy to Cloudflare
 
-This page shows you how to run Ticketer on Cloudflare Workers, either with the Deploy to Cloudflare button or from
+This page shows you how to run Tenzi on Cloudflare Workers, either with the Deploy to Cloudflare button or from
 your own machine with Wrangler. It also covers custom domains and email.
 
-On Cloudflare, Ticketer uses these resources, declared in `wrangler.jsonc` at the root of the repository:
+On Cloudflare, Tenzi uses these resources, declared in `wrangler.jsonc` at the root of the repository:
 
 | Binding | Resource | Used for |
 | --- | --- | --- |
@@ -30,13 +30,13 @@ The Worker applies database migrations itself on its first request, so a new, em
 ::: warning
 Changing `NUXT_APP_SECRET` signs everyone out and makes secrets saved in Settings unreadable: the SMTP password, the
 single sign-on client secret and every integration's signing secret. You then have to enter them again and rotate the
-integration credentials. Push notifications pause for each person until they next open Ticketer (see
+integration credentials. Push notifications pause for each person until they next open Tenzi (see
 [Troubleshooting](/reference/troubleshooting#push-notifications-stopped-working-for-everyone)).
 :::
 
 ## Deploy with the button
 
-1. Open the [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/ChibaLLC/Ticketer)
+1. Open the [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/ChibaLLC/tenzi)
    link.
 2. Sign in to Cloudflare and connect your GitHub account when asked. Cloudflare copies the repository to your GitHub
    account.
@@ -58,8 +58,8 @@ Use this route if you want to control the build, reuse existing D1 or R2 resourc
 1. Clone the repository and install dependencies:
 
    ```bash
-   git clone https://github.com/ChibaLLC/Ticketer.git
-   cd Ticketer
+   git clone https://github.com/ChibaLLC/tenzi.git
+   cd tenzi
    pnpm install
    ```
 
@@ -114,6 +114,9 @@ Use this route if you want to control the build, reuse existing D1 or R2 resourc
 | `CF_D1_DATABASE_NAME` | D1 database name. Default: `ticketer`. |
 | `CF_R2_BUCKET` | Use this existing R2 bucket. |
 | `CF_CUSTOM_DOMAIN` | Serve the Worker on this hostname. |
+
+The default Worker and D1 database names are `ticketer`, the project's former name. They stay the same so that
+deploying a new version updates an existing installation instead of creating a new Worker and an empty database.
 | `CF_SEND_EMAIL` | `true` adds the `EMAIL` send_email binding. |
 
 ## Use a custom domain
@@ -137,7 +140,7 @@ The domain's zone must be on the same Cloudflare account as the Worker.
 
 ## Serve under a path
 
-The Worker can serve Ticketer at a path of a host, such as `https://example.com/support/`. The same build works at `/`
+The Worker can serve Tenzi at a path of a host, such as `https://example.com/support/`. The same build works at `/`
 and under a path; the path is read when the Worker starts.
 
 1. In the Cloudflare dashboard, open the Worker and go to **Settings** > **Variables and Secrets**. Add the variables
@@ -146,15 +149,15 @@ and under a path; the path is read when the Worker starts.
    must be on the same account.
 3. Open `https://example.com/support/`.
 
-Ticketer then answers only under the path, and its sign-in cookie is named after it. The Worker serves the build's
-files under the path itself. See [Serve Ticketer under a path](/guide/docker#serve-ticketer-under-a-path) for the
+Tenzi then answers only under the path, and its sign-in cookie is named after it. The Worker serves the build's
+files under the path itself. See [Serve Tenzi under a path](/guide/docker#serve-tenzi-under-a-path) for the
 addresses that move with it, and [Environment variables](/reference/environment-variables#under-a-path) for the
 cookies.
 
 ## Send email
 
-Until email is set up, Ticketer writes invitation and password reset links to the Worker logs instead of sending them. To send
-mail on Cloudflare, Ticketer uses the `EMAIL` send_email binding of Cloudflare Email Sending. SMTP isn't used on
+Until email is set up, Tenzi writes invitation and password reset links to the Worker logs instead of sending them. To send
+mail on Cloudflare, Tenzi uses the `EMAIL` send_email binding of Cloudflare Email Sending. SMTP isn't used on
 Cloudflare.
 
 1. Onboard your sending domain to Cloudflare Email Sending in the Cloudflare dashboard.
@@ -163,7 +166,7 @@ Cloudflare.
    - In your copy of the repository, add `"send_email": [{ "name": "EMAIL" }]` to `wrangler.jsonc`.
 3. Deploy again.
 4. Set the sender address. Sign in as an admin, go to **Settings** > **Email**, enter a **From address** on your
-   onboarded domain, such as `Ticketer <support@example.com>`, and select **Save**. You can set `NUXT_MAIL_FROM`
+   onboarded domain, such as `Tenzi <support@example.com>`, and select **Save**. You can set `NUXT_MAIL_FROM`
    instead.
 5. Under **Send a test message**, enter your address and select **Send test**.
 
@@ -201,4 +204,4 @@ needs `DEPLOY_ENVIRONMENT`.
 - [Create the first admin](/admin/first-admin)
 - [Set up email](/admin/email)
 - [Set up single sign-on](/admin/single-sign-on)
-- [Run Ticketer as a hosted service](/guide/managed-mode), if you host workspaces for other teams
+- [Run Tenzi as a hosted service](/guide/managed-mode), if you host workspaces for other teams

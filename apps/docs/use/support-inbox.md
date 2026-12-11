@@ -17,10 +17,10 @@ keeps the conversation if they register later.
 ## Reply time shown to customers
 
 The public help page and the chat panel tell customers how quickly the team usually replies, for example "Usually
-replies in about 20 minutes". Ticketer measures it as the median time from the start of a support conversation to the
+replies in about 20 minutes". Tenzi measures it as the median time from the start of a support conversation to the
 team's first reply that isn't an internal note, over conversations started in the last 30 days that got a reply.
 
-With fewer than 5 such replies, Ticketer doesn't show a time. The help page then says "The team replies here as soon as
+With fewer than 5 such replies, Tenzi doesn't show a time. The help page then says "The team replies here as soon as
 they can", and the chat panel says "The team replies as soon as they can". The figure can be up to a minute old.
 
 Customers see their own conversations only. They see the team's replies, marked **Team**, but never internal notes.
@@ -79,7 +79,7 @@ Select **Close** when the conversation is done, and **Reopen** to open it again.
    Both start ticked.
 3. Select **Create ticket**.
 
-Ticketer:
+Tenzi:
 
 1. Opens a private ticket on the customer's behalf. Its title is the subject or the first message. The
    conversation's assignee becomes the ticket's assignee.

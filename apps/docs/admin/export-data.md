@@ -35,7 +35,7 @@ The file is named after the time it was made, such as `20261210T120000Z-exp_01jf
 
 | Path                    | Contents                                                                                                                                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `manifest.json`         | The format and its version, the Ticketer version, when the export ran, the last database migration, and every table with its row count, files and columns. Also the tables left out and why.                       |
+| `manifest.json`         | The format and its version, the Tenzi version, when the export ran, the last database migration, and every table with its row count, files and columns. Also the tables left out and why.                       |
 | `tables/<table>.ndjson` | One file per table, one row per line as JSON. Tables with more than 5,000 rows continue in `tables/<table>.2.ndjson`, `tables/<table>.3.ndjson` and so on; `manifest.json` lists them.                             |
 | `files/…`               | Every stored file: attachments, profile pictures and the logo, under the path they're stored at, such as `files/tickets/01JF…-invoice.pdf`.                                                                        |
 | `files/index.json`      | Every file with its original name, type, size, and what it belongs to (`ticketId`, `commentId`, `taskId`, `messageId`, `userId` and so on). A file that was missing from storage is listed with `"missing": true`. |
@@ -96,4 +96,4 @@ again, and you enter the redacted secrets again.
 - [Delete accounts and personal data](/admin/delete-accounts)
 - [Review the audit log](/admin/audit-log)
 - [Roles and permissions](/reference/roles)
-- [Run Ticketer as a hosted service](/guide/managed-mode#export-the-workspace)
+- [Run Tenzi as a hosted service](/guide/managed-mode#export-the-workspace)

@@ -1,6 +1,6 @@
 # Automate routine work
 
-This page shows admins how to make Ticketer act by itself: when something happens, such as a ticket being opened, and
+This page shows admins how to make Tenzi act by itself: when something happens, such as a ticket being opened, and
 the conditions you set hold, it does the actions you choose, such as assigning the ticket or adding a note.
 
 ## Before you begin

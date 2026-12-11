@@ -1,6 +1,6 @@
 # Create a login link
 
-This page shows you how your backend asks Ticketer for a single-use login link, optionally opening a ticket for the
+This page shows you how your backend asks Tenzi for a single-use login link, optionally opening a ticket for the
 person at the same time, and sends the person's browser there.
 
 The link signs the person in once, within 5 minutes, and lands on the target you chose.
@@ -8,8 +8,8 @@ The link signs the person in once, within 5 minutes, and lands on the target you
 ## Before you begin
 
 - An app in **Settings** > **Integrations**, and its API key. See [Connect an app](/admin/integrations).
-- The API key stored on your server, for example in `TICKETER_API_KEY`. Never send it to a browser.
-- Your Ticketer address, for example `https://tickets.example.com`.
+- The API key stored on your server, for example in `TENZI_API_KEY`. Never send it to a browser.
+- Your Tenzi address, for example `https://tickets.example.com`.
 
 ## Request a link
 
@@ -18,7 +18,7 @@ Send `POST /api/integrations/v1/sessions` with the API key in the `Authorization
 
 ```bash
 curl -X POST https://tickets.example.com/api/integrations/v1/sessions \
-  -H "Authorization: Bearer $TICKETER_API_KEY" \
+  -H "Authorization: Bearer $TENZI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "email": "jane@example.com",
@@ -34,7 +34,7 @@ curl -X POST https://tickets.example.com/api/integrations/v1/sessions \
   }'
 ```
 
-Replace `https://tickets.example.com` with your Ticketer address.
+Replace `https://tickets.example.com` with your Tenzi address.
 
 A successful response has status `200`:
 
@@ -66,7 +66,7 @@ the account.
 | `ticket.context` | object of strings | No | Up to 30 entries; keys up to 60 characters, values up to 2,000. |
 | `returnUrl` | URL, up to 2,000 characters | No | Shown as a **Back to** link. Ignored unless its origin is one of the app's allowed return origins. |
 
-With `ticket`, Ticketer opens the ticket in the person's name, makes them follow it, and notifies admins, or every
+With `ticket`, Tenzi opens the ticket in the person's name, makes them follow it, and notifies admins, or every
 admin and member when its `urgency` is `Urgent` or `Emergency`. The description ends with a "Reported from" section
 that names your app and lists each `context` entry as `key: value`.
 
@@ -85,13 +85,13 @@ If the person is on the team (admin, member or viewer), or has a pending invitat
 Run this on your server, never in the browser. It needs Node.js 18 or later for the built-in `fetch`.
 
 ```js
-const TICKETER_URL = 'https://tickets.example.com'
+const TENZI_URL = 'https://tickets.example.com'
 
-export async function ticketerLoginLink(user, report) {
-  const response = await fetch(`${TICKETER_URL}/api/integrations/v1/sessions`, {
+export async function tenziLoginLink(user, report) {
+  const response = await fetch(`${TENZI_URL}/api/integrations/v1/sessions`, {
     method: 'POST',
     headers: {
-      authorization: `Bearer ${process.env.TICKETER_API_KEY}`,
+      authorization: `Bearer ${process.env.TENZI_API_KEY}`,
       'content-type': 'application/json',
     },
     body: JSON.stringify({
@@ -103,7 +103,7 @@ export async function ticketerLoginLink(user, report) {
     }),
   })
   const body = await response.json()
-  if (!response.ok) throw new Error(`Ticketer ${response.status}: ${body.message}`)
+  if (!response.ok) throw new Error(`Tenzi ${response.status}: ${body.message}`)
   return body.url // Redirect the browser here within 5 minutes. It works once.
 }
 ```
@@ -117,10 +117,10 @@ import os
 
 import requests
 
-TICKETER_URL = "https://tickets.example.com"
+TENZI_URL = "https://tickets.example.com"
 
 
-def ticketer_login_link(user, report=None):
+def tenzi_login_link(user, report=None):
     body = {"email": user["email"], "name": user["name"], "externalId": str(user["id"])}
     if report:
         body["ticket"] = {
@@ -130,19 +130,19 @@ def ticketer_login_link(user, report=None):
         }
         body["returnUrl"] = report["url"]
     response = requests.post(
-        f"{TICKETER_URL}/api/integrations/v1/sessions",
-        headers={"Authorization": f"Bearer {os.environ['TICKETER_API_KEY']}"},
+        f"{TENZI_URL}/api/integrations/v1/sessions",
+        headers={"Authorization": f"Bearer {os.environ['TENZI_API_KEY']}"},
         json=body,
         timeout=10,
     )
     if not response.ok:
-        raise RuntimeError(f"Ticketer {response.status_code}: {response.json()['message']}")
+        raise RuntimeError(f"Tenzi {response.status_code}: {response.json()['message']}")
     return response.json()["url"]  # Redirect the browser here within 5 minutes. It works once.
 ```
 
 ## What the person sees
 
-When the browser opens the link, Ticketer signs the person in and redirects to the target. It doesn't ask for a
+When the browser opens the link, Tenzi signs the person in and redirects to the target. It doesn't ask for a
 second factor, even if the person turned on two-factor sign-in: your app authenticated them
 ([Security model](/integrate/security#two-factor-sign-in)). If the link was already
 used, has expired, or the app was turned off, the person lands on the sign-in page with an explanation. See

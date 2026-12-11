@@ -1,11 +1,11 @@
-# Run Ticketer as a hosted service (managed mode)
+# Run Tenzi as a hosted service (managed mode)
 
-This page is for operators of a hosted service that runs one Ticketer workspace per team, created and billed from a
+This page is for operators of a hosted service that runs one Tenzi workspace per team, created and billed from a
 control plane of their own. It covers the environment variables, the signed plan document, the owner bootstrap call,
 the usage, scheduled-run and export calls, and how files are stored.
 
 ::: tip Self-hosting? Skip this page
-You never need any of this to run Ticketer yourself. Without `NUXT_MANAGED`, Ticketer has no plans and no limits,
+You never need any of this to run Tenzi yourself. Without `NUXT_MANAGED`, Tenzi has no plans and no limits,
 every feature is on, and every setting is yours to change.
 :::
 
@@ -64,6 +64,9 @@ The header must be:
 { "alg": "EdDSA", "typ": "ticketer-entitlements+jws" }
 ```
 
+The `typ` values on this page start with `ticketer`, the project's former name. They stay the same so that control
+planes that already sign documents keep working.
+
 The payload:
 
 ```json
@@ -98,15 +101,15 @@ The payload:
 | `limits.storageBytes`          | Bytes of attachments stored.                                                                                                                                                                                                                                 |
 | `limits.alertChannels`         | Monitoring alert channels.                                                                                                                                                                                                                                   |
 | `limits.automations`           | Automations.                                                                                                                                                                                                                                                 |
-| `features`                     | Flags, absent meaning off. Ticketer reads `byoAiKey`: the workspace may use its own AI provider and keys, and calls made with its own API key don't use credits. Other flags, such as `customDomain`, are shown in **Settings** > **Plan** for your own use. |
+| `features`                     | Flags, absent meaning off. Tenzi reads `byoAiKey`: the workspace may use its own AI provider and keys, and calls made with its own API key don't use credits. Other flags, such as `customDomain`, are shown in **Settings** > **Plan** for your own use. |
 | `iat`, `exp`                   | Issued and expiry times, in seconds since the epoch.                                                                                                                                                                                                         |
 
-A missing or `null` limit means no limit. Unknown fields are ignored, so you can add fields before Ticketer reads
+A missing or `null` limit means no limit. Unknown fields are ignored, so you can add fields before Tenzi reads
 them.
 
 ### Renewing and changing the plan
 
-Ticketer reads the document from the environment. To change the plan or renew it before `exp`, update
+Tenzi reads the document from the environment. To change the plan or renew it before `exp`, update
 `NUXT_ENTITLEMENTS` on the workspace (a new Worker version, or a restart on Node). The workspace checks the document
 again at least once a minute.
 
@@ -278,13 +281,13 @@ example to keep a seat-based subscription in step:
 | `monitors`, `alertChannels`, `automations` | How many exist.                                                                                                                                                            |
 | `storageBytes`                             | Bytes of attachments stored (the running total; see [File storage](#file-storage)).                                                                                        |
 | `aiCreditsThisMonth`                       | AI credits used this calendar month (UTC).                                                                                                                                 |
-| `pendingInvitations`                       | Unanswered invitations that haven't expired, by the role they offer. When people invite admins or members, Ticketer counts these against `limits.seats`.                   |
+| `pendingInvitations`                       | Unanswered invitations that haven't expired, by the role they offer. When people invite admins or members, Tenzi counts these against `limits.seats`.                   |
 
 The answer holds counts only: no names, emails or content.
 
 ### Run the scheduled jobs
 
-Ticketer has jobs that run every minute (webhook retries, uptime checks, workspace exports in progress) and every hour (due-date reminders and
+Tenzi has jobs that run every minute (webhook retries, uptime checks, workspace exports in progress) and every hour (due-date reminders and
 tidying up). On Node, and on a Worker with cron triggers, they run by themselves. On **Workers for Platforms**, user
 Workers in a dispatch namespace have no cron triggers, so **the dispatch Worker or the control plane must call
 `POST /api/managed/cron` for every workspace every minute (`* * * * *`) and every hour (`0 * * * *`)**. Without these
@@ -419,7 +422,7 @@ carry it on. **On Workers for Platforms, keep calling `POST /api/managed/cron` e
 
 ## Limits people meet
 
-When adding something would go past a limit, Ticketer answers `402` with a message such as "The Team plan includes 10
+When adding something would go past a limit, Tenzi answers `402` with a message such as "The Team plan includes 10
 seats (admins and members). An admin can change the plan in Settings → Plan." and this `data`:
 
 ```json

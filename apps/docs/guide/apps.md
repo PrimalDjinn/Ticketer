@@ -1,6 +1,6 @@
 # Install the desktop and mobile apps
 
-This page shows how to install Tenzi, the app for Ticketer, on Windows, macOS, Linux and Android, and what to expect
+This page shows how to install Tenzi, the app for Tenzi, on Windows, macOS, Linux and Android, and what to expect
 on iPhone and iPad. The app shows the same pages as the browser, keeps you signed in, and sends system notifications
 while it runs. To connect it to your workspace after installing, see
 [Use the desktop and mobile apps](/use/apps).
@@ -10,9 +10,9 @@ downloads aren't signed by Apple or Microsoft yet, so your computer warns you th
 
 ## Before you begin
 
-- A Ticketer server running this version or later, or a workspace on the hosted service. Older servers don't accept
+- A Tenzi server running this version or later, or a workspace on the hosted service. Older servers don't accept
   the app's sign-in; the app says so when you connect.
-- The newest release on [GitHub](https://github.com/ChibaLLC/Ticketer/releases). Each release lists a file per
+- The newest release on [GitHub](https://github.com/ChibaLLC/tenzi/releases). Each release lists a file per
   platform.
 
 | Platform              | File                                               | Requires                   |
@@ -65,7 +65,7 @@ forgotten; sign in again).
 ## iPhone and iPad
 
 The iOS app builds, but it can't be installed on devices until it's distributed through TestFlight or the App Store.
-Use Ticketer in Safari meanwhile.
+Use Tenzi in Safari meanwhile.
 
 ## Updates
 

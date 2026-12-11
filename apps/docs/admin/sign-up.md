@@ -1,13 +1,13 @@
 # Control who can sign up
 
-This page explains who can create a Ticketer account without an invitation, and how admins change it.
+This page explains who can create a Tenzi account without an invitation, and how admins change it.
 
 By default, sign-up is invitation-only: people join through an [invitation link](/admin/invite-people). The first
 account on a new deployment is the exception; it can always be created, and it becomes the admin.
 
 ## Sign-up modes
 
-| Mode | Label in Ticketer | New accounts get |
+| Mode | Label in Tenzi | New accounts get |
 | --- | --- | --- |
 | `invite` | **Invitation only** | Nothing; the sign-up form is closed. This is the default. |
 | `external` | **Anyone, as external** | The external role: their own tickets, public issues and support chat. Use this for a customer portal. |

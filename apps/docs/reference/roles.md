@@ -1,6 +1,6 @@
 # Roles and permissions
 
-This page lists what each role can do in Ticketer. Admins change roles on **Members**; see
+This page lists what each role can do in Tenzi. Admins change roles on **Members**; see
 [Invite people and manage roles](/admin/invite-people).
 
 ## Roles
@@ -11,7 +11,7 @@ This page lists what each role can do in Ticketer. Admins change roles on **Memb
 | Member | Yes | Works on projects, tasks, tickets and support chats. |
 | Viewer | Yes | Reads everything the team sees, changes nothing. |
 | External | No | A customer, partner or anyone else outside the team. |
-| Guest | No | Someone without an account who opened a ticket or a chat. Ticketer gives them a guest session; registering turns it into an account and keeps their history. |
+| Guest | No | Someone without an account who opened a ticket or a chat. Tenzi gives them a guest session; registering turns it into an account and keeps their history. |
 
 Visitors without any session can read public issues, open a ticket and start a chat; doing either gives them a guest
 session.
@@ -90,7 +90,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Choose which urgent tickets page alert channels, the paging limits and the heartbeat (**Monitoring** > **Paging**) | Yes | No | No | No | No |
 | Set up the Telegram bot, reminders, escalation and personal channel rules; see and unlink people's channels (**Monitoring** > **Paging**) | Yes | No | No | No | No |
 | See pages and their timelines (**Monitoring** > **Pages**, banners on tickets and monitors) | Yes | Yes | Yes | No | No |
-| Acknowledge, resolve, or mark a page not urgent (in Ticketer, Telegram, or a signed link) | Yes | Yes | No | No | No |
+| Acknowledge, resolve, or mark a page not urgent (in Tenzi, Telegram, or a signed link) | Yes | Yes | No | No | No |
 | **Page the team** about a ticket or monitor | Yes | Yes | No | No | No |
 | Follow a monitor | Yes | Yes | Yes | No | No |
 | See AI suggestions and summaries on tickets | Yes | Yes | Yes | No | No |
@@ -156,7 +156,7 @@ copies are on by default for external accounts and off for the team. See [Get no
 | A page isn't acknowledged in time and goes to every admin | Admins |
 | A page can't reach someone on one of their channels after every retry | That person and the admins, at most once an hour per channel |
 | Your Telegram chat stops taking pages (bot blocked), or an admin unlinks your channel | You |
-| Issue made public | Everyone with Ticketer open sees a message in the corner; the dashboards update by themselves |
+| Issue made public | Everyone with Tenzi open sees a message in the corner; the dashboards update by themselves |
 
 ## What's next
 
