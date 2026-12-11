@@ -30,8 +30,10 @@ export interface PublicUser {
 
 /** A signed-in browser, on the Account page. */
 export interface DeviceDTO {
+  /** A browser session's id, or `app_<grant id>` for a sign-in of the desktop and mobile app. */
   id: string
-  /** "Firefox on Windows". */
+  kind: 'browser' | 'app'
+  /** "Firefox on Windows", "Tenzi app on Android". */
   label: string
   browser: string
   os: string | null
@@ -39,7 +41,7 @@ export interface DeviceDTO {
   ip: string | null
   createdAt: string | number | Date
   lastSeenAt: string | number | Date
-  /** The browser making the request. */
+  /** The browser or app making the request. */
   current: boolean
 }
 
@@ -55,6 +57,38 @@ export interface AccountDTO {
   /** A change waiting for the link sent to the new address. */
   pendingEmail: string | null
   deletion: { blocker: string | null; privateTickets: number; publicTickets: number; conversations: number; directChats: number }
+}
+
+/** A registered passkey, on the Account page. */
+export interface PasskeyDTO {
+  id: string
+  name: string
+  /** Synced across devices by a password manager (iCloud Keychain, Google Password Manager, 1Password…). */
+  synced: boolean
+  createdAt: string | number | Date
+  lastUsedAt: string | number | Date | null
+}
+
+/** GET /api/account/security: two-factor sign-in and passkeys. */
+export interface SecurityDTO {
+  /** Accounts without a password (single sign-on, app-created) use their identity provider's protection instead. */
+  available: boolean
+  /** Two-factor sign-in is on: an authenticator app or at least one passkey. */
+  enabled: boolean
+  enabledAt: string | number | Date | null
+  authenticator: { enabled: boolean; addedAt: string | number | Date | null }
+  recoveryCodes: { remaining: number; createdAt: string | number | Date | null }
+  passkeys: PasskeyDTO[]
+  /** An admin requires two-factor for the team, and it applies to this account. */
+  required: boolean
+}
+
+/** Returned by sign-in steps when a second factor is needed instead of a session. */
+export interface TwoFactorChallenge {
+  /** Signed, short-lived proof that the first step passed; send it back with the second factor. */
+  token: string
+  expiresAt: number
+  methods: { authenticator: boolean; passkey: boolean; recoveryCode: boolean }
 }
 
 export type UserRole = (typeof USER_ROLES)[number]
@@ -273,6 +307,10 @@ export type RealtimeEvent =
   | { type: 'agent.session.updated'; body: AgentSessionDTO }
   | { type: 'ai.suggestions'; body: { ticketId: number; suggestions: AiSuggestionDTO[] } }
   | { type: 'ticket.duplicates'; body: { ticketIds: number[] } }
+  /** A page opened, changed or resolved (team only). */
+  | { type: 'page.updated'; body: PageDTO }
+  /** The person's paging channels changed (a Telegram link completed): to that person only. */
+  | { type: 'paging.channels'; body: { userId: string } }
   | TaskRealtime
 
 export type RealtimeEventType = RealtimeEvent['type']
@@ -478,6 +516,37 @@ export interface SiteInfo {
   captcha: { provider: CaptchaProvider; siteKey: string } | null
 }
 
+/** One limit of the plan and how much of it is used (Settings → Plan, managed mode). */
+export interface PlanUsage {
+  name: import('../utils/entitlements').PlanLimitName
+  used: number
+  /** Unanswered invitations that will use it when accepted (seats and viewers). */
+  pending: number
+  /** null = unlimited. */
+  max: number | null
+  /** used / max; null when unlimited. */
+  ratio: number | null
+}
+
+/** GET /api/settings/plan. Self-hosted instances only get `{ managed: false }`. */
+export type PlanView =
+  | { managed: false }
+  | {
+      managed: true
+      /** The hosting service's name. */
+      managedBy: string
+      /** Where the plan, export and deletion are handled; null when not configured. */
+      consoleUrl: string | null
+      workspaceId: string | null
+      status: import('../utils/entitlements').EntitlementsStatus
+      problem: string | null
+      plan: { id: string; name: string }
+      monitorMinIntervalSec: number | null
+      features: Record<string, boolean>
+      expiresAt: string | null
+      usage: PlanUsage[]
+    }
+
 export type AutomationTrigger = (typeof AUTOMATION_TRIGGERS)[number]
 export type AutomationOperator = (typeof AUTOMATION_OPERATORS)[number]
 export interface AutomationCondition {
@@ -551,6 +620,11 @@ export interface MonitorDTO {
   enabled: boolean
   channelIds: number[]
   remindMinutes: number | null
+  /** How loud its outage pages are (rfcs/0004-urgent-paging.md). */
+  severity: 'urgent' | 'critical'
+  /** Whether the person asking follows it, and how many people do. */
+  following: boolean
+  followers: number
   state: 'pending' | 'up' | 'down'
   degraded: boolean
   stateSince: string | number | Date | null
@@ -576,11 +650,41 @@ export interface PublicServiceDTO {
   uptime90d: number | null
   days: MonitorDayDTO[]
 }
+/** A page (rfcs/0004-urgent-paging.md): something that needs a person now. Team only. */
+export interface PageDTO {
+  id: string
+  source: 'ticket' | 'monitor' | 'manual'
+  subject: { type: 'ticket' | 'monitor'; id: string; label: string; link: string }
+  severity: 'urgent' | 'critical'
+  state: 'held' | 'open' | 'acknowledged' | 'resolved'
+  /** 1: as routed; 2: escalated to every admin. */
+  step: number
+  /** What the person who pressed Page the team wrote. */
+  reason: string | null
+  /** Why it opened or was held: who declared it, the policy, the outcome. */
+  decision: Record<string, unknown>
+  /** People it was sent to. */
+  people: number
+  openedBy: { id: string; name: string } | null
+  acknowledgedBy: { id: string; name: string } | null
+  acknowledgedAt: string | number | Date | null
+  acknowledgedVia: string | null
+  resolvedBy: { id: string; name: string } | null
+  resolvedAt: string | number | Date | null
+  resolvedVia: string | null
+  nextEscalationAt: string | number | Date | null
+  createdAt: string | number | Date
+}
+
 export interface AlertChannelDTO {
   id: number
   name: string
   type: 'email' | 'slack' | 'mattermost' | 'discord' | 'teams' | 'telegram' | 'ntfy' | 'whatsapp' | 'twilio' | 'apprise' | 'webhook' | 'http'
   enabled: boolean
+  /** Which urgent tickets it also gets (rfcs/0004-urgent-paging.md). */
+  tickets: 'off' | 'emergency' | 'urgent'
+  /** How much of a ticket it gets. */
+  contentLevel: 'minimal' | 'standard'
   /** Where it goes, without keys: a host, addresses or numbers. */
   target: string
   lastSentAt: string | number | Date | null

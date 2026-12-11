@@ -5,7 +5,7 @@ useSeoMeta({ title: 'Monitoring' })
 
 type MonitorView = MonitorDTO & { days: MonitorDayDTO[] }
 const toast = useToast()
-const { admin } = useAccess()
+const { admin, staff } = useAccess()
 const { data, refresh } = await useFetch<{ monitors: MonitorView[] }>('/api/monitors', { default: () => ({ monitors: [] }) })
 const { data: channels, refresh: refreshChannels } = await useFetch<AlertChannelDTO[]>('/api/alert-channels', { default: () => [] })
 // Checks run every minute: keep the page current while it's open.
@@ -15,13 +15,21 @@ onBeforeUnmount(() => clearInterval(timer.value))
 
 // `?tab=channels` opens the alert channels: notifications about a failing channel link there, maybe while it's open.
 const route = useRoute()
-const tab = ref<'monitors' | 'channels'>(route.query.tab === 'channels' ? 'channels' : 'monitors')
+type Tab = 'monitors' | 'pages' | 'channels' | 'paging'
+const tabFrom = (t: unknown): Tab => (t === 'channels' || t === 'paging' || t === 'pages' ? t : 'monitors')
+const tab = ref<Tab>(tabFrom(route.query.tab))
 watch(
   () => route.query.tab,
   (t) => {
-    if (t === 'channels') tab.value = 'channels'
+    if (t === 'channels' || t === 'paging' || t === 'pages') tab.value = t
   },
 )
+const tabs = computed(() => [
+  { label: 'Monitors', value: 'monitors', icon: 'i-lucide-activity' },
+  { label: 'Pages', value: 'pages', icon: 'i-lucide-siren' },
+  { label: 'Alert channels', value: 'channels', icon: 'i-lucide-bell-ring' },
+  ...(admin.value ? [{ label: 'Paging', value: 'paging', icon: 'i-lucide-settings-2' }] : []),
+])
 const STATE = {
   up: { label: 'Up', dot: 'bg-success', text: 'text-success' },
   degraded: { label: 'Degraded', dot: 'bg-warning', text: 'text-warning' },
@@ -40,6 +48,23 @@ function barClass(d: MonitorDayDTO) {
   return d.uptime >= 0.999 ? 'bg-success' : d.uptime >= 0.95 ? 'bg-warning' : 'bg-error'
 }
 const barTitle = (d: MonitorDayDTO) => (d.uptime === null ? `${d.day}: no data` : `${d.day}: ${pct(d.uptime)} up${d.downMinutes ? `, down ${d.downMinutes} min` : ''}`)
+
+// --- following and paging ---------------------------------------------------------------------------------------------
+const followBusy = ref<number | null>(null)
+async function toggleFollow(m: MonitorDTO) {
+  followBusy.value = m.id
+  try {
+    const url: string = '/api/monitors/' + m.id + '/follow'
+    await $fetch<unknown>(url, { method: m.following ? 'DELETE' : 'POST' })
+    await refresh()
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    followBusy.value = null
+  }
+}
+const pageMonitor = ref<MonitorDTO | null>(null)
+const pageMonitorOpen = computed({ get: () => !!pageMonitor.value, set: (v) => !v && (pageMonitor.value = null) })
 
 // --- detail -----------------------------------------------------------------------------------------------------------
 interface Detail {
@@ -94,6 +119,7 @@ function blank() {
     enabled: true,
     channelIds: [] as number[],
     remindMinutes: null as number | null,
+    severity: 'critical' as PageSeverity,
   }
 }
 const editing = ref<MonitorDTO | null>(null)
@@ -147,6 +173,7 @@ function body() {
     enabled: d.enabled,
     channelIds: d.channelIds,
     remindMinutes: d.remindMinutes || null,
+    severity: d.severity,
   }
 }
 async function tryIt() {
@@ -182,7 +209,9 @@ async function removeMonitor() {
   deleting.value = null
   await refresh()
 }
-const channelItems = computed(() => channels.value.map((c) => ({ value: c.id, label: `${c.name} (${CHANNEL_TYPES[c.type].label})` })))
+const channelItems = computed(() => channels.value.map((c) => ({ value: c.id, label: `${c.name} (${CHANNEL_TYPES[c.type].label})${c.enabled ? '' : ' · off'}` })))
+/** Nobody outside Ticketer hears about an outage when the monitor has no channel that's on. */
+const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.value.find((c) => c.id === id)?.enabled))
 
 // --- channels ---------------------------------------------------------------------------------------------------------
 type ChannelType = AlertChannelDTO['type']
@@ -239,11 +268,13 @@ const CHANNEL_TYPES: Record<ChannelType, { label: string; icon: string; fields: 
 }
 const typeItems = Object.entries(CHANNEL_TYPES).map(([value, t]) => ({ value, label: t.label, icon: t.icon }))
 const channelOpen = ref(false)
-const channelDraft = ref<{ name: string; type: ChannelType; values: Record<string, string> }>({ name: '', type: 'slack', values: {} })
+const ticketRuleItems = CHANNEL_TICKET_RULES.map((value) => ({ value, label: channelTicketRuleMeta[value].label }))
+const contentLevelItems = CHANNEL_CONTENT_LEVELS.map((value) => ({ value, label: channelContentLevelMeta[value].label, description: channelContentLevelMeta[value].description }))
+const channelDraft = ref<{ name: string; type: ChannelType; values: Record<string, string>; tickets: ChannelTicketRule; contentLevel: ChannelContentLevel }>({ name: '', type: 'slack', values: {}, tickets: 'off', contentLevel: 'minimal' })
 const channelSaving = ref(false)
 const shownSecret = ref<string | null>(null)
 function openChannel() {
-  channelDraft.value = { name: '', type: 'slack', values: {} }
+  channelDraft.value = { name: '', type: 'slack', values: {}, tickets: 'off', contentLevel: 'minimal' }
   channelOpen.value = true
 }
 function channelConfig() {
@@ -263,7 +294,10 @@ function channelConfig() {
 async function saveChannel() {
   channelSaving.value = true
   try {
-    const result = await $fetch<{ channel: AlertChannelDTO; secret: string | null }>('/api/alert-channels', { method: 'POST', body: { name: channelDraft.value.name, config: channelConfig() } })
+    const result = await $fetch<{ channel: AlertChannelDTO; secret: string | null }>('/api/alert-channels', {
+      method: 'POST',
+      body: { name: channelDraft.value.name, tickets: channelDraft.value.tickets, contentLevel: channelDraft.value.contentLevel, config: channelConfig() },
+    })
     channelOpen.value = false
     shownSecret.value = result.secret
     await refreshChannels()
@@ -275,11 +309,11 @@ async function saveChannel() {
   }
 }
 const testing = ref<number | null>(null)
-async function testChannel(c: AlertChannelDTO) {
+async function testChannel(c: AlertChannelDTO, kind: 'monitor' | 'ticket') {
   testing.value = c.id
   try {
-    await $fetch(`/api/alert-channels/${c.id}/test`, { method: 'POST' })
-    toast.add({ title: `Test sent to ${c.name}`, color: 'success' })
+    await $fetch(`/api/alert-channels/${c.id}/test`, { method: 'POST', body: { kind } })
+    toast.add({ title: kind === 'ticket' ? `Test ticket page sent to ${c.name}` : `Test alert sent to ${c.name}`, color: 'success' })
   } catch (e) {
     toast.add({ title: errorMessage(e), color: 'error' })
   } finally {
@@ -287,10 +321,59 @@ async function testChannel(c: AlertChannelDTO) {
     await refreshChannels()
   }
 }
-async function setChannelEnabled(c: AlertChannelDTO, enabled: boolean) {
-  await $fetch(`/api/alert-channels/${c.id}`, { method: 'PATCH', body: { enabled } }).catch((e) => toast.add({ title: errorMessage(e), color: 'error' }))
+const testItems = (c: AlertChannelDTO) => [
+  { label: 'Monitor alert', icon: 'i-lucide-activity', onSelect: () => testChannel(c, 'monitor') },
+  { label: 'Urgent ticket page', icon: 'i-lucide-siren', onSelect: () => testChannel(c, 'ticket') },
+]
+async function updateChannel(c: AlertChannelDTO, body: { enabled?: boolean; tickets?: ChannelTicketRule; contentLevel?: ChannelContentLevel }) {
+  await $fetch(`/api/alert-channels/${c.id}`, { method: 'PATCH', body }).catch((e) => toast.add({ title: errorMessage(e), color: 'error' }))
   await refreshChannels()
 }
+// --- paging settings (admins) ------------------------------------------------------------------------------------------
+interface PagingSettings extends PagingCaps {
+  heartbeat: { host: string; method: 'GET' | 'POST' } | null
+  heartbeatStatus: { at: number; ok: boolean; error: string | null } | null
+}
+const paging = ref<PagingSettings | null>(null)
+const caps = ref<PagingCaps>({ ...DEFAULT_PAGING_CAPS })
+const heartbeatDraft = ref<{ url: string; method: 'GET' | 'POST' }>({ url: '', method: 'GET' })
+const pagingSaving = ref(false)
+const pinging = ref(false)
+async function loadPaging() {
+  paging.value = await $fetch<PagingSettings>('/api/settings/paging')
+  const { guestTickets, customerPerHour, customerPerDay, customersPerHour } = paging.value
+  caps.value = { guestTickets, customerPerHour, customerPerDay, customersPerHour }
+  heartbeatDraft.value = { url: '', method: paging.value.heartbeat?.method ?? 'GET' }
+}
+watch(tab, (t) => t === 'paging' && admin.value && !paging.value && loadPaging().catch((e) => toast.add({ title: errorMessage(e), color: 'error' })), { immediate: true })
+async function savePaging(body: Record<string, unknown>, done: string) {
+  pagingSaving.value = true
+  try {
+    paging.value = await $fetch<PagingSettings>('/api/settings/paging', { method: 'PATCH', body })
+    heartbeatDraft.value.url = ''
+    toast.add({ title: done, color: 'success' })
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    pagingSaving.value = false
+  }
+}
+const saveCaps = () => savePaging({ ...caps.value }, 'Paging rules saved')
+const saveHeartbeat = () => savePaging({ heartbeat: { url: heartbeatDraft.value.url.trim() || undefined, method: heartbeatDraft.value.method } }, 'Heartbeat saved. It’s called after every run, each minute.')
+const removeHeartbeat = () => savePaging({ heartbeat: null }, 'Heartbeat removed')
+async function pingNow() {
+  pinging.value = true
+  try {
+    const result = await $fetch<{ ok: boolean; error: string | null }>('/api/settings/paging/heartbeat', { method: 'POST' })
+    toast.add({ title: result.ok ? 'Heartbeat sent' : `Heartbeat failed: ${result.error}`, color: result.ok ? 'success' : 'error' })
+    await loadPaging()
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  } finally {
+    pinging.value = false
+  }
+}
+
 async function removeChannel(c: AlertChannelDTO) {
   await $fetch(`/api/alert-channels/${c.id}`, { method: 'DELETE' }).catch((e) => toast.add({ title: errorMessage(e), color: 'error' }))
   await refreshChannels()
@@ -309,10 +392,7 @@ async function removeChannel(c: AlertChannelDTO) {
       <UDashboardToolbar>
         <UTabs
           v-model="tab"
-          :items="[
-            { label: 'Monitors', value: 'monitors', icon: 'i-lucide-activity' },
-            { label: 'Alert channels', value: 'channels', icon: 'i-lucide-bell-ring' },
-          ]"
+          :items="tabs"
           variant="link"
           :content="false"
         />
@@ -339,6 +419,8 @@ async function removeChannel(c: AlertChannelDTO) {
                 <span class="flex flex-wrap items-center gap-2">
                   <span class="font-medium text-highlighted">{{ m.name }}</span>
                   <UBadge v-if="m.public" label="Public" size="sm" color="info" variant="subtle" />
+                  <UBadge v-if="m.severity === 'urgent'" label="Urgent" size="sm" color="warning" variant="subtle" />
+                  <UBadge v-if="m.following" label="Following" size="sm" color="neutral" variant="subtle" icon="i-lucide-bell" />
                   <span class="text-sm" :class="STATE[stateOf(m)].text">{{ STATE[stateOf(m)].label }}</span>
                   <span v-if="m.stateSince && m.enabled && m.state !== 'pending'" class="text-xs text-dimmed">since <NuxtTime :datetime="m.stateSince" relative /></span>
                 </span>
@@ -356,6 +438,7 @@ async function removeChannel(c: AlertChannelDTO) {
             </button>
 
             <div v-if="open === m.id" class="space-y-4 border-t border-default p-4 text-sm">
+              <PagingBanner subject-type="monitor" :subject-id="m.id" :label="m.name" />
               <p v-if="!detail" class="text-muted">Loading…</p>
               <template v-else>
                 <div v-if="chart">
@@ -379,7 +462,23 @@ async function removeChannel(c: AlertChannelDTO) {
                 <p class="text-xs text-muted">
                   {{ INTERVALS.find((i) => i.value === m.intervalSec)?.label }} · down after {{ m.confirmAfter }} failed check{{ m.confirmAfter === 1 ? '' : 's' }} ·
                   alerts: {{ m.channelIds.map((id) => channels.find((c) => c.id === id)?.name).filter(Boolean).join(', ') || 'none' }}
+                  <span v-if="!m.channelIds.some((id) => channels.find((c) => c.id === id)?.enabled)" class="text-warning">· no alert channel: only people’s own pages go out</span>
                 </p>
+                <p class="text-xs text-muted">
+                  Pages: {{ pageSeverityMeta[m.severity].label }} · {{ m.followers === 1 ? '1 follower' : `${m.followers} followers` }}
+                </p>
+                <div class="flex flex-wrap gap-2">
+                  <UButton
+                    size="sm"
+                    color="neutral"
+                    :variant="m.following ? 'soft' : 'outline'"
+                    :icon="m.following ? 'i-lucide-bell-off' : 'i-lucide-bell'"
+                    :label="m.following ? 'Unfollow' : 'Follow'"
+                    :loading="followBusy === m.id"
+                    @click="toggleFollow(m)"
+                  />
+                  <UButton v-if="staff" size="sm" color="neutral" variant="outline" icon="i-lucide-siren" label="Page the team" @click="pageMonitor = m" />
+                </div>
                 <div v-if="admin" class="flex gap-2">
                   <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-pencil" label="Edit" @click="openEdit(m)" />
                   <UButton size="sm" color="error" variant="ghost" icon="i-lucide-trash-2" label="Delete" @click="deleting = m" />
@@ -389,8 +488,14 @@ async function removeChannel(c: AlertChannelDTO) {
           </div>
         </template>
 
-        <template v-else>
-          <p class="text-sm text-muted">Where alerts go when a monitor goes down or comes back. Each monitor chooses its channels.</p>
+        <template v-else-if="tab === 'pages'">
+          <PagingPageList />
+        </template>
+
+        <template v-else-if="tab === 'channels'">
+          <p class="text-sm text-muted">
+            Where alerts go when a monitor goes down or comes back, and, if you choose, when a ticket is Urgent or Emergency. Each monitor chooses its channels; each channel chooses its tickets.
+          </p>
           <UAlert v-if="shownSecret" color="warning" variant="subtle" icon="i-lucide-key-round" title="Signing secret, shown once" :description="shownSecret" :close="true" @update:open="shownSecret = null" />
           <UEmpty v-if="!channels.length" icon="i-lucide-bell-ring" title="No alert channels yet" description="Add Slack, Mattermost, email, WhatsApp, ntfy, a webhook or any HTTP request." />
           <div v-for="c in channels" :key="c.id" class="flex flex-wrap items-center gap-3 rounded-lg border border-default p-3">
@@ -399,15 +504,98 @@ async function removeChannel(c: AlertChannelDTO) {
               <p class="font-medium text-highlighted">{{ c.name }} <span class="text-sm font-normal text-muted">· {{ CHANNEL_TYPES[c.type].label }} · {{ c.target }}</span></p>
               <p v-if="c.lastError" class="text-sm text-error">Last attempt failed: {{ c.lastError }}</p>
               <p v-else-if="c.lastSentAt" class="text-xs text-muted">Last sent <NuxtTime :datetime="c.lastSentAt" relative /></p>
+              <p v-if="!admin" class="text-xs text-muted">
+                Tickets: {{ channelTicketRuleMeta[c.tickets].label.toLowerCase() }}<template v-if="c.tickets !== 'off'"> · {{ channelContentLevelMeta[c.contentLevel].label }} content</template>
+              </p>
+            </div>
+            <div v-if="admin" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <USelect
+                :model-value="c.tickets"
+                :items="ticketRuleItems"
+                size="sm"
+                class="w-56"
+                :aria-label="`Tickets ${c.name} gets`"
+                @update:model-value="(v) => updateChannel(c, { tickets: v as ChannelTicketRule })"
+              />
+              <USelect
+                v-if="c.tickets !== 'off'"
+                :model-value="c.contentLevel"
+                :items="contentLevelItems"
+                size="sm"
+                class="w-32"
+                :aria-label="`How much of a ticket ${c.name} gets`"
+                @update:model-value="(v) => updateChannel(c, { contentLevel: v as ChannelContentLevel })"
+              />
             </div>
             <template v-if="admin">
-              <UButton size="sm" color="neutral" variant="outline" label="Send test" :loading="testing === c.id" @click="testChannel(c)" />
-              <USwitch :model-value="c.enabled" :aria-label="`${c.name} on`" @update:model-value="(v: boolean) => setChannelEnabled(c, v)" />
+              <UDropdownMenu :items="testItems(c)">
+                <UButton size="sm" color="neutral" variant="outline" label="Send test" trailing-icon="i-lucide-chevron-down" :loading="testing === c.id" />
+              </UDropdownMenu>
+              <USwitch :model-value="c.enabled" :aria-label="`${c.name} on`" @update:model-value="(v: boolean) => updateChannel(c, { enabled: v })" />
               <UButton size="sm" color="error" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Delete ${c.name}`" @click="removeChannel(c)" />
             </template>
           </div>
         </template>
+
+        <template v-else-if="tab === 'paging' && admin">
+          <p v-if="!paging" class="text-sm text-muted">Loading…</p>
+          <template v-else>
+            <section class="space-y-4 rounded-lg border border-default p-4">
+              <div>
+                <h2 class="font-medium text-highlighted">Urgent tickets from people outside the team</h2>
+                <p class="text-sm text-muted">
+                  Choose which tickets page a channel under <strong>Alert channels</strong>. The team raising urgency always pages. Customers choose urgency themselves, so their pages are limited. Past a limit, the
+                  ticket waits in Ticketer and each channel gets one summary an hour.
+                </p>
+              </div>
+              <UCheckbox v-model="caps.guestTickets" label="Page for guests’ urgent tickets" description="Guests have no account, so anyone can open one. Off: their tickets reach the team in the app only." />
+              <div class="grid gap-4 sm:grid-cols-3">
+                <UFormField label="Per customer, an hour" help="A guest counts by network address"><UInputNumber v-model="caps.customerPerHour" :min="0" :max="100" class="w-full" /></UFormField>
+                <UFormField label="Per customer, a day"><UInputNumber v-model="caps.customerPerDay" :min="0" :max="1000" class="w-full" /></UFormField>
+                <UFormField label="All customers, an hour"><UInputNumber v-model="caps.customersPerHour" :min="0" :max="1000" class="w-full" /></UFormField>
+              </div>
+              <p class="text-xs text-muted">
+                Each ticket pages once per level: raising it from Urgent to Emergency pages again, lowering it never does. Each channel takes at most {{ CHANNEL_PAGE_LIMIT }} ticket pages in
+                {{ CHANNEL_WINDOW_MS / 60_000 }} minutes, then one summary.
+              </p>
+              <UButton label="Save" :loading="pagingSaving" @click="saveCaps" />
+            </section>
+
+            <section class="space-y-4 rounded-lg border border-default p-4">
+              <div>
+                <h2 class="font-medium text-highlighted">Heartbeat</h2>
+                <p class="text-sm text-muted">
+                  Ticketer can’t alert you when Ticketer itself is down. Give it a heartbeat or push URL from Healthchecks.io, Better Stack or Uptime Kuma: Ticketer calls it every minute after its checks
+                  run, and that service alerts you when the calls stop.
+                </p>
+              </div>
+              <p v-if="paging.heartbeat" class="text-sm">
+                Calling <strong>{{ paging.heartbeat.host }}</strong> ({{ paging.heartbeat.method }}).
+                <template v-if="paging.heartbeatStatus">
+                  <span v-if="paging.heartbeatStatus.ok" class="text-success">Last call answered <NuxtTime :datetime="paging.heartbeatStatus.at" relative />.</span>
+                  <span v-else class="text-error">Last call failed <NuxtTime :datetime="paging.heartbeatStatus.at" relative />: {{ paging.heartbeatStatus.error }}</span>
+                </template>
+                <span v-else class="text-muted">Not called yet.</span>
+              </p>
+              <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
+                <UFormField label="Heartbeat URL" :hint="paging.heartbeat ? 'Stored — leave empty to keep' : undefined">
+                  <UInput v-model="heartbeatDraft.url" type="url" autocomplete="off" placeholder="https://hc-ping.com/…" class="w-full" />
+                </UFormField>
+                <UFormField label="Method"><USelect v-model="heartbeatDraft.method" :items="['GET', 'POST']" class="w-full" /></UFormField>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <UButton label="Save" :loading="pagingSaving" :disabled="!paging.heartbeat && !heartbeatDraft.url.trim()" @click="saveHeartbeat" />
+                <UButton v-if="paging.heartbeat" label="Call it now" color="neutral" variant="outline" :loading="pinging" @click="pingNow" />
+                <UButton v-if="paging.heartbeat" label="Remove" color="error" variant="ghost" @click="removeHeartbeat" />
+              </div>
+            </section>
+
+            <PagingAdminSettings />
+          </template>
+        </template>
       </div>
+
+      <PagingPageTeamModal v-if="pageMonitor" v-model:open="pageMonitorOpen" subject-type="monitor" :subject-id="pageMonitor.id" :label="pageMonitor.name" />
 
       <!-- Monitor editor -->
       <UModal v-model:open="formOpen" :title="editing ? 'Edit monitor' : 'Add monitor'" :ui="{ content: 'sm:max-w-2xl' }">
@@ -451,7 +639,25 @@ async function removeChannel(c: AlertChannelDTO) {
             <fieldset class="space-y-3">
               <legend class="text-sm font-medium text-default">Alerts</legend>
               <USelectMenu v-model="draft.channelIds" :items="channelItems" value-key="value" multiple placeholder="Choose channels" class="w-full" aria-label="Alert channels" />
+              <UAlert
+                v-if="noChannels"
+                color="warning"
+                variant="subtle"
+                icon="i-lucide-triangle-alert"
+                title="No alert channel"
+                :description="`${channels.length ? 'Choose a channel that’s on' : 'Add an alert channel first, under Alert channels'}, so an outage reaches a shared place. Without one, only the in-app notification and people’s own pages (Account > Paging) go out.`"
+              />
               <UFormField label="Remind every (minutes) while down" hint="Optional"><UInputNumber v-model="draft.remindMinutes" :min="5" class="w-40" /></UFormField>
+              <UFormField label="Severity" help="For people’s own pages: Critical goes through quiet hours, Urgent waits for them to end.">
+                <USelect
+                  v-model="draft.severity"
+                  :items="[
+                    { value: 'critical', label: 'Critical' },
+                    { value: 'urgent', label: 'Urgent' },
+                  ]"
+                  class="w-40"
+                />
+              </UFormField>
             </fieldset>
             <fieldset class="space-y-3">
               <legend class="text-sm font-medium text-default">Status page</legend>
@@ -499,8 +705,15 @@ async function removeChannel(c: AlertChannelDTO) {
               <UInput v-else v-model="channelDraft.values[f.key]" :type="f.secret ? 'password' : 'text'" autocomplete="off" :placeholder="f.placeholder" :required="!f.optional" class="w-full" />
             </UFormField>
             <p v-if="channelDraft.type === 'http'" class="text-xs text-muted">
-              Placeholders: <code v-pre>{{monitor}} {{status}} {{kind}} {{error}} {{url}} {{since}} {{downFor}} {{message}} {{link}}</code>. With a JSON content type, values are escaped for JSON.
+              Placeholders: <code v-pre>{{monitor}} {{status}} {{kind}} {{error}} {{url}} {{since}} {{downFor}} {{message}} {{link}}</code>, and for tickets
+              <code v-pre>{{ticket}} {{urgency}} {{title}} {{reporter}} {{excerpt}}</code>. With a JSON content type, values are escaped for JSON; in the URL, they’re URL-encoded.
             </p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <UFormField label="Tickets" help="Also page this channel for these tickets"><USelect v-model="channelDraft.tickets" :items="ticketRuleItems" class="w-full" /></UFormField>
+              <UFormField v-if="channelDraft.tickets !== 'off'" label="Content" :help="channelContentLevelMeta[channelDraft.contentLevel].description">
+                <USelect v-model="channelDraft.contentLevel" :items="contentLevelItems" class="w-full" />
+              </UFormField>
+            </div>
             <p v-if="channelDraft.type === 'apprise'" class="text-xs text-muted">Run <a href="https://github.com/caronc/apprise-api" target="_blank" rel="noopener noreferrer" class="underline">Apprise API</a> to reach PagerDuty, Opsgenie, Pushover, Signal, Matrix, SMS and more.</p>
           </form>
         </template>

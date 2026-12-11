@@ -142,7 +142,9 @@ def ticketer_login_link(user, report=None):
 
 ## What the person sees
 
-When the browser opens the link, Ticketer signs the person in and redirects to the target. If the link was already
+When the browser opens the link, Ticketer signs the person in and redirects to the target. It doesn't ask for a
+second factor, even if the person turned on two-factor sign-in: your app authenticated them
+([Security model](/integrate/security#two-factor-sign-in)). If the link was already
 used, has expired, or the app was turned off, the person lands on the sign-in page with an explanation. See
 [Errors](/integrate/errors#browser-link-errors).
 

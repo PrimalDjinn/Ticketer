@@ -1,0 +1,23 @@
+// The push relay as a Cloudflare Worker. Secrets (wrangler secret put): RELAY_KEY_SECRET, RELAY_KEYS,
+// FCM_SERVICE_ACCOUNT, APNS_KEY_ID, APNS_TEAM_ID, APNS_PRIVATE_KEY. CONTROL_PLANE_URL (the Tenzi control plane's
+// address) is set per deployment, not here. See README.md.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "ticketer-push-relay",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // The app's bundle identifier (apps/native/src-tauri/tauri.conf.json), sent to APNs as apns-topic.
+    "APNS_TOPIC": "llc.chiba.tenzi",
+    // production, or sandbox for development builds of the iOS app.
+    "APNS_ENVIRONMENT": "production",
+    // Pushes each key may send per minute, per Worker instance (the binding below limits requests globally): keys in
+    // RELAY_KEYS, hosted workspaces' keys (rkw_), and self-hosted servers' keys (rks_).
+    "RATE_LIMIT_PER_MINUTE": "600",
+    "RATE_LIMIT_WORKSPACE_PER_MINUTE": "600",
+    "RATE_LIMIT_SELF_HOSTED_PER_MINUTE": "60",
+  },
+  // Requests per relay key, across every Cloudflare location (a request carries up to 100 pushes).
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "4720", "simple": { "limit": 120, "period": 60 } }],
+}

@@ -10,8 +10,13 @@ const TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' } as con
  */
 export default defineEventHandler(async (event) => {
   const { file } = await getValidatedRouterParams(event, params.parse)
-  const pathname = `avatars/${file}`
-  const head = await blob.head(pathname).catch(() => null)
+  // Managed mode stores new pictures under the workspace prefix; older ones (and self-hosted) have none.
+  let pathname = storedBlobPath(`avatars/${file}`)
+  let head = await blob.head(pathname).catch(() => null)
+  if (!head && pathname !== `avatars/${file}`) {
+    pathname = `avatars/${file}`
+    head = await blob.head(pathname).catch(() => null)
+  }
   if (!head) throw createError({ status: 404, message: 'Not found' })
   setHeaders(event, {
     'content-type': TYPES[file.split('.').pop() as keyof typeof TYPES],

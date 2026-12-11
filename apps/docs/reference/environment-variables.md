@@ -59,7 +59,7 @@ Each variable pins one field in **Settings** > **Sign-in**. See [Set up single s
 | `NUXT_OIDC_ROLE_GROUPS` | None | Group-to-role mapping: `role:group` pairs separated by commas, such as `admin:ticketer-admins,member:staff`. | Both |
 | `NUXT_OIDC_ONLY` | `false` | `true` hides password sign-in (except for admins), sign-up and reset. | Both |
 | `NUXT_OIDC_ALLOW_PASSWORD` | `false` | Escape hatch: `true` keeps password sign-in, sign-up and reset working whatever `NUXT_OIDC_ONLY` or **Single sign-on only** says. Remove it once single sign-on works again. | Both |
-| `NUXT_OIDC_REDIRECT_URL` | `<origin>/auth/oidc/callback` | Full callback URL. Set it only when a proxy hides the public address. | Both |
+| `NUXT_OIDC_REDIRECT_URL` | `<origin>/auth/oidc/callback`, with `NUXT_APP_BASE_URL` before `auth/` when set | Full callback URL. Set it only when a proxy hides the public address. | Both |
 
 ## Appearance
 
@@ -71,7 +71,30 @@ Each variable pins one field in **Settings** > **Sign-in**. See [Set up single s
 
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
-| `NUXT_SITE_URL` | The address the team last opened Ticketer at | Public address, such as `https://tickets.example.com`. Used for links in emails sent on a schedule, such as due-date reminders, and for the logo in emails. | Both |
+| `NUXT_SITE_URL` | The address of the request; for scheduled emails, the address the team last opened Ticketer at | Public origin, such as `https://tickets.example.com`. Every link Ticketer sends out starts with it: emails (invitations, password resets, notifications, reminders), the logo in emails, links given to other apps, GitHub issues and the GitHub App's addresses. Give the origin only. A path is accepted only if it equals `NUXT_APP_BASE_URL`; any other path is ignored, with a warning in the log. | Both |
+| `NUXT_APP_BASE_URL` | `/` | The path Ticketer is served at, such as `/support/`, when it shares a host with other sites. Every page, API route, file and the realtime connection then live under it, and `/` itself is not served. Set when the server starts; no rebuild needed. See [Serve Ticketer under a path](/guide/docker#serve-ticketer-under-a-path). | Both |
+
+Links in emails are `NUXT_SITE_URL` (or the request's origin), then `NUXT_APP_BASE_URL`, then the page: with
+`NUXT_SITE_URL=https://example.com` and `NUXT_APP_BASE_URL=/support/`, a password reset link starts with
+`https://example.com/support/auth/reset/`. Discovery documents that clients fetch from Ticketer itself, such as
+`/.well-known/oauth-authorization-server`, and the single sign-on callback use the address of the request, so they
+always match the host the person or client is on.
+
+### Under a path
+
+With `NUXT_APP_BASE_URL` set to a path such as `/support/`:
+
+- The sign-in cookie is named after the path (`nuxt-auth-session-support`) and limited to it (`Path=/support`), like
+  Ticketer's other cookies, so sites under other paths of the same host never see or replace it. Set
+  `NUXT_SESSION_NAME` or `NUXT_SESSION_COOKIE_PATH` to choose other values.
+- Changing the path, or adding one to an existing site, signs everyone out once, because the cookie's name changes.
+- The light or dark mode choice is kept in the browser's local storage, which every path on the host shares.
+
+## Security
+
+| Variable | Default | Description | Applies to |
+| --- | --- | --- | --- |
+| `NUXT_CONTENT_SECURITY_POLICY` | Enforced | Every page carries a Content-Security-Policy: scripts only from this host (and the bot-protection provider), no plugins, and no framing by other sites. `report-only` only reports violations in the browser's console; `off` sends no policy. Use them if something you add in front of Ticketer, such as an analytics script injected by a proxy, stops working. | Both |
 
 ## Bot protection
 
@@ -115,7 +138,31 @@ See [Use the API](/integrate/api) and [Send events to other tools](/admin/webhoo
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
 | `NUXT_API_RATE_LIMIT` | `600` | Requests per minute per access token. Counted per server process, or per Worker instance on Cloudflare, so it's a guard rather than an exact quota. | Both |
-| `NUXT_WEBHOOKS_ALLOW_PRIVATE_NETWORK` | `false` | `true` lets webhooks reach private and local addresses (`10.x`, `192.168.x`, `localhost`…) and plain `http://`, for receivers such as n8n on the same network. It lets admins make the server call internal hosts, so turn it on only when you need it. On Cloudflare, Workers can only reach public addresses anyway. | Both |
+| `NUXT_WEBHOOKS_ALLOW_PRIVATE_NETWORK` | `false` | `true` lets webhooks reach private and local addresses (`10.x`, `192.168.x`, `localhost`…) and plain `http://`, for receivers such as n8n on the same network. The same goes for alert channels and the monitoring heartbeat. It lets admins make the server call internal hosts, so turn it on only when you need it. On Cloudflare, Workers can only reach public addresses anyway. | Both |
+
+## Push notifications
+
+Pushes to the Android and iOS app. See [Set up push notifications for the app](/admin/push-notifications). Browsers
+and UnifiedPush need none of these.
+
+| Variable | Default | Description | Applies to |
+| --- | --- | --- | --- |
+| `NUXT_PUSH_RELAY_URL` | — | The push relay's address, such as `https://push.example.com`. Android (FCM) and iOS (APNs) pushes go through it. | Both |
+| `NUXT_PUSH_RELAY_KEY` | — | This server's relay key, `<id>.<secret>`, from whoever runs the relay: on your own server, a free `rks_…` key from Tenzi's **Push relay keys** page, when the Tenzi service is available. It signs every request; only the id is sent. | Both |
+| `NUXT_FCM_SERVICE_ACCOUNT` | — | A Firebase service account (the JSON file, on one line), to send Android pushes straight to FCM. Only for an Android app you build with that Firebase project. Wins over the relay for Android. | Both |
+
+The push relay itself (`apps/push-relay`) has its own settings, such as `RELAY_KEY_SECRET`, `CONTROL_PLANE_URL` and
+its per-minute limits; they're listed in its `README.md`.
+
+## Paging
+
+Personal pages through Telegram. See [Set up paging](/admin/paging). Admins can also store the bot token under
+**Monitoring** > **Paging** instead.
+
+| Variable | Default | Description | Applies to |
+| --- | --- | --- | --- |
+| `NUXT_TELEGRAM_BOT_TOKEN` | — | The paging bot's token from @BotFather. Wins over the token stored under **Monitoring** > **Paging**; an admin still selects **Connect** there to register the webhook. | Both |
+| `NUXT_TELEGRAM_API_URL` | `https://api.telegram.org` | Another Bot API server, such as a self-hosted `telegram-bot-api`, or a stand-in for tests. | Both |
 
 ## Node server
 
@@ -124,7 +171,7 @@ See [Use the API](/integrate/api) and [Send events to other tools](/admin/webhoo
 | `LIBSQL_URL` | `file:.data/db/sqlite.db`, relative to the working directory (`apps/web/` for `pnpm dev` and `pnpm start`; Docker image: `file:/app/.data/db/sqlite.db`) | SQLite database. The directory is created if needed. | Node |
 | `PORT` | `3000` | Port to listen on. | Node |
 | `HOST` | All interfaces (the Docker image sets `0.0.0.0`) | Interface to listen on. | Node |
-| `NUXT_TRUST_PROXY` | Unset: the connecting address | Where the visitor's network address comes from, for [sign-in limits](/admin/bot-protection#limits-on-sign-in-and-account-forms) and logs. `cloudflare`: the `CF-Connecting-IP` header, behind Cloudflare Tunnel or proxied DNS. `1` (or `true`), `2`…: the number of proxies that add to `X-Forwarded-For`; the address is that many entries from the right. Set it only when the proxy is the only way in. On Cloudflare Workers, `CF-Connecting-IP` is always used. See [Run behind a reverse proxy](/guide/docker#run-behind-a-reverse-proxy). | Node |
+| `NUXT_TRUST_PROXY` | Unset: the connecting address. **Required in the Docker image.** | Where the visitor's network address comes from, for [sign-in limits](/admin/bot-protection#limits-on-sign-in-and-account-forms) and logs. `none`: the connecting address (nothing in front). `cloudflare`: the `CF-Connecting-IP` header, behind Cloudflare Tunnel or proxied DNS. `1` (or `true`), `2`…: the number of proxies that add to `X-Forwarded-For`; the address is that many entries from the right. Set it only when the proxy is the only way in. On Cloudflare Workers, `CF-Connecting-IP` is always used. See [Run behind a reverse proxy](/guide/docker#run-behind-a-reverse-proxy). | Node |
 
 If `LIBSQL_URL` is unset, a `DATABASE_URL` with a `file:`, `libsql:`, `http(s):` or `ws(s):` URL is used instead. A
 `DATABASE_URL` with any other scheme, such as `postgres://`, is ignored with a warning.
@@ -154,6 +201,7 @@ Read by `pnpm build:cloudflare` (and by `pnpm build` in Cloudflare Workers Build
 | `CF_CUSTOM_DOMAIN` | None | Hostname to serve the Worker on. Its zone must be on the same account. |
 | `CF_SEND_EMAIL` | None | `true` adds the `EMAIL` send_email binding for Cloudflare Email Sending. |
 | `NITRO_PRESET` | `node-server`, or `cloudflare-durable` in Workers Builds | Build target. The `build:node` and `build:cloudflare` scripts set it. |
+| `NUXT_TARGET` | Unset | `native` builds the pages client-only for the desktop and mobile apps (`pnpm native:frontend`). See [Build the apps](/guide/build-apps). |
 
 ## GitHub Actions
 
@@ -170,8 +218,27 @@ The deploy job in `.github/workflows/ci.yml` reads repository secrets and variab
 | `NUXT_ADMIN_EMAIL`, `NUXT_MAIL_FROM` | Variable | Optional. Set as Worker variables. |
 | `CF_R2_BUCKET`, `CF_WORKER_NAME`, `CF_CUSTOM_DOMAIN`, `CF_SEND_EMAIL` | Variable | Optional. Passed to the build. |
 
+## Managed mode
+
+Only for operators of a hosted service that runs one workspace per team; self-hosted instances leave these unset. See
+[Run Ticketer as a hosted service](/guide/managed-mode).
+
+| Variable | Default | Description | Applies to |
+| --- | --- | --- | --- |
+| `NUXT_MANAGED` | None | `true` turns managed mode on: plan limits, the owner created by the control plane, and email, AI and sign-in provided by the service. | Both |
+| `NUXT_WORKSPACE_ID` | None | The workspace's ID, 1 to 64 letters, digits, `-` or `_`. Required in managed mode; prefixes every new file. | Both |
+| `NUXT_ENTITLEMENTS` | None | The plan: a JWS signed by the control plane. | Both |
+| `NUXT_ENTITLEMENTS_PUBLIC_KEY` | None | The control plane's Ed25519 public key (base64url raw key or PEM), several separated by commas. | Both |
+| `NUXT_MANAGED_NAME` | `your hosting provider` | The service's name, shown as "Managed by …". | Both |
+| `NUXT_MANAGED_CONSOLE_URL` | None | Where admins manage the plan, export or delete the workspace. | Both |
+| `NUXT_MANAGED_OIDC_ISSUER` | None | Issuer for "Sign in with *the service*". Takes the place of `NUXT_OIDC_ISSUER`. | Both |
+| `NUXT_MANAGED_OIDC_CLIENT_ID` | None | The workspace's client ID there. | Both |
+| `NUXT_MANAGED_OIDC_CLIENT_SECRET` | None | Its client secret. | Both |
+| `NUXT_MANAGED_OIDC_NAME` | `NUXT_MANAGED_NAME` | The sign-in button's name. | Both |
+
 ## What's next
 
 - [Deploy to Cloudflare](/guide/deploy-cloudflare)
 - [Run with Docker](/guide/docker)
 - [Troubleshooting](/reference/troubleshooting)
+- [Run Ticketer as a hosted service](/guide/managed-mode)

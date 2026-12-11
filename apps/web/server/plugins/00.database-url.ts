@@ -1,5 +1,9 @@
+// Node-only imports are safe here: on Workers (D1) the plugin returns before using them, and unenv stubs them.
+// oxlint-disable-next-line no-restricted-imports
 import { mkdirSync } from 'node:fs'
+// oxlint-disable-next-line no-restricted-imports
 import { dirname } from 'node:path'
+// oxlint-disable-next-line no-restricted-imports
 import { fileURLToPath } from 'node:url'
 
 /**

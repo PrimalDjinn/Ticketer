@@ -45,6 +45,11 @@ export const users = sqliteTable('users', {
   suspendedAt: integer('suspended_at', { mode: 'timestamp_ms' }),
   /** The admin who suspended it (no foreign key: adding one would rebuild this table on existing databases). */
   suspendedById: text('suspended_by_id'),
+  /**
+   * When two-factor sign-in was turned on: an authenticator app (`totp_authenticators`) or a passkey (`passkeys`) was
+   * added. Null: off. Kept here so the session check and the Members page need no extra query.
+   */
+  twoFactorAt: integer('two_factor_at', { mode: 'timestamp_ms' }),
   createdAt: createdAt(),
 })
 
@@ -65,9 +70,79 @@ export const sessions = sqliteTable(
     ip: text('ip'),
     userAgent: text('user_agent'),
     revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
+    /**
+     * When the person last proved who they are on this device: signing in with a password or passkey, or confirming
+     * their password. Security changes (two-factor, passkeys) need it to be recent.
+     */
+    verifiedAt: integer('verified_at', { mode: 'timestamp_ms' }),
   },
   (t) => [index('sessions_user_idx').on(t.userId)],
 )
+
+/**
+ * A person's authenticator app (TOTP, RFC 6238). The shared secret is encrypted with the app secret
+ * (server/utils/secrets.ts). Unconfirmed rows are an enrolment in progress and don't count.
+ */
+export const totpAuthenticators = sqliteTable('totp_authenticators', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  secret: text('secret').notNull(),
+  /** Set once the person typed a code from the app. */
+  confirmedAt: integer('confirmed_at', { mode: 'timestamp_ms' }),
+  /** The 30-second time step of the last accepted code: a code is accepted once. */
+  lastStep: integer('last_step'),
+  createdAt: createdAt(),
+})
+
+/** Single-use recovery codes for when the second factor is lost. Only a keyed hash of each code is stored. */
+export const recoveryCodes = sqliteTable(
+  'recovery_codes',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('recovery_codes_user_code_idx').on(t.userId, t.codeHash)],
+)
+
+/** WebAuthn credentials (passkeys and security keys): a second factor, or a sign-in on their own. */
+export const passkeys = sqliteTable(
+  'passkeys',
+  {
+    /** The credential ID, base64url. */
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** COSE public key, base64url. */
+    publicKey: text('public_key').notNull(),
+    counter: integer('counter').notNull().default(0),
+    transports: text('transports', { mode: 'json' }).$type<string[]>(),
+    /** `singleDevice` or `multiDevice` (synced, e.g. iCloud Keychain or Google Password Manager). */
+    deviceType: text('device_type'),
+    backedUp: integer('backed_up', { mode: 'boolean' }).notNull().default(false),
+    /** The host it was registered on: it only works there. */
+    rpId: text('rp_id').notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [index('passkeys_user_idx').on(t.userId)],
+)
+
+/** Outstanding WebAuthn challenges: each is used once, within a few minutes. */
+export const webauthnChallenges = sqliteTable('webauthn_challenges', {
+  /** The random challenge itself, base64url. */
+  challenge: text('challenge').primaryKey(),
+  purpose: text('purpose', { enum: ['register', 'sign_in', 'second_factor'] }).notNull(),
+  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+})
 
 /** A requested email change, applied when the link sent to the new address is opened. Only the token's hash is stored. */
 export const emailChanges = sqliteTable(
@@ -816,9 +891,41 @@ export const apiTokens = sqliteTable(
     scopes: text('scopes', { mode: 'json' }).$type<string[]>().notNull(),
     expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
     lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }),
+    /** The desktop and mobile app's sign-ins: the device's last address and user agent, for Account > Devices. */
+    ip: text('ip'),
+    userAgent: text('user_agent'),
     createdAt: createdAt(),
   },
   (t) => [index('api_tokens_user_idx').on(t.userId)],
+)
+
+/**
+ * Phones (and, later, computers) that receive push notifications from the desktop and mobile app. Each belongs to one
+ * app sign-in (`grantId`, an api_tokens row of the built-in client): signing the app out removes it.
+ */
+export const pushDevices = sqliteTable(
+  'push_devices',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    grantId: text('grant_id')
+      .notNull()
+      .references(() => apiTokens.id, { onDelete: 'cascade' }),
+    platform: text('platform', { enum: ['android', 'ios', 'desktop'] }).notNull(),
+    /** `fcm` and `apns` go through the push relay (or FCM directly); `unifiedpush` straight to the endpoint. */
+    provider: text('provider', { enum: ['fcm', 'apns', 'unifiedpush'] }).notNull(),
+    /** The FCM or APNs device token, or the UnifiedPush endpoint URL. */
+    token: text('token').notNull().unique(),
+    /** UnifiedPush with Web Push encryption (RFC 8291): the app's P-256 public key and auth secret, base64url. */
+    p256dh: text('p256dh'),
+    auth: text('auth'),
+    appVersion: text('app_version'),
+    createdAt: createdAt(),
+    lastSentAt: integer('last_sent_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [index('push_devices_user_idx').on(t.userId), index('push_devices_grant_idx').on(t.grantId)],
 )
 
 /** An address Ticketer sends signed events to (Standard Webhooks). */
@@ -1141,8 +1248,13 @@ export const monitors = sqliteTable('monitors', {
   lastMs: integer('last_ms'),
   lastError: text('last_error'),
   lastAlertAt: integer('last_alert_at', { mode: 'timestamp_ms' }),
-  /** A down or up alert some channels couldn't take yet; the monitoring job sends it to them again. */
+  /**
+   * Replaced by `alert_deliveries`: a down or up alert some channels couldn't take yet. Only read, to move retries
+   * pending at upgrade onto the queue; drop the column a release later.
+   */
   alertRetry: text('alert_retry', { mode: 'json' }).$type<MonitorAlertRetry | null>(),
+  /** How loud its outage pages are (rfcs/0004-urgent-paging.md): `critical` wakes people in quiet hours, `urgent` doesn't. */
+  severity: text('severity', { enum: ['urgent', 'critical'] }).notNull().default('critical'),
   createdAt: createdAt(),
 })
 
@@ -1225,10 +1337,291 @@ export const alertChannels = sqliteTable('alert_channels', {
   type: text('type', { enum: ['email', 'slack', 'mattermost', 'discord', 'teams', 'telegram', 'ntfy', 'whatsapp', 'twilio', 'apprise', 'webhook', 'http'] }).notNull(),
   config: text('config').notNull(),
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  /** Which urgent tickets this channel also gets (rfcs/0004-urgent-paging.md): off, Emergency only, or both. */
+  tickets: text('tickets', { enum: ['off', 'emergency', 'urgent'] }).notNull().default('off'),
+  /** How much of a ticket it gets: minimal (urgency, reference, link) or standard (also title, reporter, excerpt). */
+  contentLevel: text('content_level', { enum: ['minimal', 'standard'] }).notNull().default('minimal'),
   lastSentAt: integer('last_sent_at', { mode: 'timestamp_ms' }),
   lastError: text('last_error'),
   createdAt: createdAt(),
 })
+
+/**
+ * Alerts on their way to alert channels: monitor alerts and urgent ticket pages. Sent at once, then retried by the
+ * every-minute job until sent or `maxAttempts` is reached (utils/alerts.ts). Kept 7 days. `held` rows are ticket pages
+ * over a channel's limit, summed up in one message when the pause ends; `skipped` ones were no longer needed.
+ */
+export const alertDeliveries = sqliteTable(
+  'alert_deliveries',
+  {
+    /** ULID: sorts by time. */
+    id: text('id').primaryKey(),
+    channelId: integer('channel_id')
+      .notNull()
+      .references(() => alertChannels.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['monitor', 'ticket', 'summary'] }).notNull(),
+    /** What it's about: `monitor:<id>`, `ticket:<id>`, or the summary's reason (`pause`, `release`, `capped`). */
+    subject: text('subject').notNull(),
+    /** The alert as sent: `Alert` in shared/utils/paging.ts, already reduced to the channel's content level. */
+    alert: text('alert', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+    status: text('status', { enum: ['pending', 'sent', 'failed', 'held', 'skipped'] })
+      .notNull()
+      .default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    maxAttempts: integer('max_attempts').notNull().default(5),
+    nextAttemptAt: integer('next_attempt_at', { mode: 'timestamp_ms' }),
+    lastError: text('last_error'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    sentAt: integer('sent_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [
+    index('alert_deliveries_due_idx').on(t.status, t.nextAttemptAt),
+    index('alert_deliveries_channel_idx').on(t.channelId, t.createdAt),
+    index('alert_deliveries_subject_idx').on(t.subject, t.status),
+  ],
+)
+
+/**
+ * One row per ticket and urgency that could page alert channels: pages once per level (raising Urgent to Emergency
+ * pages again), and counts customers' pages for the caps. `requester` (`user:<id>`, or a hash of a guest's network
+ * address) is cleared after two days.
+ */
+export const ticketPages = sqliteTable(
+  'ticket_pages',
+  {
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    urgency: text('urgency', { enum: ['Urgent', 'Emergency'] }).notNull(),
+    /** Who declared the urgency. */
+    source: text('source', { enum: ['team', 'customer', 'guest'] }).notNull(),
+    requester: text('requester'),
+    /** paged, or why not: guest paging is off, or a cap was reached. */
+    outcome: text('outcome', { enum: ['paged', 'guest', 'capped'] }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.urgency] }), index('ticket_pages_requester_idx').on(t.requester, t.createdAt), index('ticket_pages_source_idx').on(t.source, t.createdAt)],
+)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Pages and personal channels (rfcs/0004-urgent-paging.md, phase 2; server/utils/pages/)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * A person's own place to be paged: a Telegram chat with the instance's bot, or an ntfy topic. Browser and phone push
+ * aren't rows here: they use `push_subscriptions` and `push_devices`, with the person's preferences. `config` is
+ * encrypted JSON (ntfy: the topic URL and token).
+ */
+export const userChannels = sqliteTable(
+  'user_channels',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider', { enum: ['telegram', 'ntfy'] }).notNull(),
+    /** Telegram: the person's user id (not the username, which can change). Null for ntfy. */
+    externalUserId: text('external_user_id'),
+    /** Telegram: the private chat's id. */
+    externalChatId: text('external_chat_id'),
+    /** What the person sees: `@jane_d`, or the ntfy topic's host and name. */
+    displayName: text('display_name').notNull(),
+    config: text('config'),
+    /** `critical`: Critical pages only; `urgent`: Urgent and Critical. */
+    severities: text('severities', { enum: ['critical', 'urgent'] })
+      .notNull()
+      .default('urgent'),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    /** `pending`: an ntfy topic waiting for its confirmation code; `disconnected`: the provider refused (blocked bot). */
+    state: text('state', { enum: ['pending', 'connected', 'disconnected'] })
+      .notNull()
+      .default('connected'),
+    lastSentAt: integer('last_sent_at', { mode: 'timestamp_ms' }),
+    lastError: text('last_error'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('user_channels_user_idx').on(t.userId), uniqueIndex('user_channels_external_idx').on(t.provider, t.externalUserId)],
+)
+
+/** One-time codes that link a chat account to a person: 10 minutes, single use, only the hash kept. */
+export const channelLinkCodes = sqliteTable(
+  'channel_link_codes',
+  {
+    codeHash: text('code_hash').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider', { enum: ['telegram', 'ntfy'] }).notNull(),
+    /** ntfy: the channel the code confirms. */
+    channelId: integer('channel_id'),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('channel_link_codes_user_idx').on(t.userId), index('channel_link_codes_expires_idx').on(t.expiresAt)],
+)
+
+/** What pages a person, and when. No row: the defaults for their role (shared/utils/pages.ts). */
+export const pagingPreferences = sqliteTable('paging_preferences', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  tickets: text('tickets', { enum: ['off', 'emergency', 'urgent'] }).notNull(),
+  ticketScope: text('ticket_scope', { enum: ['mine', 'mine_or_unassigned', 'all'] }).notNull(),
+  monitors: text('monitors', { enum: ['off', 'following', 'all'] }).notNull(),
+  /** Quiet hours as `HH:MM` in `time_zone`; both null: none. */
+  quietStart: text('quiet_start'),
+  quietEnd: text('quiet_end'),
+  timeZone: text('time_zone'),
+  /** Still send Critical pages during quiet hours. */
+  quietCritical: integer('quiet_critical', { mode: 'boolean' }).notNull().default(true),
+  onCall: integer('on_call', { mode: 'boolean' }).notNull().default(false),
+  /** How much a page to this person's own channels says: `minimal` or, when admins allow it, `standard`. */
+  contentLevel: text('content_level', { enum: ['minimal', 'standard'] })
+    .notNull()
+    .default('minimal'),
+  /** Pages as browser and phone pushes: off, Critical only, or Urgent and Critical. */
+  browserPush: text('browser_push', { enum: ['off', 'critical', 'urgent'] })
+    .notNull()
+    .default('urgent'),
+  appPush: text('app_push', { enum: ['off', 'critical', 'urgent'] })
+    .notNull()
+    .default('urgent'),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
+})
+
+/** People who follow a monitor: its outages page them when their preferences say **Ones I follow**. */
+export const monitorFollowers = sqliteTable(
+  'monitor_followers',
+  {
+    monitorId: integer('monitor_id')
+      .notNull()
+      .references(() => monitors.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.monitorId, t.userId] }), index('monitor_followers_user_idx').on(t.userId)],
+)
+
+/**
+ * A page: something that needs a person now, with a state. One open page per `dedupe_key` (`ticket:<id>`,
+ * `monitor:<id>:outage:<outageId>`, `manual:<type>:<id>`). `held` pages weren't sent (past the customer limits, or a
+ * guest's) and wait for someone to press **Page the team**.
+ */
+export const pages = sqliteTable(
+  'pages',
+  {
+    /** `pg_` + lowercase ULID. */
+    id: text('id').primaryKey(),
+    dedupeKey: text('dedupe_key').notNull(),
+    source: text('source', { enum: ['ticket', 'monitor', 'manual'] }).notNull(),
+    subjectType: text('subject_type', { enum: ['ticket', 'monitor'] }).notNull(),
+    subjectId: text('subject_id').notNull(),
+    severity: text('severity', { enum: ['urgent', 'critical'] }).notNull(),
+    state: text('state', { enum: ['held', 'open', 'acknowledged', 'resolved'] }).notNull(),
+    /** Why it opened or was held, for the timeline: `PageDecision` in shared/utils/pages.ts. Never message text. */
+    decision: text('decision', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+    /** Page the team: the reason the person gave (team text; leaves Ticketer at the Standard level only). */
+    reason: text('reason'),
+    /** 1: as routed; 2: escalated to every admin. */
+    step: integer('step').notNull().default(1),
+    nextEscalationAt: integer('next_escalation_at', { mode: 'timestamp_ms' }),
+    nextReminderAt: integer('next_reminder_at', { mode: 'timestamp_ms' }),
+    reminders: integer('reminders').notNull().default(0),
+    openedById: text('opened_by_id').references(() => users.id, { onDelete: 'set null' }),
+    acknowledgedById: text('acknowledged_by_id').references(() => users.id, { onDelete: 'set null' }),
+    acknowledgedAt: integer('acknowledged_at', { mode: 'timestamp_ms' }),
+    /** `app`, `telegram`, `link`. */
+    acknowledgedVia: text('acknowledged_via'),
+    resolvedById: text('resolved_by_id').references(() => users.id, { onDelete: 'set null' }),
+    resolvedAt: integer('resolved_at', { mode: 'timestamp_ms' }),
+    resolvedVia: text('resolved_via'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [
+    uniqueIndex('pages_open_dedupe_idx').on(t.dedupeKey).where(sql`${t.state} <> 'resolved'`),
+    index('pages_subject_idx').on(t.subjectType, t.subjectId, t.createdAt),
+    index('pages_state_idx').on(t.state, t.createdAt),
+  ],
+)
+
+/**
+ * A page on its way to one person through one channel: a Telegram chat or ntfy topic (`user_channel_id`), their
+ * browsers (`webpush`) or their phones (`app`). Sent at once, retried by the every-minute job 1, 2, 5, 10 and 20 minutes
+ * later; `held` rows wait for quiet hours to end. Kept 90 days with their page.
+ */
+export const pageDeliveries = sqliteTable(
+  'page_deliveries',
+  {
+    /** ULID: sorts by time. */
+    id: text('id').primaryKey(),
+    pageId: text('page_id')
+      .notNull()
+      .references(() => pages.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    channel: text('channel', { enum: ['telegram', 'ntfy', 'webpush', 'app'] }).notNull(),
+    userChannelId: integer('user_channel_id').references(() => userChannels.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['page', 'reminder', 'escalation', 'update', 'acknowledged', 'resolved', 'summary'] }).notNull(),
+    /** Why this person: `assignee`, `on_call`, `preferences`, `follows`, `escalation`… */
+    reason: text('reason').notNull(),
+    status: text('status', { enum: ['pending', 'sent', 'failed', 'held', 'skipped'] })
+      .notNull()
+      .default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: integer('next_attempt_at', { mode: 'timestamp_ms' }),
+    /** Telegram: `chat_id:message_id`, so later phases can reply in the thread. */
+    providerMessageKey: text('provider_message_key'),
+    error: text('error'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    sentAt: integer('sent_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [
+    index('page_deliveries_due_idx').on(t.status, t.nextAttemptAt),
+    index('page_deliveries_page_idx').on(t.pageId, t.createdAt),
+    index('page_deliveries_user_idx').on(t.userId, t.channel, t.createdAt),
+  ],
+)
+
+/** A page's timeline besides its deliveries: opened, raised, escalated, acknowledged, resolved, by whom and how. */
+export const pageLog = sqliteTable(
+  'page_log',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    pageId: text('page_id')
+      .notNull()
+      .references(() => pages.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: ['opened', 'held', 'raised', 'reminded', 'escalated', 'acknowledged', 'resolved', 'not_urgent'] }).notNull(),
+    actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
+    actorName: text('actor_name'),
+    /** `app`, `telegram`, `link`, `system`. */
+    via: text('via'),
+    note: text('note'),
+    at: integer('at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [index('page_log_page_idx').on(t.pageId, t.at)],
+)
+
+/** Signed acknowledge and resolve links already used: each works once (`<delivery id>:<action>`). */
+export const pageLinkUses = sqliteTable('page_link_uses', {
+  key: text('key').primaryKey(),
+  usedAt: integer('used_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+/** Inbound webhook updates already handled (Telegram `update_id`), so a redelivery doesn't act twice. Kept a day. */
+export const inboundDeliveries = sqliteTable(
+  'inbound_deliveries',
+  {
+    provider: text('provider').notNull(),
+    id: text('id').notNull(),
+    receivedAt: integer('received_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.id] }), index('inbound_deliveries_received_idx').on(t.receivedAt)],
+)
 
 /**
  * Duplicate tickets (rfcs/0002-ai.md): `ticketId` looks like the same problem as `duplicateOfId`. Found by AI triage
@@ -1281,4 +1674,50 @@ export const auditLog = sqliteTable(
     userAgent: text('user_agent'),
   },
   (t) => [index('audit_log_at_idx').on(t.at), index('audit_log_actor_idx').on(t.actorId, t.at), index('audit_log_action_idx').on(t.action, t.at), index('audit_log_target_idx').on(t.targetType, t.targetId)],
+)
+
+/** What a workspace export has done so far, for Settings → Export data and the control plane. */
+export interface ExportProgress {
+  /** tables, then files, then finishing the archive. */
+  phase: 'queued' | 'tables' | 'files' | 'finishing' | 'done'
+  tablesDone: number
+  tablesTotal: number
+  rows: number
+  files: number
+  /** Bytes of the archive written so far. */
+  bytes: number
+}
+
+/**
+ * Whole-workspace exports (Settings → Export data, `POST /api/managed/export`): a ZIP of every table as NDJSON plus the
+ * stored files, built in steps by the every-minute job (server/utils/export/). `state` is the step's resume point;
+ * `leaseId`/`leaseUntil` keep two runners from working on one export. Finished archives are deleted after 7 days.
+ */
+export const workspaceExports = sqliteTable(
+  'workspace_exports',
+  {
+    /** `exp_` + lowercase ULID. */
+    id: text('id').primaryKey(),
+    status: text('status', { enum: ['queued', 'running', 'done', 'failed', 'expired'] })
+      .notNull()
+      .default('queued'),
+    /** admin: Settings → Export data; control: the hosting service's control plane. */
+    via: text('via', { enum: ['admin', 'control'] }).notNull(),
+    requestedById: text('requested_by_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Where the archive is stored (with the workspace prefix in managed mode). */
+    pathname: text('pathname').notNull(),
+    size: integer('size'),
+    progress: text('progress', { mode: 'json' }).$type<ExportProgress>().notNull(),
+    state: text('state', { mode: 'json' }).$type<Record<string, unknown> | null>(),
+    error: text('error'),
+    /** Failed steps in a row; the export gives up after a few. */
+    attempts: integer('attempts').notNull().default(0),
+    leaseId: text('lease_id'),
+    leaseUntil: integer('lease_until'),
+    createdAt: createdAt(),
+    startedAt: integer('started_at', { mode: 'timestamp_ms' }),
+    finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }),
+  },
+  (t) => [index('workspace_exports_status_idx').on(t.status, t.createdAt)],
 )

@@ -32,7 +32,7 @@ Generate a new value with `openssl rand -base64 32`.
 ### The database isn't reachable
 
 `GET /healthz` returns `{"ok":true}` when the database answers, and `503` with the error otherwise. The Docker health
-check uses it.
+check uses it. Under a path set with `NUXT_APP_BASE_URL`, it's at that path, such as `/support/healthz`.
 
 ## Everyone was signed out, or saved secrets stopped working
 
@@ -52,6 +52,9 @@ Either restore the previous value, or:
    with `launch_signature` until you do.
 4. Nothing to do for push notifications: Ticketer replaces its Web Push key, and browsers subscribe again by
    themselves. See [Push notifications stopped working for everyone](#push-notifications-stopped-working-for-everyone).
+
+Adding or changing `NUXT_APP_BASE_URL` also signs everyone out once, because the sign-in cookie is named after the
+path. Saved secrets aren't affected.
 
 ## Email isn't sent
 
@@ -76,10 +79,24 @@ on screen, so you can send them by hand.
 
 ## Links point to the wrong address
 
-Ticketer builds the links it sends (invitations, password resets, integration login links) and the single sign-on
-callback URL from the request's `Host` header and the `X-Forwarded-Proto` header. Behind a reverse proxy, make the
-proxy pass the original `Host` header and set `X-Forwarded-Proto`. If the proxy changes the host, set
-`NUXT_OIDC_REDIRECT_URL` to the public callback URL for single sign-on.
+Ticketer builds the links it sends (invitations, password resets, notifications, integration login links) from
+`NUXT_SITE_URL` when it's set, else from the request's `Host` header and the `X-Forwarded-Proto` header, followed by
+`NUXT_APP_BASE_URL`. Set `NUXT_SITE_URL` to your public origin, such as `https://tickets.example.com`. Without it,
+behind a reverse proxy, make the proxy pass the original `Host` header and set `X-Forwarded-Proto`.
+
+The single sign-on callback always uses the request's host, so people return to where they started. If the proxy
+changes the host, set `NUXT_OIDC_REDIRECT_URL` to the public callback URL.
+
+If links miss the path Ticketer is served at, set `NUXT_APP_BASE_URL`; see
+[Serve Ticketer under a path](/guide/docker#serve-ticketer-under-a-path).
+
+## A script or widget added to the pages doesn't run
+
+Pages carry a Content-Security-Policy that only runs scripts from Ticketer's own host and the bot-protection
+provider. A script that something else adds to the pages, such as analytics injected by a proxy, is blocked, and the
+browser console shows `Refused to execute inline script` or `Refused to load the script`. Set
+`NUXT_CONTENT_SECURITY_POLICY=report-only` to only report these in the console, or `off` to send no policy. See
+[Environment variables](/reference/environment-variables#security).
 
 ## Push notifications stopped working for everyone
 
@@ -137,6 +154,8 @@ A form shows **Too many attempts. Try again in N minutes.**, or a request gets `
 Ticketer pauses sign-in, password reset, sign-up and similar forms after too many attempts; see
 [the limits](/admin/bot-protection#limits-on-sign-in-and-account-forms). Each pause ends by itself.
 
+- **Someone is locked out at the code step.** Their account had 5 wrong two-factor codes in 15 minutes. See
+  [Two-factor sign-in](#two-factor-sign-in).
 - **One person is locked out of sign-in.** Their account had 10 wrong passwords in 15 minutes. They can wait, or
   select **Forgot password?**: resetting the password lifts the pause. The log has a `[auth] sign-in failed` line,
   with the address, for each wrong password.
@@ -147,6 +166,19 @@ Ticketer pauses sign-in, password reset, sign-up and similar forms after too man
 - **Sign-in links from an app fail with `launch_limited`.** Too many unknown login links or wrong signatures came from
   that network address. Fix the app's signing (see [Integration links fail](#integration-links-fail)) and wait 15
   minutes.
+
+## Two-factor sign-in
+
+| Problem | What to do |
+| --- | --- |
+| **That code isn't right** | Check that the phone's time is set automatically: codes change every 30 seconds and Ticketer accepts one step either side. Make sure you use the entry for this site in the app. |
+| **That code was already used. Wait for the next one.** | Each code works once. Wait for the app to show a new one. |
+| **This sign-in expired. Start again.** | The second step must be done within 10 minutes, and a password change or a reset by an admin cancels it. Sign in again. |
+| Lost your phone | Select **Use a recovery code** and enter one of the codes you saved. Then remove the old app and set up a new one on the **Account** page. |
+| Lost your phone and your recovery codes | Ask an admin to reset your two-factor sign-in ([Require two-factor sign-in](/admin/two-factor#reset-someone-s-two-factor-sign-in)). |
+| **Too many attempts** at the code step | 5 wrong codes in 15 minutes pause the second step for that account. Wait, then try again. Resetting the password doesn't lift this pause. |
+| A passkey isn't offered, or **Passkeys need a secure address** | Passkeys work only over `https` (or `http://localhost`) and only on the address they were added on. If your site moved to a new address, sign in with your password and a code or recovery code, then add the passkey again. |
+| The setup page keeps coming back | Your team requires two-factor sign-in. Add an authenticator app or a passkey on that page; then select **Continue**. |
 
 ## Integration links fail
 

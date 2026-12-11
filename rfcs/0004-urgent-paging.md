@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Proposed |
+| Status | Phases 1 and 2 implemented |
 | Date | 2026-12-10 |
 | Scope | Making sure the right people hear about urgent tickets, urgent support chats and monitors going down, in the chat apps they already carry: personal channels, a paging pipeline with acknowledgement and escalation, an AI check on severity, and replying to customers from Telegram, Slack or Mattermost |
 
@@ -820,6 +820,13 @@ Sizes are rough: **S** is a few days, **M** about a week, **L** two weeks or mor
 | 4. Two-way Telegram | Mirrored customer messages, replies with confirmation, `/note`, `/reply`, `/ack`, `/resolve`; **via Telegram** on comments; inbound verification and replay protection | L | 2 |
 | 5. Slack and Mattermost | Personal Slack (generated manifest) and Mattermost (bot, slash command, dialogs), one-way and two-way, through the same pipeline | L | 4 |
 | 6. Escalation and on-call | Escalation steps (a simple fixed version can move into phase 2 if the owner prefers), on-call rotations, per-monitor policies, Twilio SMS or voice as a last step, attachments from chat apps, redaction after resolve | L | 2 |
+
+Phase 2, as built, follows the owner's choices on the open questions: customer **Emergency** with AI off pages at once
+within the caps (guests are held unless guest paging is on); personal channels default to **Minimal** content, with
+**Standard** opt-in per person when admins allow it (question 4); and the simple fixed escalation ships now: an
+unacknowledged page goes to every admin after 10 minutes (question 6). Members get Emergency only by default, admins
+Urgent and Emergency. Admin settings for phase 2 live under **Monitoring** > **Paging** beside phase 1's, and the pages
+list under **Monitoring** > **Pages** (question 10). Support chats have no urgency yet, so chat pages wait for phase 3.
 
 Phase 1 alone answers the first and third complaints for team channels. Phase 2 answers the second for Telegram and
 ntfy. Phases 3 to 5 answer the fourth and fifth.

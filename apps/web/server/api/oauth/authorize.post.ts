@@ -14,6 +14,14 @@ export default defineEventHandler(async (event) => {
   const input = await readValidatedBody(event, body.parse)
   const { client } = await checkAuthorizeRequest(input)
   if (!input.approve) return { redirect: clientRedirect(event, input, { error: 'access_denied', error_description: 'The person declined' }) }
+
+  if (client.type === 'native') {
+    // The desktop and mobile apps: anyone with an account, with the access they have in the browser.
+    if (!(await currentRole(user.id))) throw createError({ status: 403, message: 'This account can’t sign in to the app' })
+    const code = await newAuthorizationCode(input, { userId: user.id, scopes: [NATIVE_APP.scope] })
+    await audit(event, 'oauth.authorized', { type: 'oauth_client', id: client.id, name: client.name }, { client: client.name, scopes: [NATIVE_APP.scope] })
+    return { redirect: clientRedirect(event, input, { code }) }
+  }
   if (!(await apiTokensEnabled())) throw createError({ status: 403, message: 'An admin has turned off access tokens, so nothing can be connected' })
 
   const role = await currentRole(user.id)

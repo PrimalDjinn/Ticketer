@@ -1,9 +1,10 @@
 /**
- * Web Push with WebCrypto only (runs on Node and Workers): message encryption per RFC 8291 (aes128gcm) and sender
- * identification per RFC 8292 (VAPID). The VAPID key pair is created on first use and kept in Settings, the private
+ * Web Push with WebCrypto only (runs on Node and Workers): message encryption per RFC 8291 (aes128gcm, in
+ * @ticketer/push, shared with UnifiedPush) and sender identification per RFC 8292 (VAPID). The VAPID key pair is created on first use and kept in Settings, the private
  * half encrypted with `encryptSecret`, so deployments need no setup.
  */
 import { z } from 'zod'
+import { encryptPushPayload } from '@ticketer/push'
 import { db, schema } from 'hub:db'
 
 const log = useLogger('push')
@@ -17,16 +18,6 @@ export const base64url = {
     const padded = text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4)
     return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))
   },
-}
-
-const concat = (...parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
-  let offset = 0
-  for (const part of parts) {
-    out.set(part, offset)
-    offset += part.length
-  }
-  return out
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -81,35 +72,6 @@ async function vapidAuthorization(endpoint: string, subject: string) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Payload encryption (RFC 8291, aes128gcm content coding of RFC 8188, one record)
-// ---------------------------------------------------------------------------------------------------------------------
-
-async function hkdf(salt: Uint8Array<ArrayBuffer>, ikm: Uint8Array<ArrayBuffer>, info: Uint8Array<ArrayBuffer>, bits: number) {
-  const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits'])
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, bits))
-}
-
-export async function encryptPushPayload(subscription: { p256dh: string; auth: string }, payload: Uint8Array<ArrayBuffer>) {
-  const uaPublic = base64url.decode(subscription.p256dh)
-  const authSecret = base64url.decode(subscription.auth)
-  const ephemeral = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair
-  const asPublic = new Uint8Array((await crypto.subtle.exportKey('raw', ephemeral.publicKey)) as ArrayBuffer)
-  const uaKey = await crypto.subtle.importKey('raw', uaPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
-  const ecdhSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, ephemeral.privateKey, 256))
-
-  const ikm = await hkdf(authSecret, ecdhSecret, concat(encoder.encode('WebPush: info\0'), uaPublic, asPublic), 256)
-  const salt = crypto.getRandomValues(new Uint8Array(16))
-  const cek = await hkdf(salt, ikm, encoder.encode('Content-Encoding: aes128gcm\0'), 128)
-  const nonce = await hkdf(salt, ikm, encoder.encode('Content-Encoding: nonce\0'), 96)
-
-  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt'])
-  // 0x02 marks the last (only) record; no padding.
-  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, concat(payload, new Uint8Array([2]))))
-  const recordSize = new Uint8Array([0, 0, 16, 0]) // 4096
-  return concat(salt, recordSize, new Uint8Array([asPublic.length]), asPublic, cipher)
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
 // Sending
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -120,6 +82,13 @@ export interface PushMessage {
   link?: string | null
   /** Notifications with the same tag replace each other on the device. */
   tag?: string
+  /** The server's address, for the app (UnifiedPush), which may be signed in to several. */
+  server?: string
+  /**
+   * A page (utils/pages/): the service worker always shows it, keeps a Critical one on screen until it's handled, and
+   * offers Acknowledge and Resolve, which POST to the signed links.
+   */
+  page?: { id: string; critical: boolean; ack?: string; resolve?: string }
 }
 
 export type PushResult = 'sent' | 'gone' | 'failed'

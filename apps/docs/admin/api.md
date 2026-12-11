@@ -18,6 +18,10 @@ from scripts and other tools, and how to revoke tokens. For how to use the API, 
 With it off, nobody can create a token, and every existing token stops working until you turn it on again. Tokens
 aren't deleted.
 
+The desktop and mobile app's sign-ins aren't API tokens and keep working: they act like a browser session and the API
+refuses them. They're listed here as **Tenzi app**, and you can revoke them like any token. See
+[Use the desktop and mobile apps](/use/apps).
+
 ## Revoke a token
 
 **Settings** > **API** lists every token: its name, owner, scopes and when it was last used. Select **Revoke** next to

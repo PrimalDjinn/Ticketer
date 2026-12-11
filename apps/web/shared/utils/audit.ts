@@ -27,7 +27,7 @@ interface AuditActionMeta {
 }
 
 const NO_FIELDS: readonly string[] = []
-const MONITOR_FIELDS = ['name', 'publicName', 'group', 'type', 'method', 'statusMin', 'statusMax', 'keywordAbsent', 'timeoutMs', 'intervalSec', 'confirmAfter', 'degradedMs', 'public', 'enabled', 'channelIds', 'remindMinutes'] as const
+const MONITOR_FIELDS = ['name', 'publicName', 'group', 'type', 'method', 'statusMin', 'statusMax', 'keywordAbsent', 'timeoutMs', 'intervalSec', 'confirmAfter', 'degradedMs', 'public', 'enabled', 'channelIds', 'remindMinutes', 'severity'] as const
 
 /** Every action that can be recorded. Adding one: pick its area, a label, and only the fields that are safe to keep. */
 export const AUDIT_ACTIONS = {
@@ -36,16 +36,28 @@ export const AUDIT_ACTIONS = {
   'user.role_changed': { area: 'people', label: 'Changed a role', fields: ['role'] },
   'user.deleted': { area: 'people', label: 'Deleted an account', fields: ['tickets', 'summary', 'role'] },
   'user.display_name_changed': { area: 'people', label: 'Changed someone’s display name', fields: ['displayName'] },
-  'user.suspended': { area: 'people', label: 'Suspended an account', fields: NO_FIELDS },
+  'user.suspended': { area: 'people', label: 'Suspended an account', fields: ['ticketsUnassigned', 'chatsUnassigned'] },
   'user.reactivated': { area: 'people', label: 'Reactivated an account', fields: NO_FIELDS },
   'account.deleted': { area: 'people', label: 'Deleted their own account', fields: ['tickets', 'summary', 'role'] },
   'invite.created': { area: 'people', label: 'Invited someone', fields: ['role'] },
   'invite.resent': { area: 'people', label: 'Resent an invitation', fields: ['role'] },
   'invite.revoked': { area: 'people', label: 'Revoked an invitation', fields: ['role'] },
+  'workspace.owner_set': { area: 'people', label: 'Hosting service set the workspace owner', fields: ['created', 'promoted'] },
 
   // Security ----------------------------------------------------------------------------------------------------------
-  'auth.signed_in': { area: 'security', label: 'Signed in', fields: ['method', 'app'] },
+  'auth.signed_in': { area: 'security', label: 'Signed in', fields: ['method', 'app', 'secondFactor'] },
   'auth.sign_in_failed': { area: 'security', label: 'Failed to sign in', fields: ['method', 'reason', 'app', 'failuresLastHour'] },
+  // Codes people typed are never stored, right or wrong.
+  'auth.two_factor_failed': { area: 'security', label: 'Failed the second sign-in step', fields: ['method', 'reason', 'failuresLastHour'] },
+  'account.two_factor_enabled': { area: 'security', label: 'Turned on two-factor sign-in', fields: ['method'] },
+  'account.two_factor_disabled': { area: 'security', label: 'Turned off two-factor sign-in', fields: NO_FIELDS },
+  'account.authenticator_added': { area: 'security', label: 'Set up an authenticator app', fields: NO_FIELDS },
+  'account.authenticator_removed': { area: 'security', label: 'Removed their authenticator app', fields: NO_FIELDS },
+  'account.recovery_codes_regenerated': { area: 'security', label: 'Made new recovery codes', fields: NO_FIELDS },
+  'account.passkey_added': { area: 'security', label: 'Added a passkey', fields: ['name', 'synced'] },
+  'account.passkey_removed': { area: 'security', label: 'Removed a passkey', fields: ['name'] },
+  'user.two_factor_reset': { area: 'security', label: 'Reset someone’s two-factor sign-in', fields: ['authenticator', 'passkeys'] },
+  'settings.two_factor.updated': { area: 'security', label: 'Changed the two-factor requirement', fields: ['required'] },
   'account.password_changed': { area: 'security', label: 'Changed their password', fields: NO_FIELDS },
   'account.password_reset': { area: 'security', label: 'Reset their password with an email link', fields: NO_FIELDS },
   // Email addresses and usernames are personal data the log keeps after an account is deleted, so only the fact.
@@ -64,6 +76,8 @@ export const AUDIT_ACTIONS = {
     fields: ['enabled', 'issuer', 'clientId', 'name', 'scopes', 'defaultRole', 'groupsClaim', 'roleGroups', 'only'],
   },
   'settings.captcha.updated': { area: 'security', label: 'Changed bot protection', fields: ['provider', 'siteKey'] },
+  'workspace.export_started': { area: 'security', label: 'Started a workspace export', fields: ['via'] },
+  'workspace.export_downloaded': { area: 'security', label: 'Downloaded a workspace export', fields: ['via'] },
 
   // Settings ----------------------------------------------------------------------------------------------------------
   'settings.ai.updated': {
@@ -76,6 +90,7 @@ export const AUDIT_ACTIONS = {
   'settings.branding.logo_changed': { area: 'settings', label: 'Uploaded a logo', fields: NO_FIELDS },
   'settings.branding.logo_removed': { area: 'settings', label: 'Removed the logo', fields: NO_FIELDS },
   'settings.reminders.updated': { area: 'settings', label: 'Changed due-date reminders', fields: ['enabled', 'hour', 'timeZone'] },
+  'settings.push.updated': { area: 'settings', label: 'Changed what phone pushes contain', fields: ['content'] },
   'settings.reminders.sent': { area: 'settings', label: 'Sent due reminders now', fields: ['tasks', 'people', 'skipped'] },
   'settings.github.updated': { area: 'settings', label: 'Changed the GitHub App', fields: ['appId', 'slug', 'owner', 'htmlUrl'] },
   'settings.github.created': { area: 'settings', label: 'Created the GitHub App', fields: ['appId', 'slug', 'owner', 'htmlUrl'] },
@@ -119,8 +134,32 @@ export const AUDIT_ACTIONS = {
     fields: MONITOR_FIELDS,
   },
   'monitor.deleted': { area: 'monitoring', label: 'Deleted a monitor', fields: NO_FIELDS },
-  'alert_channel.created': { area: 'monitoring', label: 'Added an alert channel', fields: ['name', 'type', 'enabled'] },
-  'alert_channel.updated': { area: 'monitoring', label: 'Changed an alert channel', fields: ['name', 'enabled'] },
+  'alert_channel.created': { area: 'monitoring', label: 'Added an alert channel', fields: ['name', 'type', 'enabled', 'tickets', 'contentLevel'] },
+  'alert_channel.updated': { area: 'monitoring', label: 'Changed an alert channel', fields: ['name', 'enabled', 'tickets', 'contentLevel'] },
+  // The heartbeat address can carry a token: recorded as changed, never its value.
+  'settings.paging.updated': {
+    area: 'monitoring',
+    label: 'Changed paging settings',
+    fields: [
+      'guestTickets',
+      'customerPerHour',
+      'customerPerDay',
+      'customersPerHour',
+      'heartbeat',
+      'heartbeatMethod',
+      'remindCriticalMinutes',
+      'remindUrgentMinutes',
+      'escalation',
+      'escalateMinutes',
+      'personalStandard',
+      'linksWithoutSignIn',
+      'ntfyServer',
+    ],
+  },
+  // The bot token and webhook secret are never recorded: the bot's username only.
+  'settings.paging.telegram_connected': { area: 'monitoring', label: 'Connected the Telegram bot for paging', fields: ['username'] },
+  'settings.paging.telegram_removed': { area: 'monitoring', label: 'Removed the Telegram bot for paging', fields: ['username'] },
+  'paging.link_removed': { area: 'monitoring', label: 'Unlinked someone’s paging channel', fields: ['provider'] },
   'alert_channel.deleted': { area: 'monitoring', label: 'Deleted an alert channel', fields: NO_FIELDS },
 } as const satisfies Record<string, AuditActionMeta>
 

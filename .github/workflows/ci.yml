@@ -2,7 +2,8 @@ name: CI
 
 # Feature branch → staging → main.
 #
-#   Pull request to staging   every check below, plus the Docker image built and smoke-tested (not pushed)
+#   Pull request to staging   every check below, plus the Docker image built and smoke-tested (not pushed) and the
+#                             end-to-end tests in a browser
 #   Push to staging           the same, then the image is published as :staging and staging is deployed
 #   Pull request to main      only from staging (branch-policy.yml); the quick checks
 #   Push to main              the image is published as :latest and production is deployed
@@ -30,24 +31,36 @@ env:
   NUXT_APP_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
 
 jobs:
-  # Every run: types, unit tests, both builds, the docs. The Node build is kept for the smoke and upgrade tests.
+  # Every run: lint, types, unit tests, both builds, the docs. The Node build is kept for the smoke, upgrade and
+  # end-to-end tests.
   check:
-    name: Typecheck, test & build
+    name: Lint, typecheck, test & build
     runs-on: ubuntu-latest
     timeout-minutes: 30 # fails a stuck run instead of billing up to GitHub's 6-hour default
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the format check compares with the base branch
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Lint (oxlint, Vue templates, naming families)
+        run: pnpm lint
+      - name: Format (files this pull request adds)
+        if: github.event_name == 'pull_request'
+        env:
+          FORMAT_BASE: origin/${{ github.base_ref }}
+        run: pnpm format:check
+      - name: Dependency versions agree across the workspace
+        run: pnpm syncpack
       - run: pnpm typecheck
       - run: pnpm test
       - name: Build (Node)
         run: pnpm build:node
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: node-build
           path: apps/web/.output
@@ -74,7 +87,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: node-build
           path: ${{ runner.temp }}/app/.output
@@ -88,6 +101,42 @@ jobs:
       - name: Server log
         if: always()
         run: cat ${{ runner.temp }}/app/server.log
+
+  # Pull requests to staging: the support journey in a real browser (apps/web/e2e), against the Node build.
+  e2e:
+    name: End-to-end (Playwright)
+    needs: check
+    if: github.base_ref == 'staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      # The tests only need Playwright; the build comes from the check job.
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter @ticketer/web
+      - uses: actions/download-artifact@v8
+        with:
+          name: node-build
+          path: apps/web/.output
+      - name: Install Chromium
+        run: pnpm --filter @ticketer/web exec playwright install --with-deps chromium
+      - name: End-to-end tests
+        env:
+          E2E_DB: ${{ runner.temp }}/e2e.db
+        run: pnpm e2e
+      - name: Report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
 
   # Staging only: a database made by the release being replaced must migrate and keep working.
   upgrade:
@@ -123,7 +172,7 @@ jobs:
           (cd "$dir" && PORT=3001 nohup node .output/server/index.mjs > "$RUNNER_TEMP/base.log" 2>&1 & echo $! > "$RUNNER_TEMP/base.pid")
           node scripts/ci/smoke.mjs http://localhost:3001 --seed --state "$RUNNER_TEMP/state.json"
           kill "$(cat "$RUNNER_TEMP/base.pid")"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: node-build
           path: ${{ runner.temp }}/head/.output
@@ -158,7 +207,7 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Smoke test the container
         run: |
-          docker run -d --name ticketer -p 127.0.0.1:3000:3000 -e NUXT_APP_SECRET ticketer:test
+          docker run -d --name ticketer -p 127.0.0.1:3000:3000 -e NUXT_APP_SECRET -e NUXT_TRUST_PROXY=none ticketer:test
           node scripts/ci/smoke.mjs http://localhost:3000 || { docker logs ticketer; exit 1; }
       - name: Image name
         if: github.event_name == 'push'
@@ -188,7 +237,7 @@ jobs:
           cache-from: type=gha
 
   deploy:
-    name: Deploy to Cloudflare (${{ github.ref_name == 'main' && 'production' || 'staging' }})
+    name: Deploy to Cloudflare
     needs: [check, smoke, upgrade, image]
     # smoke and upgrade only run for staging; on main they're skipped, which mustn't block the deploy.
     if: github.event_name == 'push' && !failure() && !cancelled()

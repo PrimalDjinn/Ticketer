@@ -1,27 +1,28 @@
 import type { H3Event } from 'h3'
-import { eq } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, lte, max, sql } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
 /**
- * Alert channels for monitoring (rfcs/0003-uptime-monitoring.md). Each is one HTTP request with the admin's own
- * credentials; Apprise (a self-hosted notifier) reaches 100+ more services without code here. Config is stored
- * encrypted because it holds keys and tokens.
+ * Alert channels (rfcs/0003-uptime-monitoring.md, rfcs/0004-urgent-paging.md). Each is one HTTP request with the
+ * admin's own credentials; Apprise (a self-hosted notifier) reaches 100+ more services without code here. Config is
+ * stored encrypted because it holds keys and tokens.
+ *
+ * Every alert goes through `alert_deliveries`: queued, sent at once, and retried by the every-minute job (1, 2, 4 and 8
+ * minutes later, 5 tries in all) until the channel takes it. Monitors queue their alerts here; urgent tickets too
+ * (utils/ticket-paging.ts). Messages come from one model in shared/utils/paging.ts.
  */
 const log = useLogger('alerts')
 const TIMEOUT_MS = 10_000
+/** A row being sent now isn't picked up by the job for this long. */
+const LEASE_MS = 2 * 60_000
+/** Deliveries one job run may send: well under Workers' subrequest limit. */
+const MAX_PER_RUN = 50
+const HOUR = 3_600_000
 
-export interface MonitorAlert {
-  kind: 'down' | 'up' | 'reminder' | 'test'
-  monitor: { id: number; name: string; url: string }
-  error: string | null
-  status: number | null
-  since: string
-  /** Minutes down so far (reminder) or in total (up). */
-  downFor: number
-  link: string
-}
+type ChannelRow = typeof schema.alertChannels.$inferSelect
+type DeliveryRow = typeof schema.alertDeliveries.$inferSelect
 
 const httpsUrl = z.string().trim().url().max(2000).refine((u) => /^https?:\/\//i.test(u), 'Use an http:// or https:// address')
 const header = z.record(z.string().regex(/^[A-Za-z0-9-]{1,100}$/), z.string().max(2000))
@@ -65,46 +66,18 @@ export const channelConfig = z.discriminatedUnion('type', [
 ])
 export type ChannelConfig = z.output<typeof channelConfig>
 
-export const channelBody = z.object({ name: z.string().trim().min(1).max(80), enabled: z.boolean().default(true), config: channelConfig })
+export const channelBody = z.object({
+  name: z.string().trim().min(1).max(80),
+  enabled: z.boolean().default(true),
+  /** Which urgent tickets it also gets. */
+  tickets: z.enum(CHANNEL_TICKET_RULES).default('off'),
+  contentLevel: z.enum(CHANNEL_CONTENT_LEVELS).default('minimal'),
+  config: channelConfig,
+})
 
-const PLACEHOLDERS = ['monitor', 'status', 'kind', 'error', 'url', 'since', 'downFor', 'message', 'link'] as const
-
-function message(a: MonitorAlert) {
-  switch (a.kind) {
-    case 'down':
-      return `🔴 ${a.monitor.name} is down${a.error ? `: ${a.error}` : ''}`
-    case 'reminder':
-      return `🔴 ${a.monitor.name} is still down after ${a.downFor} min${a.error ? `: ${a.error}` : ''}`
-    case 'up':
-      return `🟢 ${a.monitor.name} is back up after ${a.downFor} min`
-    case 'test':
-      return `✅ Test alert from Ticketer for ${a.monitor.name}`
-  }
-}
-
-function fill(template: string, a: MonitorAlert, json: boolean) {
-  const values: Record<(typeof PLACEHOLDERS)[number], string> = {
-    monitor: a.monitor.name,
-    status: a.kind === 'up' || a.kind === 'test' ? 'up' : 'down',
-    kind: a.kind,
-    error: a.error ?? '',
-    url: a.monitor.url,
-    since: a.since,
-    downFor: String(a.downFor),
-    message: message(a),
-    link: a.link,
-  }
-  // Inside JSON, values are escaped (without the surrounding quotes) so the template stays valid.
-  return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (all, key: string) => {
-    if (!(key in values)) return all
-    const v = values[key as keyof typeof values]
-    return json ? JSON.stringify(v).slice(1, -1) : v
-  })
-}
-
-async function send(event: H3Event, c: ChannelConfig, a: MonitorAlert) {
-  const text = message(a)
-  const details = [a.error && a.kind !== 'up' ? `Error: ${a.error}` : '', a.link].filter(Boolean).join('\n')
+async function send(event: H3Event, c: ChannelConfig, a: Alert) {
+  const m = alertMessage(a)
+  const { text, details } = m
   const post = async (url: string, init: RequestInit, checkUrl = true) => {
     if (checkUrl) {
       const problem = await webhookUrlProblem(url)
@@ -129,16 +102,25 @@ async function send(event: H3Event, c: ChannelConfig, a: MonitorAlert) {
       return post(c.url, json({ text: `${text}\n\n${details}` }))
     case 'telegram':
       return post(`https://api.telegram.org/bot${c.botToken}/sendMessage`, json({ chat_id: c.chatId, text: `${text}\n${details}`, disable_web_page_preview: true }), false)
-    case 'ntfy':
+    case 'ntfy': {
+      // The body is the message without the link, which ntfy opens on a tap (`click`).
+      const body = a.kind === 'ticket' || a.kind === 'summary' ? `${text}\n${details.replace(a.link, '')}` : `${text}\n${a.error && a.kind !== 'up' ? `Error: ${a.error}` : ''}`
       return post(c.url, {
         method: 'POST',
-        headers: { title: `Ticketer: ${a.monitor.name}`, priority: a.kind === 'up' || a.kind === 'test' ? 'default' : c.priority, tags: a.kind === 'up' ? 'green_circle' : 'red_circle', click: a.link, ...(c.token ? { authorization: `Bearer ${c.token}` } : {}) },
-        body: `${text}\n${a.error && a.kind !== 'up' ? `Error: ${a.error}` : ''}`.trim(),
+        headers: {
+          title: m.title,
+          priority: m.tone === 'ok' || m.tone === 'info' ? 'default' : c.priority,
+          tags: m.tone === 'ok' ? 'green_circle' : m.tone === 'warning' ? 'warning' : a.kind === 'ticket' || a.kind === 'summary' ? 'rotating_light' : 'red_circle',
+          click: a.link,
+          ...(c.token ? { authorization: `Bearer ${c.token}` } : {}),
+        },
+        body: body.trim(),
       })
+    }
     case 'whatsapp':
       for (const to of c.to) {
         const body = c.template
-          ? { messaging_product: 'whatsapp', to: to.replace(/^\+/, ''), type: 'template', template: { name: c.template, language: { code: c.language }, components: [{ type: 'body', parameters: [{ type: 'text', text: a.monitor.name }, { type: 'text', text: text }] }] } }
+          ? { messaging_product: 'whatsapp', to: to.replace(/^\+/, ''), type: 'template', template: { name: c.template, language: { code: c.language }, components: [{ type: 'body', parameters: [{ type: 'text', text: m.subject }, { type: 'text', text: text }] }] } }
           : { messaging_product: 'whatsapp', to: to.replace(/^\+/, ''), type: 'text', text: { body: `${text}\n${details}` } }
         await post(`https://graph.facebook.com/v21.0/${c.phoneNumberId}/messages`, { ...json(body), headers: { 'content-type': 'application/json', authorization: `Bearer ${c.accessToken}` } }, false)
       }
@@ -158,22 +140,22 @@ async function send(event: H3Event, c: ChannelConfig, a: MonitorAlert) {
       return
     case 'apprise':
       return post(`${c.url.replace(/\/+$/, '')}/notify${c.key ? `/${encodeURIComponent(c.key)}` : ''}`, {
-        ...json({ ...(c.urls ? { urls: c.urls } : {}), title: `Ticketer: ${a.monitor.name}`, body: `${text}\n${details}`, type: a.kind === 'up' || a.kind === 'test' ? 'success' : 'failure' }),
+        ...json({ ...(c.urls ? { urls: c.urls } : {}), title: m.title, body: `${text}\n${details}`, type: m.tone === 'ok' ? 'success' : m.tone === 'warning' ? 'warning' : m.tone === 'info' ? 'info' : 'failure' }),
         headers: { 'content-type': 'application/json', ...(c.token ? { authorization: `Bearer ${c.token}` } : {}) },
       })
     case 'webhook': {
       const id = `alert_${ulid().toLowerCase()}`
       const timestamp = Math.floor(Date.now() / 1000)
-      const body = JSON.stringify({ type: `monitor.${a.kind}`, timestamp: new Date().toISOString(), data: a })
+      const body = JSON.stringify({ type: m.webhookType, timestamp: new Date().toISOString(), data: a })
       return post(c.url, { method: 'POST', headers: { 'content-type': 'application/json', 'webhook-id': id, 'webhook-timestamp': String(timestamp), 'webhook-signature': await signWebhook(c.secret!, id, timestamp, body) }, body })
     }
     case 'http': {
       const isJson = Object.entries(c.headers).some(([k, v]) => k.toLowerCase() === 'content-type' && v.includes('json'))
-      const headers = Object.fromEntries(Object.entries(c.headers).map(([k, v]) => [k, fill(v, a, false)]))
-      return post(fill(c.url, { ...a, monitor: { ...a.monitor, name: encodeURIComponent(a.monitor.name) } }, false), {
+      const headers = Object.fromEntries(Object.entries(c.headers).map(([k, v]) => [k, fillAlertTemplate(v, m.values, 'text')]))
+      return post(fillAlertTemplate(c.url, m.values, 'url'), {
         method: c.method,
         headers,
-        ...(c.method === 'GET' ? {} : { body: fill(c.body, a, isJson) }),
+        ...(c.method === 'GET' ? {} : { body: fillAlertTemplate(c.body, m.values, isJson ? 'json' : 'text') }),
       })
     }
   }
@@ -188,48 +170,263 @@ async function loadConfig(row: typeof schema.alertChannels.$inferSelect): Promis
   return parsed.success ? parsed.data : null
 }
 
+// --- the queue -------------------------------------------------------------------------------------------------------
+
 export interface AlertResult {
+  /** The channel. */
   id: number
   name: string
   ok: boolean
   error: string | null
+  /** Failed and won't be tried again. */
+  gaveUp: boolean
+}
+
+export type NewDelivery = { channelId: number; kind: DeliveryRow['kind']; subject: string; alert: Alert; status?: 'pending' | 'held' | 'skipped'; maxAttempts?: number; note?: string }
+
+/** Adds deliveries; pending ones are leased, so the job leaves them to whoever sends them now (`sendDeliveries`). */
+export async function queueDeliveries(rows: NewDelivery[]): Promise<DeliveryRow[]> {
+  if (!rows.length) return []
+  const now = Date.now()
+  const values = rows.map((r, i) => ({
+    // Same millisecond, still in order.
+    id: ulid(now + i),
+    channelId: r.channelId,
+    kind: r.kind,
+    subject: r.subject,
+    alert: r.alert as unknown as Record<string, unknown>,
+    status: r.status ?? 'pending',
+    maxAttempts: r.maxAttempts ?? ALERT_ATTEMPTS,
+    nextAttemptAt: (r.status ?? 'pending') === 'pending' ? new Date(now + LEASE_MS) : null,
+    lastError: r.note ?? null,
+    createdAt: new Date(now),
+  }))
+  return inChunks(values, rowsPerInsert(schema.alertDeliveries), (part) => db.insert(schema.alertDeliveries).values(part).returning())
+}
+
+/** A newer alert about the same thing replaces those still waiting for a retry. */
+export async function supersedeDeliveries(subject: string) {
+  await db
+    .update(schema.alertDeliveries)
+    .set({ status: 'skipped', nextAttemptAt: null, lastError: 'Replaced by a newer alert' })
+    .where(and(eq(schema.alertDeliveries.subject, subject), eq(schema.alertDeliveries.status, 'pending')))
+}
+
+/** One try at one delivery: records the outcome on the delivery and the channel. Never throws. */
+async function attempt(event: H3Event, d: DeliveryRow, channel: ChannelRow): Promise<AlertResult> {
+  const now = Date.now()
+  const attempts = d.attempts + 1
+  try {
+    const config = await loadConfig(channel)
+    if (!config) throw new Error('The channel’s settings can’t be read')
+    await send(event, config, d.alert as unknown as Alert)
+    await db.update(schema.alertDeliveries).set({ status: 'sent', attempts, nextAttemptAt: null, lastError: null, sentAt: new Date(now) }).where(eq(schema.alertDeliveries.id, d.id))
+    await db.update(schema.alertChannels).set({ lastSentAt: new Date(now), lastError: null }).where(eq(schema.alertChannels.id, channel.id))
+    return { id: channel.id, name: channel.name, ok: true, error: null, gaveUp: false }
+  } catch (error) {
+    const message = (error instanceof Error ? error.message : String(error)).slice(0, 300)
+    const again = attempts < d.maxAttempts
+    log.warn('alert failed', { channel: channel.id, type: channel.type, kind: d.kind, attempt: attempts, error: message })
+    await db
+      .update(schema.alertDeliveries)
+      .set({ status: again ? 'pending' : 'failed', attempts, nextAttemptAt: again ? new Date(alertRetryAt(now, attempts)) : null, lastError: message })
+      .where(eq(schema.alertDeliveries.id, d.id))
+    await db.update(schema.alertChannels).set({ lastError: message }).where(eq(schema.alertChannels.id, channel.id))
+    return { id: channel.id, name: channel.name, ok: false, error: message.slice(0, 200), gaveUp: !again }
+  }
+}
+
+/** Sends deliveries now, in parallel, and returns how each did. Disabled and deleted channels are skipped. */
+export async function sendDeliveries(event: H3Event, rows: DeliveryRow[]): Promise<AlertResult[]> {
+  const pending = rows.filter((r) => r.status === 'pending')
+  if (!pending.length) return []
+  const channels = await db.select().from(schema.alertChannels).where(inList(schema.alertChannels.id, [...new Set(pending.map((r) => r.channelId))]))
+  const byId = new Map(channels.map((c) => [c.id, c]))
+  const results = await Promise.all(
+    pending.map(async (d) => {
+      const channel = byId.get(d.channelId)
+      if (!channel?.enabled) {
+        await skip(d.id, 'The channel is off')
+        return null
+      }
+      return attempt(event, d, channel)
+    }),
+  )
+  return results.filter((r): r is AlertResult => !!r)
+}
+
+async function skip(id: string, reason: string) {
+  await db.update(schema.alertDeliveries).set({ status: 'skipped', nextAttemptAt: null, lastError: reason }).where(eq(schema.alertDeliveries.id, id))
+}
+
+/** Queues an alert for each enabled channel of `channelIds` and sends it now; the job retries the failures. */
+export async function sendAlerts(event: H3Event, channelIds: number[], input: { kind: DeliveryRow['kind']; subject: string; alert: Alert; maxAttempts?: number }): Promise<AlertResult[]> {
+  if (!channelIds.length) return []
+  const channels = await db.select().from(schema.alertChannels).where(inList(schema.alertChannels.id, channelIds))
+  const rows = await queueDeliveries(channels.filter((c) => c.enabled).map((c) => ({ channelId: c.id, kind: input.kind, subject: input.subject, alert: input.alert, maxAttempts: input.maxAttempts })))
+  return sendDeliveries(event, rows)
 }
 
 /**
- * Sends an alert to channels and returns how each enabled one did, so the caller can retry the failures. Failures
- * are also recorded on the channel, never thrown. Disabled and deleted channels are skipped.
+ * Tells admins a channel couldn't send a ticket page: once an hour per channel and kind of notice, so a flood of
+ * tickets to a broken channel is one notification, not one per ticket.
  */
-export async function sendAlerts(event: H3Event, channelIds: number[], alert: MonitorAlert): Promise<AlertResult[]> {
-  if (!channelIds.length) return []
-  const rows = await db.select().from(schema.alertChannels).where(inList(schema.alertChannels.id, channelIds))
-  return Promise.all(
-    rows
-      .filter((r) => r.enabled)
-      .map(async (row) => {
-        try {
-          const config = await loadConfig(row)
-          if (!config) throw new Error('The channel’s settings can’t be read')
-          await send(event, config, alert)
-          await db.update(schema.alertChannels).set({ lastSentAt: new Date(), lastError: null }).where(eq(schema.alertChannels.id, row.id))
-          return { id: row.id, name: row.name, ok: true, error: null }
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error)
-          log.warn('alert failed', { channel: row.id, type: row.type, error: message })
-          await db.update(schema.alertChannels).set({ lastError: message.slice(0, 300) }).where(eq(schema.alertChannels.id, row.id))
-          return { id: row.id, name: row.name, ok: false, error: message.slice(0, 200) }
-        }
-      }),
-  )
+export async function noticeChannelFailures(event: H3Event, results: AlertResult[], what: string, gaveUp = false) {
+  for (const r of results.filter((x) => !x.ok && x.gaveUp === gaveUp)) {
+    const { allowed } = await hitRateLimit(`alert-notice:${gaveUp ? 'gave-up' : 'failed'}:${r.id}`, 1, HOUR)
+    if (!allowed) continue
+    await notify(event, await adminIds(), {
+      type: 'monitor',
+      message: gaveUp ? `Alert channel “${r.name}” couldn’t send ${what} after ${ALERT_ATTEMPTS} tries: ${r.error}` : `Alert channel “${r.name}” couldn’t send ${what}; Ticketer will retry. ${r.error}`,
+      link: '/monitoring?tab=channels',
+    })
+  }
 }
 
-/** Sends a test alert to one channel and throws its error, for Send test. */
-export async function testChannel(event: H3Event, id: number) {
+const RANK = { Default: 0, Urgent: 1, Emergency: 2 } as const
+
+/** Why a retry is no longer wanted, or null. */
+async function staleReason(d: DeliveryRow, channel: ChannelRow | undefined, cache: { monitors: Map<number, typeof schema.monitors.$inferSelect | null>; tickets: Map<number, { status: string; urgency: TicketUrgency } | null> }) {
+  if (!channel?.enabled) return 'The channel is off'
+  const [type, rawId] = d.subject.split(':')
+  const id = Number(rawId)
+  if (d.kind === 'monitor' && type === 'monitor') {
+    if (!cache.monitors.has(id)) cache.monitors.set(id, (await db.query.monitors.findFirst({ where: eq(schema.monitors.id, id) })) ?? null)
+    const m = cache.monitors.get(id)
+    const alert = d.alert as unknown as MonitorAlert
+    // Channels taken off the monitor since are dropped, and so is the alert once the monitor is paused or, for a down
+    // alert, no longer down.
+    if (!m || !m.enabled) return 'The monitor is paused or deleted'
+    if (!m.channelIds.includes(d.channelId)) return 'The channel was taken off the monitor'
+    if (alert.kind === 'down' && m.state !== 'down') return 'The monitor is no longer down'
+  }
+  if (d.kind === 'ticket' && type === 'ticket') {
+    if (!cache.tickets.has(id)) cache.tickets.set(id, (await db.query.tickets.findFirst({ where: eq(schema.tickets.id, id), columns: { status: true, urgency: true } })) ?? null)
+    const t = cache.tickets.get(id)
+    const alert = d.alert as unknown as TicketAlert
+    if (!t) return 'The ticket was deleted'
+    if (t.status === 'Resolved' || t.status === 'Closed') return 'The ticket is resolved'
+    if (RANK[t.urgency] < RANK[alert.urgency]) return 'The ticket’s urgency was lowered'
+    if (!channelTakesTicket(channel.tickets, alert.urgency)) return 'The channel no longer takes these tickets'
+  }
+  return null
+}
+
+/** Retries from before the queue (`monitors.alert_retry`) move onto it, once, after an upgrade. */
+async function adoptLegacyRetries() {
+  const legacy = await db.select().from(schema.monitors).where(isNotNull(schema.monitors.alertRetry))
+  for (const m of legacy) {
+    const retry = m.alertRetry!
+    const rows = await queueDeliveries(retry.channelIds.map((channelId) => ({ channelId, kind: 'monitor' as const, subject: `monitor:${m.id}`, alert: retry.alert })))
+    if (rows.length) {
+      await db
+        .update(schema.alertDeliveries)
+        .set({ attempts: retry.attempts, nextAttemptAt: new Date(retry.nextAt) })
+        .where(inList(schema.alertDeliveries.id, rows.map((r) => r.id)))
+    }
+    await db.update(schema.monitors).set({ alertRetry: null }).where(eq(schema.monitors.id, m.id))
+  }
+}
+
+/**
+ * Ends pauses: a channel that held ticket pages over its limit gets one summary of how many arrived, once the pause
+ * (`CHANNEL_WINDOW_MS` after the pause summary) is over.
+ */
+async function releaseHeldPages(event: H3Event) {
+  const held = await db
+    .select({ channelId: schema.alertDeliveries.channelId, count: sql<number>`count(*)`, last: max(schema.alertDeliveries.createdAt) })
+    .from(schema.alertDeliveries)
+    .where(eq(schema.alertDeliveries.status, 'held'))
+    .groupBy(schema.alertDeliveries.channelId)
+  if (!held.length) return
+  const now = Date.now()
+  const pauses = await db
+    .select({ channelId: schema.alertDeliveries.channelId, at: max(schema.alertDeliveries.createdAt) })
+    .from(schema.alertDeliveries)
+    .where(and(inList(schema.alertDeliveries.channelId, held.map((h) => h.channelId)), eq(schema.alertDeliveries.kind, 'summary'), eq(schema.alertDeliveries.subject, 'pause')))
+    .groupBy(schema.alertDeliveries.channelId)
+  const link = (await knownPublicUrl('/tickets')) ?? sitePath('/tickets')
+  for (const h of held) {
+    const pausedAt = pauses.find((p) => p.channelId === h.channelId)?.at
+    if (pausedAt && now - new Date(pausedAt).getTime() < CHANNEL_WINDOW_MS) continue
+    await db
+      .update(schema.alertDeliveries)
+      .set({ status: 'skipped', lastError: 'Summed up after a pause' })
+      .where(and(eq(schema.alertDeliveries.channelId, h.channelId), eq(schema.alertDeliveries.status, 'held'), lte(schema.alertDeliveries.createdAt, new Date(now))))
+    const alert: SummaryAlert = { kind: 'summary', reason: 'release', count: Number(h.count), until: null, link }
+    await sendDeliveries(event, await queueDeliveries([{ channelId: h.channelId, kind: 'summary', subject: 'release', alert }]))
+  }
+}
+
+/** The every-minute job: sends deliveries that are due again, and summaries for channels whose pause ended. */
+export async function processDueAlerts(event: H3Event) {
+  await adoptLegacyRetries()
+  await releaseHeldPages(event)
+  const now = new Date()
+  const due = await db
+    .select()
+    .from(schema.alertDeliveries)
+    .where(and(eq(schema.alertDeliveries.status, 'pending'), lte(schema.alertDeliveries.nextAttemptAt, now)))
+    .orderBy(asc(schema.alertDeliveries.nextAttemptAt))
+    .limit(MAX_PER_RUN)
+  if (!due.length) return { retried: 0 }
+  const channels = await db.select().from(schema.alertChannels).where(inList(schema.alertChannels.id, [...new Set(due.map((d) => d.channelId))]))
+  const cache = { monitors: new Map(), tickets: new Map() }
+  let retried = 0
+  for (const d of due) {
+    // Claim it: another run (or a slow first send) mustn't send it too.
+    const [claimed] = await db
+      .update(schema.alertDeliveries)
+      .set({ nextAttemptAt: new Date(now.getTime() + LEASE_MS) })
+      .where(and(eq(schema.alertDeliveries.id, d.id), eq(schema.alertDeliveries.status, 'pending'), lte(schema.alertDeliveries.nextAttemptAt, now)))
+      .returning()
+    if (!claimed) continue
+    const channel = channels.find((c) => c.id === d.channelId)
+    const stale = await staleReason(claimed, channel, cache)
+    if (stale) {
+      await skip(d.id, stale)
+      continue
+    }
+    const result = await attempt(event, claimed, channel!)
+    retried++
+    if (result.ok) log.info('alert retried', { channel: channel!.id, kind: d.kind, subject: d.subject, attempt: claimed.attempts + 1 })
+    else if (result.gaveUp) {
+      log.warn('alert retries used up', { channel: channel!.id, kind: d.kind, subject: d.subject })
+      // Monitors told admins at the first failure, as before; a ticket page that never arrived is worth one more notice.
+      if (d.kind !== 'monitor') await noticeChannelFailures(event, [result], d.kind === 'ticket' ? 'a page for an urgent ticket' : 'a summary of urgent tickets', true)
+    }
+  }
+  return { retried }
+}
+
+/** Housekeeping (hourly): deliveries are kept a week. */
+export async function pruneAlertDeliveries() {
+  await db.delete(schema.alertDeliveries).where(lte(schema.alertDeliveries.createdAt, new Date(Date.now() - 7 * 86_400_000)))
+}
+
+// --- test and admin page ---------------------------------------------------------------------------------------------
+
+/** Sends a test alert to one channel and throws its error, for Send test: a monitor alert, or an urgent ticket page. */
+export async function testChannel(event: H3Event, id: number, kind: 'monitor' | 'ticket' = 'monitor') {
   const row = await db.query.alertChannels.findFirst({ where: eq(schema.alertChannels.id, id) })
   if (!row) throw createError({ status: 404, message: 'Channel not found' })
   const config = await loadConfig(row)
   if (!config) throw createError({ status: 400, message: 'The channel’s settings can’t be read' })
+  const alert: Alert =
+    kind === 'ticket'
+      ? {
+          ...ticketAlertFor(
+            row.contentLevel,
+            { id: 0, reference: '01TESTEXAMPLE0000', title: 'Checkout fails for every customer', info: 'Since 09:40 every payment ends with “Something went wrong”. Customers can’t check out at all.', reporter: 'Jane Doe' },
+            'Emergency',
+            false,
+            publicUrl(event, '/tickets'),
+          ),
+          test: true,
+        }
+      : { kind: 'test', monitor: { id: 0, name: 'Example service', url: 'https://example.com' }, error: null, status: 200, since: new Date().toISOString(), downFor: 0, link: publicUrl(event, '/monitoring') }
   try {
-    await send(event, config, { kind: 'test', monitor: { id: 0, name: 'Example service', url: 'https://example.com' }, error: null, status: 200, since: new Date().toISOString(), downFor: 0, link: `${(await knownSiteOrigin()) ?? ''}/monitoring` })
+    await send(event, config, alert)
     await db.update(schema.alertChannels).set({ lastSentAt: new Date(), lastError: null }).where(eq(schema.alertChannels.id, id))
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
@@ -239,7 +436,7 @@ export async function testChannel(event: H3Event, id: number) {
 }
 
 /** Channels for the admin page: what kind, where to, never keys or tokens. */
-export async function toChannelDTOs(rows: (typeof schema.alertChannels.$inferSelect)[]): Promise<AlertChannelDTO[]> {
+export async function toChannelDTOs(rows: ChannelRow[]): Promise<AlertChannelDTO[]> {
   return Promise.all(
     rows.map(async (r) => {
       const c = await loadConfig(r)
@@ -249,7 +446,7 @@ export async function toChannelDTOs(rows: (typeof schema.alertChannels.$inferSel
         : c.type === 'telegram' ? `chat ${c.chatId}`
         : c.type === 'whatsapp' || c.type === 'twilio' ? c.to.join(', ')
         : new URL(c.url).host
-      return { id: r.id, name: r.name, type: r.type, enabled: r.enabled, target, lastSentAt: r.lastSentAt, lastError: r.lastError }
+      return { id: r.id, name: r.name, type: r.type, enabled: r.enabled, tickets: r.tickets, contentLevel: r.contentLevel, target, lastSentAt: r.lastSentAt, lastError: r.lastError }
     }),
   )
 }

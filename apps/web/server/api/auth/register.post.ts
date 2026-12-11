@@ -30,7 +30,8 @@ export default defineEventHandler(async (event) => {
     }
     role = found.invite.role
     inviteId = found.invite.id
-  } else if (await isFirstAccount()) {
+  } else if (!isManaged(event) && (await isFirstAccount())) {
+    // Managed workspaces get their owner from the control plane instead (POST /api/managed/owner).
     role = 'admin'
   } else {
     const mode = await getSignupMode()
@@ -39,6 +40,9 @@ export default defineEventHandler(async (event) => {
     await requireCaptcha(event)
     role = mode
   }
+
+  // Managed plans: the new account's seat or viewer place (no limit when self-hosted).
+  await assertRoleWithinPlan(event, role)
 
   const taken = await db.query.users.findFirst({
     where: and(
@@ -68,7 +72,7 @@ export default defineEventHandler(async (event) => {
     : await db.insert(schema.users).values({ id: ulid(), ...values }).returning()
 
   if (inviteId !== undefined) await markInviteAccepted(inviteId, user!.id)
-  await startSession(event, user!)
+  await startSession(event, user!, { verified: true })
   await audit(event, 'user.registered', { type: 'user', id: user!.id, name: user!.email }, { role, via: inviteId !== undefined ? 'invite' : role === 'admin' && !input.invite ? 'first_account' : 'open_sign_up' }, { actor: personActor(user!) })
   return toPublicUser(user!)
 })

@@ -4,6 +4,9 @@
  *
  *   node scripts/ci/smoke.mjs <base-url> [--seed] [--state <file>]
  *
+ * <base-url> is where Ticketer is served, with its base path if it has one: http://localhost:3000 or
+ * http://localhost:3000/acme (NUXT_APP_BASE_URL=/acme/).
+ *
  * --seed   Only the long-standing basics (sign up, a support chat, a ticket, a reply), so it also runs against the
  *          base branch's build in the upgrade test. Writes what it made to --state.
  * default  The full journey, and, with --state, checks that what --seed made is still there (after migrations).
@@ -21,13 +24,17 @@ if (!base) {
   process.exit(2)
 }
 
+const origin = new URL(base).origin
+// The base path, without a trailing slash: '' when served at /.
+const basePath = new URL(base).pathname.replace(/\/$/, '')
+
 const ADMIN = { email: 'smoke-admin@example.com', name: 'smoke_admin', password: 'smoke-password-123' }
 
 /** A client with its own cookies, like a browser. */
 function client(label) {
   const jar = new Map()
   async function call(method, path, body, { expect = [200], form = false } = {}) {
-    const headers = { origin: base, cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') }
+    const headers = { origin, cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') }
     let payload
     if (body !== undefined && form) {
       payload = new FormData()
@@ -38,6 +45,10 @@ function client(label) {
     }
     const res = await fetch(base + path, { method, headers, body: payload, redirect: 'manual' })
     for (const line of res.headers.getSetCookie()) {
+      const cookiePath = /;\s*path=([^;]*)/i.exec(line)?.[1]
+      if (cookiePath && cookiePath !== (basePath || '/') && !cookiePath.startsWith(`${basePath}/`)) {
+        throw new Error(`${label}: ${method} ${path} set a cookie outside ${basePath || '/'}: ${line.split(';')[0].split('=')[0]}; Path=${cookiePath}`)
+      }
       const [pair] = line.split(';')
       const i = pair.indexOf('=')
       jar.set(pair.slice(0, i), pair.slice(i + 1))
@@ -161,6 +172,7 @@ await check('search, the audit log and the main pages answer', async () => {
   for (const page of ['/', '/tickets', `/tickets/${ticketId}`, '/conversations', '/settings']) {
     const res = await admin.call('GET', page)
     assert(typeof res.data === 'string' && res.data.includes('<html'), `${page} did not render`)
+    assert(res.data.includes(`${basePath}/_nuxt/`), `${page} does not load its scripts from ${basePath}/_nuxt/`)
   }
 })
 

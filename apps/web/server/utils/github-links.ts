@@ -5,7 +5,7 @@ import { translateSyncedLinks } from '../../shared/utils/github-links'
 
 export async function githubContextLinks(event: H3Event, text: string, direction: 'github' | 'ticketer') {
   if (!text.includes('http')) return text
-  const origin = (await knownSiteOrigin()) ?? siteOrigin(event)
+  const site = (await knownPublicUrl('/')) ?? publicUrl(event, '/')
   const rows = await db.select({
     taskId: schema.tasks.id,
     projectKey: schema.projects.key,
@@ -18,7 +18,7 @@ export async function githubContextLinks(event: H3Event, text: string, direction
   if (!candidates.length) return text
   const comments = await db.select({ id: schema.taskComments.id, taskId: schema.taskComments.taskId, githubId: schema.taskComments.githubCommentId })
     .from(schema.taskComments).where(inList(schema.taskComments.taskId, candidates.map(row => row.taskId)))
-  return translateSyncedLinks(text, origin, candidates.map(row => ({
+  return translateSyncedLinks(text, site, candidates.map(row => ({
     ...row,
     comments: comments.filter(comment => comment.taskId === row.taskId && comment.githubId !== null)
       .map(comment => ({ id: comment.id, githubId: comment.githubId! })),

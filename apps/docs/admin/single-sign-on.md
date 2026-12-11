@@ -18,7 +18,8 @@ secret.
 ## Register Ticketer at your provider
 
 1. In Ticketer, go to **Settings** > **Sign-in** and copy the **Callback URL**. It's your site's address followed by
-   `/auth/oidc/callback`, for example `https://tickets.example.com/auth/oidc/callback`.
+   `/auth/oidc/callback`, for example `https://tickets.example.com/auth/oidc/callback`. Under a path set with
+   `NUXT_APP_BASE_URL`, the path comes first: `https://example.com/support/auth/oidc/callback`.
 2. At your provider, create an OpenID Connect application:
    - Client type: confidential (with a client secret). A public client without a secret also works.
    - Redirect URI: the **Callback URL**.
@@ -125,10 +126,11 @@ be changed there. Fields you don't pin stay editable.
 | `NUXT_OIDC_ROLE_GROUPS` | **Groups to roles** | None. Format: `admin:ticketer-admins,member:staff` |
 | `NUXT_OIDC_ONLY` | **Single sign-on only** | `false` |
 | `NUXT_OIDC_ALLOW_PASSWORD` | None: overrides **Single sign-on only** | `false`. See [If nobody can get in](#if-nobody-can-get-in). |
-| `NUXT_OIDC_REDIRECT_URL` | None | `<origin>/auth/oidc/callback` |
+| `NUXT_OIDC_REDIRECT_URL` | None | `<origin><base path>auth/oidc/callback` |
 
 Set `NUXT_OIDC_REDIRECT_URL` only when a proxy hides the public address from Ticketer. Ticketer builds the callback URL
-from the request's host and the `X-Forwarded-Proto` header.
+from the request's host, the `X-Forwarded-Proto` header and `NUXT_APP_BASE_URL`, so the person returns to the host
+they started on.
 
 ::: warning
 A client secret entered in Settings is stored encrypted with a key derived from `NUXT_APP_SECRET`. If that secret
@@ -155,6 +157,20 @@ changes, Settings shows a problem and you have to enter the client secret again.
 - Entra ID tokens don't include an `email_verified` claim. As a result, Ticketer doesn't link existing accounts with
   the same email (those people see `oidc_unverified_email`) and doesn't apply pending invitations. New accounts get
   their role from group mappings or **Role for new people**.
+
+## On a hosted service
+
+If a hosting service runs your workspace, it may preset sign-in with its own accounts: the sign-in page shows
+**Continue with** *the service* next to the password form, and **Enable single sign-on**, the issuer, client and name
+are marked **Managed by** *the service*. Who gets in, group mapping and **Single sign-on only** are still yours to
+choose. See [Run Ticketer as a hosted service](/guide/managed-mode).
+
+## Two-factor sign-in with single sign-on
+
+Ticketer doesn't ask single sign-on accounts for a second factor: turn on two-factor (MFA) at your identity provider.
+Accounts that sign in with a password, such as admins using `/auth/login?password` as a break-glass, can still use
+Ticketer's own [two-factor sign-in](/admin/two-factor). While **Single sign-on only** is on, **Sign in with a passkey**
+works for admins only, like password sign-in.
 
 ## What's next
 

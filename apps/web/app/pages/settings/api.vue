@@ -14,6 +14,7 @@ interface AdminTokenView {
 }
 
 const toast = useToast()
+const sitePaths = useSitePaths()
 const { data, refresh } = await useFetch<{ enabled: boolean; tokens: AdminTokenView[] }>('/api/settings/api', { default: () => ({ enabled: true, tokens: [] }) })
 
 async function setEnabled(enabled: boolean) {
@@ -44,7 +45,7 @@ async function revoke(token: AdminTokenView) {
         People on the team can create access tokens under Account to use the
         <ULink to="https://chiballc.github.io/Ticketer/integrate/api" target="_blank" class="text-primary">Ticketer API</ULink>
         from scripts and other tools. A token can only do what its owner can, within the scopes it was given. The API's description is at
-        <ULink to="/api/v1/openapi.json" target="_blank" external class="font-mono text-xs text-primary">/api/v1/openapi.json</ULink>.
+        <ULink :to="sitePaths.path('/api/v1/openapi.json')" target="_blank" external class="font-mono text-xs text-primary">{{ sitePaths.path('/api/v1/openapi.json') }}</ULink>.
       </p>
     </div>
 

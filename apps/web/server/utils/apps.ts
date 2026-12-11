@@ -59,7 +59,9 @@ export async function fetchManifest(url: string): Promise<AppManifest> {
   if (problem) throw createError({ status: 400, message: `Manifest address: ${problem}` })
   let response: Response
   try {
-    response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10_000), headers: { accept: 'application/json' } })
+    // Redirects aren't followed (they could lead to a private address). Workers refuse redirect: 'error', so a
+    // redirect comes back as a 3xx answer and is refused by the status check below.
+    response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(10_000), headers: { accept: 'application/json' } })
   } catch (error) {
     throw createError({ status: 400, message: `Couldn't fetch the manifest: ${error instanceof Error ? error.message : String(error)}` })
   }

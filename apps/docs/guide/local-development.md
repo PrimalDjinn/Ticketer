@@ -71,14 +71,94 @@ or Worker answers its first request.
 
 Both builds write to `apps/web/.output/`, so the second build replaces the first.
 
-## Check types and run tests
+## Check your changes
 
-```bash
-pnpm typecheck
-pnpm test
+| Command | What it checks |
+| --- | --- |
+| `pnpm lint` | [oxlint](https://oxc.rs/docs/guide/usage/linter) on the code, `v-html` in Vue templates, and file naming (below) |
+| `pnpm format:check` | That files your branch adds are formatted with Prettier. `pnpm format` formats them. |
+| `pnpm typecheck` | Types, with `vue-tsc` |
+| `pnpm test` | Unit tests (Vitest, `*.test.ts` in `apps/web`) and the tests of the repository scripts |
+| `pnpm e2e` | The support journey in a real browser, against the Node build (below) |
+| `pnpm syncpack` | That every app asks for the same version of a shared dependency |
+
+CI runs all of them except `pnpm e2e` on every push and pull request, and `pnpm e2e` on pull requests to `staging`.
+
+### Lint rules
+
+`.oxlintrc.json` turns on oxlint's correctness and suspicious rules. Two rules come from the [code rules](https://github.com/ChibaLLC/Ticketer/blob/main/AGENTS.md#code-rules):
+
+- Code in `apps/web/app`, `apps/web/server` and `apps/web/shared` can't import Node modules (`node:fs`, `path` and
+  the like), because the server also runs on Cloudflare Workers.
+- Vue templates can't use `v-html`. Render text people write with `<MDC>` instead.
+
+To allow a single exception, add a comment that says why, on the line before:
+
+```ts
+// oxlint-disable-next-line no-restricted-imports -- Node only: returns early on Workers
 ```
 
-CI runs the type check, the tests and both builds on every push and pull request.
+```vue
+<!-- lint-allow v-html: an SVG icon we ship -->
+```
+
+### Formatting
+
+Prettier settings are in `.prettierrc.json`: no semicolons, single quotes, 120 columns. Most existing files predate
+them, so only files a branch adds are checked; formatting an existing file would conflict with every open branch.
+Existing files get one full reformat later, when few branches are open (`node scripts/lint/format-new.mjs --all`
+lists them).
+
+### File naming
+
+`pnpm lint:structure` asks for a folder when sibling files share a prefix: three files like `ticket-labels.ts`,
+`ticket-links.ts` and `ticket-merge.ts` belong in `ticket/`. Pages, API routes, migrations and other files whose names
+are URLs or load order are exempt, in `.structurelint.json`. Families that existed before the check are listed in
+`scripts/structure/baseline.json` and pass until a new file joins them. See `scripts/structure/README.md`.
+
+### Unit tests
+
+Unit tests use [Vitest](https://vitest.dev). Name a file `*.test.ts` and put it in `apps/web/tests/`, or next to the
+code in `apps/web/shared/` or `apps/web/server/`. Tests that need the Nuxt runtime (components, auto-imports) are
+named `*.nuxt.test.ts`; they run in a Nuxt environment, which takes about a minute to start.
+
+### End-to-end tests
+
+The tests in `apps/web/e2e/` drive Chromium through the support journey: the first admin signs up, a visitor chats,
+the team replies and creates a ticket, and the comment box and the command palette work.
+
+1. Install Chromium once:
+
+   ```bash
+   pnpm --filter @ticketer/web exec playwright install chromium
+   ```
+
+   On Linux, Chromium needs system libraries. `playwright install --with-deps chromium` installs them, with `sudo`.
+
+2. Build the Node server, then run the tests:
+
+   ```bash
+   pnpm build:node
+   pnpm e2e
+   ```
+
+The tests start `apps/web/.output/server/index.mjs` on port 3150 with a new database in your temporary folder. Set
+`E2E_PORT` or `E2E_DB` to change them, or `PLAYWRIGHT_BASE_URL` to test a server you started on an empty database.
+
+### Git hooks
+
+`pnpm install` sets up two Git hooks (not in CI):
+
+- Before a commit: oxlint and the template check on staged files, Prettier on files the commit adds, and the
+  file-naming check.
+- On the commit message: [Conventional Commits](https://www.conventionalcommits.org), `type(scope): what changed`,
+  with type `feat`, `fix`, `docs`, `chore`, `ci`, `deps`, `deps-dev`, `refactor`, `test`, `perf`, `build`, `rfc` or
+  `revert`. Merge commits pass.
+
+Set `SKIP_INSTALL_SIMPLE_GIT_HOOKS=1` before `pnpm install` to leave your hooks alone, or `SKIP_SIMPLE_GIT_HOOKS=1`
+to skip them for one commit.
+
+`pnpm knip` lists unused files and dependencies. It isn't part of CI; check what it finds before you remove anything.
 
 ## Work on these docs
 

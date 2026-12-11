@@ -22,9 +22,12 @@ export default defineEventHandler(async (event) => {
   }
   await clearRateLimit(limit[0]!.key)
   await db.update(schema.users).set({ passwordHash: await hashPassword(input.password) }).where(eq(schema.users.id, user.id))
-  // Outstanding reset links would otherwise still work, and so would other browsers signed in with the old password.
+  // Outstanding reset links would otherwise still work, and so would other browsers and apps signed in with the old
+  // password. The browser or app making the change stays signed in.
   await db.delete(schema.passwordResets).where(eq(schema.passwordResets.userId, user.id))
-  const signedOut = await revokeSessions(user.id, { except: await currentSessionId(event) })
+  const signedOut =
+    (await revokeSessions(user.id, { except: await currentSessionId(event) })) +
+    (await revokeAppGrants(user.id, { except: currentAppGrant(event) }))
   useLogger('auth').info('password changed', { userId: user.id, signedOut })
   await audit(event, 'account.password_changed', { type: 'user', id: user.id, name: user.email ?? displayName(user) }, { signedOut })
   return { ok: true, signedOut }

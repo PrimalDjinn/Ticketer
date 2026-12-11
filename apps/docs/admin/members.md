@@ -1,7 +1,8 @@
 # Manage members' accounts
 
 This page shows admins how to find people on **Members**, see when they were last active, change their display name,
-send them a password reset link, and suspend or reactivate their account.
+send them a password reset link, and suspend or reactivate their account. To see who uses two-factor sign-in (the
+**2FA** column) and reset it for someone, see [Require two-factor sign-in](/admin/two-factor).
 
 ## Before you begin
 
@@ -58,12 +59,15 @@ something.
 
 The row shows **Suspended**. From that moment:
 
-- they're signed out on every device, and can't sign in with a password, single sign-on, a reset link, or a login link
-  or launch link from another app;
+- they're signed out on every device, including the desktop and mobile app, and can't sign in with a password,
+  single sign-on, a reset link, or a login link or launch link from another app;
 - their access tokens and connected AI assistants are refused with `account_suspended`;
 - they can't be assigned tickets, tasks or support chats, or be @mentioned, and they get no push or notification
   email;
-- everything they wrote stays, under their name, and they stay assigned to their current work until you reassign it.
+- their open tickets (**Open** or **Pending**) and open support chats go back to the unassigned queue, so customers
+  aren't left waiting; the confirmation says how many;
+- their tasks stay assigned to them, marked **Suspended**, until you reassign them;
+- everything they wrote stays, under their name.
 
 You can't suspend yourself or the last admin who can sign in.
 
@@ -83,5 +87,6 @@ again and lifts its suspension. See [Command-line tool](/reference/cli).
 ## What's next
 
 - [Invite people and manage roles](/admin/invite-people)
+- [Require two-factor sign-in](/admin/two-factor)
 - [Delete accounts and personal data](/admin/delete-accounts)
 - [Roles and permissions](/reference/roles)

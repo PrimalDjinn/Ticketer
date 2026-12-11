@@ -45,14 +45,15 @@ export default defineEventHandler(async (event): Promise<ConversationMessageDTO>
     await notify(event, recipients.filter((uid) => uid !== user.id), {
       type: 'conversation',
       message: `${dto.authorName}${row.status === 'closed' ? ' reopened a conversation' : ''}: ${snippet}`,
+      summary: `${dto.authorName} ${row.status === 'closed' ? 'reopened a conversation' : 'sent a message'}`,
       link: conversationLink(updated, false),
     })
   } else if (input.internal) {
     if (updated.assigneeId && updated.assigneeId !== user.id) {
-      await notify(event, updated.assigneeId, { type: 'conversation', message: `${dto.authorName} added a note: ${snippet}`, link: conversationLink(updated, false) })
+      await notify(event, updated.assigneeId, { type: 'conversation', message: `${dto.authorName} added a note: ${snippet}`, summary: `${dto.authorName} added a note`, link: conversationLink(updated, false) })
     }
   } else if (updated.customerId !== user.id) {
-    await notify(event, updated.customerId, { type: 'conversation', message: `Support replied: ${snippet}`, link: conversationLink(updated, true) })
+    await notify(event, updated.customerId, { type: 'conversation', message: `Support replied: ${snippet}`, summary: 'Support replied', link: conversationLink(updated, true) })
   }
   return dto
 })

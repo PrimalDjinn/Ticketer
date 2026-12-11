@@ -22,8 +22,12 @@ services:
       NUXT_MAIL_FROM: ${NUXT_MAIL_FROM:-}
       # First admin, created on first start if no account has this email (or run: exec ticketer node scripts/admin.mjs)
       NUXT_ADMIN_EMAIL: ${NUXT_ADMIN_EMAIL:-}
-      # Which header holds the visitor's address behind a proxy: cloudflare (Tunnel), 1 (one reverse proxy), or unset
-      NUXT_TRUST_PROXY: ${NUXT_TRUST_PROXY:-}
+      # Required. Where the visitor's address comes from: none (nothing in front), 1 or 2 (reverse proxies), cloudflare
+      NUXT_TRUST_PROXY: ${NUXT_TRUST_PROXY:?Set NUXT_TRUST_PROXY to none, 1, 2 or cloudflare (see apps/docs/guide/docker.md)}
+      # Public address, the origin of links in emails (https://tickets.example.com)
+      NUXT_SITE_URL: ${NUXT_SITE_URL:-}
+      # Serve under a path such as /support/ behind a reverse proxy (default /)
+      NUXT_APP_BASE_URL: ${NUXT_APP_BASE_URL:-}
     ports:
       - "${TICKETER_BIND:-127.0.0.1}:${TICKETER_PORT:-3000}:3000"
     volumes:

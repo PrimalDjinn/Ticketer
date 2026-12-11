@@ -40,6 +40,6 @@ export default defineEventHandler(async (event) => {
   }
   const { tokenId } = await authenticateToken(event)
   if (found.endpoint.scope) requireApiScope(event, found.endpoint.scope)
-  event.context.params = { ...event.context.params, ...(path.match(found.pattern)?.groups ?? {}) }
+  event.context.params = { ...event.context.params, ...path.match(found.pattern)?.groups }
   return withIdempotency(event, `token:${tokenId}`, () => run(event, found.endpoint))
 })

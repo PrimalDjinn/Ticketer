@@ -67,7 +67,11 @@ Work flows from a feature branch to `staging`, and from `staging` to `main`:
 
 ## Before you open a pull request
 
-- `pnpm typecheck` and `pnpm test` pass.
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm test` pass. Don't reformat or rename existing files
+  you didn't otherwise change: other branches are open against them.
+- `pnpm e2e` passes (after `pnpm build:node`) when you changed something a person sees or does in the support journey:
+  sign-up, the support chat, tickets, the comment box or the command palette. Extend `apps/web/e2e/` for new journeys.
+- Commit messages follow Conventional Commits (`feat(scope): …`, `fix: …`); the commit-msg hook checks them.
 - `node scripts/ci/smoke.mjs <url>` passes against a running build (`pnpm build:node`, then start
   `apps/web/.output/server/index.mjs` with a throwaway `LIBSQL_URL`) when you changed server behaviour.
 - You ran the app (`pnpm dev`) and tried the change, including as a person outside the team when it touches tickets,

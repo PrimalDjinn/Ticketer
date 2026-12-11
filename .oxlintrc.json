@@ -1,0 +1,107 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // `pnpm lint` runs this. Correctness and suspicious rules are errors; the few below that fight this codebase's
+  // deliberate style are off, each with its reason. Silence a single false positive inline, with a reason:
+  //   // oxlint-disable-next-line rule-name -- why it is safe here
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vue"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2024": true
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/.nuxt/**",
+    "**/.output/**",
+    "**/.data/**",
+    "**/.wrangler/**",
+    "**/.vitepress/cache/**",
+    "**/.vitepress/dist/**",
+    "**/playwright-report/**",
+    "**/test-results/**"
+  ],
+  "rules": {
+    // Checks named imports against the generated `.nuxt` database schema (`hub:db`), which stays stale after a new
+    // migration until the next `nuxt prepare` or build. `pnpm typecheck` checks the same imports from fresh types.
+    "import/namespace": "off",
+    // Every sort/reverse in the code runs on a fresh copy ([...list], .filter(), .map()); toSorted() is no safer here.
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    // Small helpers sit next to the one function that uses them, on purpose.
+    "unicorn/consistent-function-scoping": "off",
+    // Drizzle's `orderBy: (t, { asc }) => …` and catch blocks' `message` shadow outer names harmlessly.
+    "no-shadow": "off",
+    // Runtime internals (`__env__`, `_internal`, readline's `_writeToOutput`) have the names they have.
+    "no-underscore-dangle": "off",
+    // One handler per WebSocket/EventSource/script element, assigned on creation.
+    "unicorn/prefer-add-event-listener": "off",
+    "unicorn/prefer-string-starts-ends-with": "off",
+    // `new Notification(…)` shows a notification; `new Intl.DateTimeFormat(…)` validates a time zone.
+    "no-new": "off",
+    // sortablejs's default export is the same Sortable class as its named export.
+    "import/no-named-as-default": "off",
+    // Stylesheets are imported for their side effect.
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+  },
+  "overrides": [
+    {
+      // AGENTS.md: server code also runs on Cloudflare Workers, so it uses web-standard APIs, not Node's.
+      // Node-only places carry an inline oxlint-disable comment saying why they are safe. Scripts, build config and
+      // tests run on Node only and are outside these globs.
+      "files": ["apps/web/server/**", "apps/web/shared/**", "apps/web/app/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "node:*",
+                  "fs",
+                  "fs/*",
+                  "path",
+                  "child_process",
+                  "os",
+                  "net",
+                  "tls",
+                  "http",
+                  "https",
+                  "dns",
+                  "dns/*",
+                  "crypto",
+                  "stream",
+                  "stream/*",
+                  "zlib",
+                  "worker_threads",
+                  "cluster",
+                  "readline",
+                  "vm"
+                ],
+                "message": "This code also runs on Cloudflare Workers: use web-standard APIs (fetch, crypto.subtle). For Node-only code, add an oxlint-disable comment saying why it is safe."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // Tests run on Node under Vitest.
+      "files": ["**/*.test.ts", "**/*.spec.ts", "apps/web/e2e/**"],
+      "rules": { "no-restricted-imports": "off" }
+    },
+    {
+      // `export {}` makes a declaration file a module, so its `declare module` blocks augment instead of replace.
+      "files": ["**/*.d.ts"],
+      "rules": { "unicorn/require-module-specifiers": "off" }
+    },
+    {
+      // A service worker's Client.postMessage() has no targetOrigin argument (that is Window.postMessage).
+      "files": ["apps/web/public/sw.js"],
+      "rules": { "unicorn/require-post-message-target-origin": "off" }
+    }
+  ]
+}

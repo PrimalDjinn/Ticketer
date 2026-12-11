@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, eq, gt, isNull, ne } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNull, ne } from 'drizzle-orm'
 import { blob } from 'hub:blob'
 import { db, schema } from 'hub:db'
 
@@ -79,7 +79,7 @@ export async function requestEmailChange(event: H3Event, user: UserRow, email: s
     tokenHash: await sha256(token),
     expiresAt: new Date(Date.now() + EMAIL_CHANGE_TTL_HOURS * 60 * 60_000),
   })
-  const link = `${siteOrigin(event)}/auth/confirm-email/${token}`
+  const link = publicUrl(event, `/auth/confirm-email/${token}`)
   const brand = brandName(await readBranding(), event)
   const sent = await sendMail(event, { to: email, subject: `Confirm your new ${brand} email address`, ...(await emailChangeMail(link, EMAIL_CHANGE_TTL_HOURS)) }).catch((error) => {
     log.error('email change mail failed', error instanceof Error ? error.message : error)
@@ -145,7 +145,7 @@ export async function sendPasswordReset(event: H3Event, user: Pick<UserRow, 'id'
   if (!user.email) return false
   const token = randomToken()
   await db.insert(schema.passwordResets).values({ userId: user.id, tokenHash: await sha256(token), expiresAt: new Date(Date.now() + 60 * 60 * 1000) })
-  const link = `${siteOrigin(event)}/auth/reset/${token}`
+  const link = publicUrl(event, `/auth/reset/${token}`)
   return sendMail(event, { to: user.email, subject: `Reset your ${brandName(await readBranding(), event)} password`, ...(await passwordResetMail(link)) })
 }
 
@@ -170,8 +170,7 @@ export async function setAvatar(user: Pick<UserRow, 'id' | 'avatarKey'>, file: F
   const bytes = new Uint8Array(await file.arrayBuffer())
   const type = sniffImageType(bytes.subarray(0, 16))
   if (!type) throw createError({ status: 415, message: 'Use a PNG, JPEG or WebP picture' })
-  const key = `avatars/${randomToken(16)}.${AVATAR_EXTENSIONS[type]}`
-  await blob.put(key, bytes, { contentType: type })
+  const key = await putBlob(`avatars/${randomToken(16)}.${AVATAR_EXTENSIONS[type]}`, bytes, { contentType: type })
   try {
     await db.update(schema.users).set({ avatarKey: key }).where(eq(schema.users.id, user.id))
   } catch (error) {
@@ -218,12 +217,35 @@ export async function suspendUser(target: UserRow, adminId: string) {
   if (target.suspendedAt) return target
   const [updated] = await db.update(schema.users).set({ suspendedAt: new Date(), suspendedById: adminId }).where(eq(schema.users.id, target.id)).returning()
   const sessions = await revokeSessions(target.id)
+  // The app's tokens are refused while suspended anyway; ending them also stops pushes to their phones.
+  await revokeAppGrants(target.id)
   // Pending links would otherwise still sign them in or change their account.
   await db.delete(schema.passwordResets).where(eq(schema.passwordResets.userId, target.id))
   await db.delete(schema.loginLinks).where(eq(schema.loginLinks.userId, target.id))
   await db.delete(schema.emailChanges).where(eq(schema.emailChanges.userId, target.id))
   log.info('account suspended', { userId: target.id, by: adminId, sessions })
   return updated!
+}
+
+/**
+ * A suspended person's open support work goes back to the team's unassigned queue, because customers are waiting on it
+ * (as Zendesk and Freshdesk do when an agent leaves). Tasks stay assigned: they show the assignee as suspended until
+ * someone reassigns them.
+ */
+export async function releaseSupportWork(event: H3Event, userId: string) {
+  const tickets = await db
+    .update(schema.tickets)
+    .set({ assigneeId: null, updatedAt: new Date() })
+    .where(and(eq(schema.tickets.assigneeId, userId), inArray(schema.tickets.status, ['Open', 'Pending'])))
+    .returning()
+  for (const ticket of tickets) await broadcastTicket(event, ticket, 'ticket.updated')
+  const conversations = await db
+    .update(schema.conversations)
+    .set({ assigneeId: null })
+    .where(and(eq(schema.conversations.assigneeId, userId), eq(schema.conversations.status, 'open')))
+    .returning()
+  for (const conversation of conversations) await broadcastConversation(event, conversation)
+  return { tickets: tickets.length, conversations: conversations.length }
 }
 
 export async function reactivateUser(target: UserRow, adminId: string) {

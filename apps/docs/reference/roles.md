@@ -74,16 +74,25 @@ People outside the team never receive internal notes, other people's user IDs, o
 | **Members**: change someone's display name, send them a password reset link | Yes | No | No | No | No |
 | **Members**: suspend and reactivate accounts (not your own, not the last admin) | Yes | No | No | No | No |
 | **Members**: map GitHub accounts for assignee sync | Yes | No | No | No | No |
+| **Members**: see who uses two-factor sign-in, reset someone's (not your own) | Yes | No | No | No | No |
+| Require two-factor sign-in for the team (**Settings** > **Sign-in**) | Yes | No | No | No | No |
 | Invite people, manage invitations | Yes | No | No | No | No |
 | Change **Who can sign up** | Yes | No | No | No | No |
-| **Settings**: email, sign-in, integrations, webhooks, API | Yes | No | No | No | No |
+| **Settings**: email, sign-in, push notifications, integrations, webhooks, API | Yes | No | No | No | No |
 | Revoke anyone's access token | Yes | No | No | No | No |
 | See and export the **Audit log** | Yes | No | No | No | No |
+| Export and download all the workspace's data (**Settings** > **Export data**) | Yes | No | No | No | No |
 | Add, install, turn off and uninstall apps | Yes | No | No | No | No |
 | Add, change and turn off automations | Yes | No | No | No | No |
 | Set up and turn on AI | Yes | No | No | No | No |
 | See monitors and alert channels | Yes | Yes | Yes | No | No |
 | Add and change monitors and alert channels | Yes | No | No | No | No |
+| Choose which urgent tickets page alert channels, the paging limits and the heartbeat (**Monitoring** > **Paging**) | Yes | No | No | No | No |
+| Set up the Telegram bot, reminders, escalation and personal channel rules; see and unlink people's channels (**Monitoring** > **Paging**) | Yes | No | No | No | No |
+| See pages and their timelines (**Monitoring** > **Pages**, banners on tickets and monitors) | Yes | Yes | Yes | No | No |
+| Acknowledge, resolve, or mark a page not urgent (in Ticketer, Telegram, or a signed link) | Yes | Yes | No | No | No |
+| **Page the team** about a ticket or monitor | Yes | Yes | No | No | No |
+| Follow a monitor | Yes | Yes | Yes | No | No |
 | See AI suggestions and summaries on tickets | Yes | Yes | Yes | No | No |
 | Accept AI suggestions, summarise, use AI writing help | Yes | Yes | Summarise only | No | No |
 | Assign or @mention an agent, and stop its work | Yes | Yes | No | No | No |
@@ -97,10 +106,14 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Change own email (**Account** page, confirmed by link) | Yes | Yes | Yes | Yes, if the account has a password | No |
 | Change own password (**Account** page) | Yes | Yes | Yes | Yes, if the account has a password | No |
 | See signed-in devices and sign them out (**Account** page) | Yes | Yes | Yes | Yes | No |
+| Turn on two-factor sign-in: authenticator app, passkeys, recovery codes (**Account** page) | Yes, if the account has a password | Yes, if the account has a password | Yes, if the account has a password | Yes, if the account has a password | No |
+| Sign in with a passkey alone | Yes | Yes, unless single sign-on is required | Yes, unless single sign-on is required | Yes, unless single sign-on is required | No |
 | Delete own account (**Account** page) | Yes, unless the last admin | Yes | Yes | Yes | No |
 | Push notifications and email copies (**Account** page) | Yes | Yes | Yes | Yes | No |
+| Connect Telegram or ntfy and choose what pages you (**Account** > **Paging**) | Yes | Yes | Yes (pages without buttons) | No | No |
 | Create access tokens for the API (**Account** page) | Yes | Yes | Yes | No | No |
 | Connect an AI assistant by signing in | Yes | Yes | Yes | No | No |
+| Sign in to the desktop and mobile app (Tenzi) | Yes | Yes | Yes | Yes | No |
 | Delete other people's accounts (**Members**) | Yes | No | No | No | No |
 
 See [Manage your account](/use/account) and [Delete accounts and personal data](/admin/delete-accounts).
@@ -113,6 +126,9 @@ receive anyone else's email address.
 
 An access token acts as its owner, within its scopes: it can never do more than the owner's role allows. A viewer's
 token reads only. See [Use the API](/integrate/api).
+
+The desktop and mobile app's sign-in acts as its owner with exactly the access they have in the browser, and works only
+in the app: the API refuses it. See [Use the desktop and mobile apps](/use/apps).
 
 ## Notifications
 
@@ -135,6 +151,11 @@ copies are on by default for external accounts and off for the team. See [Get no
 | Task due tomorrow or today | The assignee, or the followers when nobody is assigned, unless they turned reminders off |
 | Monitored service goes down or comes back up | Admins and members |
 | An alert channel fails to send a down alert | Admins |
+| An alert channel fails to send an urgent ticket page, or gives up after 5 tries | Admins, at most once an hour per channel |
+| Someone selects **Page the team** | The people the page goes to, except who sent it |
+| A page isn't acknowledged in time and goes to every admin | Admins |
+| A page can't reach someone on one of their channels after every retry | That person and the admins, at most once an hour per channel |
+| Your Telegram chat stops taking pages (bot blocked), or an admin unlinks your channel | You |
 | Issue made public | Everyone with Ticketer open sees a message in the corner; the dashboards update by themselves |
 
 ## What's next

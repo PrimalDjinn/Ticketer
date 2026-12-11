@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
+import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/browser'
 
 definePageMeta({ layout: 'auth' })
 useSeoMeta({ title: 'Sign in' })
@@ -28,7 +29,9 @@ const redirect = computed(() => {
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/'
 })
 const sso = computed(() => providers.value.oidc)
-const ssoHref = computed(() => `/auth/oidc/login${redirect.value !== '/' ? `?redirect=${encodeURIComponent(redirect.value)}` : ''}`)
+// A server route (it redirects to the identity provider), so an external link: the base path isn't added for us.
+const sitePaths = useSitePaths()
+const ssoHref = computed(() => sitePaths.path(`/auth/oidc/login${redirect.value !== '/' ? `?redirect=${encodeURIComponent(redirect.value)}` : ''}`))
 /** SSO-only: the password form is a break-glass for admins, behind `?password`. */
 const showPassword = computed(() => providers.value.password || 'password' in route.query)
 const canRegister = computed(() => providers.value.password && !!signup.value && (signup.value.firstAccount || signup.value.mode !== 'invite'))
@@ -47,6 +50,10 @@ const problems: Record<string, { title: string; description?: string }> = {
   oidc_no_access: { title: 'You do not have access yet', description: 'Ask an admin for an invitation.' },
   oidc_invite_used: { title: 'Your invitation was already used', description: 'Try signing in again.' },
   oidc_suspended: { title: 'Your account is suspended', description: 'Ask an admin if you think this is a mistake.' },
+  oidc_plan_limit: { title: 'No free seat on this team', description: 'The team’s plan has no room for another person. Ask an admin.' },
+  owner_link_invalid: { title: 'This sign-in link is not valid', description: 'Open the workspace again from your account console.' },
+  owner_link_used: { title: 'This sign-in link was already used', description: 'Open the workspace again from your account console, or sign in here.' },
+  owner_link_expired: { title: 'This sign-in link has expired', description: 'Links work for a few minutes. Open the workspace again from your account console.' },
   launch_suspended: { title: 'Your account is suspended', description: 'Ask the team if you think this is a mistake.' },
   launch_invalid: { title: 'This link is not valid', description: 'Go back to the app you came from and try again.' },
   launch_used: { title: 'This sign-in link was already used', description: 'Go back to the app you came from and open it again.' },
@@ -64,14 +71,35 @@ const problem = computed(() => {
   return problems[code] ?? { title: 'Something went wrong signing you in', description: 'Try again.' }
 })
 
+/** Set after a right password on an account with two-factor sign-in: the second step is shown instead of the form. */
+const challenge = ref<TwoFactorChallenge | null>(null)
+const toast = useToast()
+
+async function signedIn(recoveryCodesLeft: number | null = null) {
+  challenge.value = null
+  await refreshSession()
+  if (recoveryCodesLeft !== null) {
+    toast.add({
+      title: `${recoveryCodesLeft} recovery code${recoveryCodesLeft === 1 ? '' : 's'} left`,
+      description: recoveryCodesLeft < 3 ? 'Make new ones on the Account page soon.' : undefined,
+      color: recoveryCodesLeft < 3 ? 'warning' : 'neutral',
+    })
+  }
+  await navigateTo(redirect.value)
+}
+
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   loading.value = true
   error.value = ''
   locked.value = false
   try {
-    await $fetch('/api/auth/login', { method: 'POST', body: event.data })
-    await refreshSession()
-    await navigateTo(redirect.value)
+    const result = await $fetch<PublicUser | { twoFactor: TwoFactorChallenge }>('/api/auth/login', { method: 'POST', body: event.data })
+    if ('twoFactor' in result) {
+      challenge.value = result.twoFactor
+      state.password = ''
+      return
+    }
+    await signedIn()
   } catch (e) {
     error.value = errorMessage(e, 'Could not sign in')
     locked.value = (e as { statusCode?: number }).statusCode === 429
@@ -79,10 +107,33 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     loading.value = false
   }
 }
+
+// "Sign in with a passkey": the browser offers the passkeys it holds for this site.
+const passkeySupported = ref(false)
+onMounted(() => (passkeySupported.value = browserSupportsWebAuthn()))
+const passkeyBusy = ref(false)
+async function signInWithPasskey() {
+  passkeyBusy.value = true
+  error.value = ''
+  locked.value = false
+  try {
+    const optionsJSON = await $fetch<Parameters<typeof startAuthentication>[0]['optionsJSON']>('/api/auth/passkey/options', { method: 'POST' })
+    const response = await startAuthentication({ optionsJSON })
+    await $fetch('/api/auth/passkey', { method: 'POST', body: { response } })
+    await signedIn()
+  } catch (e) {
+    if (passkeyCancelled(e)) return
+    error.value = passkeyErrorMessage(e, 'Could not sign in with the passkey')
+    locked.value = (e as { statusCode?: number }).statusCode === 429
+  } finally {
+    passkeyBusy.value = false
+  }
+}
 </script>
 
 <template>
-  <div class="space-y-6">
+  <AuthTwoFactorStep v-if="challenge" :challenge="challenge" @done="(r) => signedIn(r.recoveryCodesLeft)" @cancel="challenge = null" />
+  <div v-else class="space-y-6">
     <div class="space-y-1 text-center">
       <h1 class="text-xl font-semibold text-highlighted">Welcome back</h1>
       <p class="text-sm text-muted">Sign in to manage your tickets</p>
@@ -127,6 +178,16 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       />
       <UAlert v-else-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
       <UButton type="submit" block :loading="loading" label="Sign in" :color="sso ? 'neutral' : 'primary'" :variant="sso ? 'subtle' : 'solid'" />
+      <UButton
+        v-if="passkeySupported"
+        block
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-fingerprint"
+        label="Sign in with a passkey"
+        :loading="passkeyBusy"
+        @click="signInWithPasskey"
+      />
     </UForm>
 
     <p v-if="canRegister" class="text-center text-sm text-muted">

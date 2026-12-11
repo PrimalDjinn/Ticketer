@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test } from 'vitest'
 import { addressKey, normaliseIp, parseTrustProxy, pickClientIp, retryAfterText } from '../shared/utils/client-ip.ts'
 
 test('reads NUXT_TRUST_PROXY values', () => {
