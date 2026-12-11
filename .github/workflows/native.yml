@@ -217,6 +217,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Caches Gradle's downloads, so a build doesn't fetch every dependency again (Maven Central sometimes answers 429).
+      # `basic`: the open-source cache on the GitHub Actions cache, not the default commercial library.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
       - uses: android-actions/setup-android@v4
       - name: Android SDK and NDK
         run: |
