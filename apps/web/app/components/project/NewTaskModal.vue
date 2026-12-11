@@ -19,7 +19,7 @@ const blank = () => ({
   title: '',
   description: '',
   statusId: props.defaultStatusId ?? orderedStatuses.value[0]?.id,
-  priority: 'none' as TaskPriority,
+  priority: 'none' as TaskPriorityLevel,
   assigneeId: '', // '' = unassigned (select menus handle empty strings better than null)
   dueDate: '',
   labelIds: [] as number[],

@@ -25,7 +25,7 @@ const priorities: readonly string[] = TASK_PRIORITIES
 const filtersSchema = z.object({
   q: z.string().catch('').transform((value) => value.trim()),
   assignee: csv,
-  priority: csv.transform((values) => values.filter((value): value is TaskPriority => priorities.includes(value))),
+  priority: csv.transform((values) => values.filter((value): value is TaskPriorityLevel => priorities.includes(value))),
   label: csv.transform((values) => values.map(Number).filter((id) => Number.isInteger(id) && id > 0)),
   sort: z.enum(TASK_SORTS).catch('manual'),
 })

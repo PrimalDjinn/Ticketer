@@ -273,7 +273,7 @@ async function remove() {
                 aria-label="Label"
                 @update:model-value="(v) => (a.labelId = Number(v))"
               />
-              <USelect v-if="a.type === 'task.set_priority'" v-model="(a.priority as TaskPriority)" :items="[...TASK_PRIORITIES]" class="w-full" aria-label="Priority" />
+              <USelect v-if="a.type === 'task.set_priority'" v-model="(a.priority as TaskPriorityLevel)" :items="[...TASK_PRIORITIES]" class="w-full" aria-label="Priority" />
               <USelect
                 v-if="a.type === 'ticket.assign' || a.type === 'task.assign'"
                 :model-value="(a.userId as string | null) ?? NOBODY"

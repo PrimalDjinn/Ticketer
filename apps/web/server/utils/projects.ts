@@ -289,7 +289,7 @@ export interface NewTaskInput {
   title: string
   description?: string
   statusId?: number
-  priority?: TaskPriority
+  priority?: TaskPriorityLevel
   assigneeId?: string | null
   startDate?: string | null
   dueDate?: string | null

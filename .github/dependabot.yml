@@ -34,6 +34,10 @@ updates:
       # vue-tsc doesn't run on TypeScript 7 (the Go port) yet: `pnpm typecheck` fails with ERR_PACKAGE_PATH_NOT_EXPORTED.
       - dependency-name: typescript
         versions: [">=7.0.0"]
+      # Only its types are used (realtime.ts), and they must match the crossws that h3 1.x / Nitro 2 run (0.3.x).
+      # Move with Nitro 3.
+      - dependency-name: crossws
+        versions: [">=0.4.0"]
     commit-message:
       prefix: deps
       prefix-development: deps-dev
