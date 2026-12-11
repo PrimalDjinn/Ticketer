@@ -1,7 +1,7 @@
-# Ticketer REST API (`/api/v1`)
+# Tenzi REST API (`/api/v1`)
 
-For scripts and tools that act for someone on the team. Base URL: `<TICKETER_URL>/api/v1`. The full schema, with
-every field and limit, is OpenAPI 3.1 at `<TICKETER_URL>/api/v1/openapi.json` (no token needed).
+For scripts and tools that act for someone on the team. Base URL: `<TENZI_URL>/api/v1`. The full schema, with
+every field and limit, is OpenAPI 3.1 at `<TENZI_URL>/api/v1/openapi.json` (no token needed).
 
 ## Contents
 
@@ -13,7 +13,7 @@ every field and limit, is OpenAPI 3.1 at `<TICKETER_URL>/api/v1/openapi.json` (n
 
 ## Authentication and scopes
 
-`Authorization: Bearer tkp_<40 hex>` (personal), `tko_…` (granted by OAuth sign-in) or `tka_…` (an app's own account; see https://chiballc.github.io/Ticketer/integrate/apps). Someone on the team (admin, member or viewer) creates the token under
+`Authorization: Bearer tkp_<40 hex>` (personal), `tko_…` (granted by OAuth sign-in) or `tka_…` (an app's own account; see https://chiballc.github.io/tenzi/integrate/apps). Someone on the team (admin, member or viewer) creates the token under
 **Account > Access tokens**; it's shown once. Browser cookies are never accepted on `/api/v1`.
 
 A call needs the endpoint's scope **and** a role that allows the action: a viewer's token can't change anything.

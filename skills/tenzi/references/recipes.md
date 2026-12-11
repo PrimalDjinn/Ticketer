@@ -2,8 +2,8 @@
 
 Each recipe adds two routes to the product, behind its own sign-in:
 
-- `GET /support?target=new-ticket|chat|tickets|ticket`: signs the person in to Ticketer and lands them there. It
-  opens no ticket, so a plain link is fine. (It may create the person's external account in Ticketer, which is
+- `GET /support?target=new-ticket|chat|tickets|ticket`: signs the person in to Tenzi and lands them there. It
+  opens no ticket, so a plain link is fine. (It may create the person's external account in Tenzi, which is
   harmless.)
 - `POST /support/report`: opens a ticket from a form in the product, then lands on it. It's a `POST` so that
   crawlers, link previews and prefetchers never open tickets.
@@ -11,10 +11,10 @@ Each recipe adds two routes to the product, behind its own sign-in:
 Both make the login link when the person clicks: the link works once, within 5 minutes. Replace the
 "current user" lookup with the product's own auth. The user needs `id`, `email` and `name`.
 
-When Ticketer answers `409`, the person is on the Ticketer team, or invited to it. Show a message asking them to sign
-in to Ticketer directly, at `TICKETER_URL`.
+When Tenzi answers `409`, the person is on the Tenzi team, or invited to it. Show a message asking them to sign
+in to Tenzi directly, at `TENZI_URL`.
 
-`returnUrl` comes from the `Referer` header below. That's safe, because Ticketer ignores return URLs whose origin
+`returnUrl` comes from the `Referer` header below. That's safe, because Tenzi ignores return URLs whose origin
 isn't allowed for the app, but the header can be missing: fall back to the product's home page. Protect the `POST`
 routes with the product's usual CSRF defence. Escape ticket titles when you render them: people outside the team
 write them.
@@ -34,20 +34,20 @@ write them.
 Node.js 18 or later (built-in `fetch`). Server only.
 
 ```js
-// ticketer.js
+// tenzi.js
 const TARGETS = new Set(['new-ticket', 'chat', 'tickets', 'ticket'])
 
-export class TicketerTeamError extends Error {}
+export class TenziTeamError extends Error {}
 /** Opening a ticket timed out: it may still have been created, so don't resend. */
-export class TicketerMaybeCreatedError extends Error {}
+export class TenziMaybeCreatedError extends Error {}
 
-export async function ticketerLoginLink(user, { target, ticketId, ticket, returnUrl } = {}) {
+export async function tenziLoginLink(user, { target, ticketId, ticket, returnUrl } = {}) {
   const wanted = TARGETS.has(target) ? target : undefined
   let response
   try {
-    response = await fetch(`${process.env.TICKETER_URL}/api/integrations/v1/sessions`, {
+    response = await fetch(`${process.env.TENZI_URL}/api/integrations/v1/sessions`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${process.env.TICKETER_API_KEY}`, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${process.env.TENZI_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         email: user.email,
         name: user.name,
@@ -61,13 +61,13 @@ export async function ticketerLoginLink(user, { target, ticketId, ticket, return
       signal: AbortSignal.timeout(ticket ? 30_000 : 10_000),
     })
   } catch (error) {
-    if (ticket && error.name === 'TimeoutError') throw new TicketerMaybeCreatedError('Ticketer did not answer in time')
+    if (ticket && error.name === 'TimeoutError') throw new TenziMaybeCreatedError('Tenzi did not answer in time')
     throw error
   }
   const body = await response.json().catch(() => ({}))
-  if (response.status === 409) throw new TicketerTeamError(body.message)
+  if (response.status === 409) throw new TenziTeamError(body.message)
   if (!response.ok) {
-    throw Object.assign(new Error(`Ticketer ${response.status}: ${body.message ?? response.statusText}`), { status: response.status })
+    throw Object.assign(new Error(`Tenzi ${response.status}: ${body.message ?? response.statusText}`), { status: response.status })
   }
   return body // { url, expiresAt, userId, created, ticket? }
 }
@@ -86,7 +86,7 @@ export function reportContext(req, extra = {}) {
 
 ```js
 import express from 'express'
-import { ticketerLoginLink, reportContext, TicketerTeamError, TicketerMaybeCreatedError } from './ticketer.js'
+import { tenziLoginLink, reportContext, TenziTeamError, TenziMaybeCreatedError } from './tenzi.js'
 
 const APP_URL = process.env.APP_URL ?? 'http://localhost:3000' // the product's own address
 
@@ -96,14 +96,14 @@ app.use(express.urlencoded({ extended: false }))
 // requireLogin is the product's own middleware; it sets req.user.
 app.get('/support', requireLogin, async (req, res, next) => {
   try {
-    const { url } = await ticketerLoginLink(req.user, {
+    const { url } = await tenziLoginLink(req.user, {
       target: req.query.target,
-      ticketId: req.query.ticketId, // with target=ticket; Ticketer answers 404 unless it's theirs or public
+      ticketId: req.query.ticketId, // with target=ticket; Tenzi answers 404 unless it's theirs or public
       returnUrl: req.get('referer') ?? APP_URL,
     })
     res.redirect(303, url)
   } catch (error) {
-    if (error instanceof TicketerTeamError) return res.status(409).send('You are on the support team: sign in to Ticketer directly.')
+    if (error instanceof TenziTeamError) return res.status(409).send('You are on the support team: sign in to Tenzi directly.')
     if (error.status === 404) return res.status(404).send('That issue was not found.')
     if (error.status === 400) return res.status(400).send('That link is not valid.')
     next(error)
@@ -113,7 +113,7 @@ app.get('/support', requireLogin, async (req, res, next) => {
 app.post('/support/report', requireLogin, async (req, res, next) => {
   try {
     const title = String(req.body.title ?? '').trim().slice(0, 140) || 'Problem report'
-    const { url } = await ticketerLoginLink(req.user, {
+    const { url } = await tenziLoginLink(req.user, {
       ticket: {
         title,
         description: String(req.body.description ?? '').slice(0, 8000) || undefined,
@@ -123,8 +123,8 @@ app.post('/support/report', requireLogin, async (req, res, next) => {
     })
     res.redirect(303, url) // lands on the new ticket
   } catch (error) {
-    if (error instanceof TicketerTeamError) return res.status(409).send('You are on the support team: sign in to Ticketer directly.')
-    if (error instanceof TicketerMaybeCreatedError) {
+    if (error instanceof TenziTeamError) return res.status(409).send('You are on the support team: sign in to Tenzi directly.')
+    if (error instanceof TenziMaybeCreatedError) {
       return res.status(504).send('Your report may have been received. Check your open issues before sending it again.')
     }
     next(error)
@@ -148,7 +148,7 @@ app.post('/support/report', requireLogin, async (req, res, next) => {
 
 ```ts
 import { NextResponse, type NextRequest } from 'next/server'
-import { ticketerLoginLink, TicketerTeamError } from '@/lib/ticketer' // the Node.js helper above
+import { tenziLoginLink, TenziTeamError } from '@/lib/tenzi' // the Node.js helper above
 import { getCurrentUser } from '@/lib/auth' // the product's own auth
 
 export const dynamic = 'force-dynamic'
@@ -157,14 +157,14 @@ export async function GET(request: NextRequest) {
   const user = await getCurrentUser()
   if (!user) return NextResponse.redirect(new URL('/login', request.url))
   try {
-    const { url } = await ticketerLoginLink(user, {
+    const { url } = await tenziLoginLink(user, {
       target: request.nextUrl.searchParams.get('target') ?? undefined,
       returnUrl: request.headers.get('referer') ?? undefined,
     })
     return NextResponse.redirect(url, 303)
   } catch (error) {
-    if (error instanceof TicketerTeamError) {
-      return new NextResponse('You are on the support team: sign in to Ticketer directly.', { status: 409 })
+    if (error instanceof TenziTeamError) {
+      return new NextResponse('You are on the support team: sign in to Tenzi directly.', { status: 409 })
     }
     throw error
   }
@@ -175,7 +175,7 @@ export async function GET(request: NextRequest) {
 
 ```ts
 import { NextResponse, type NextRequest } from 'next/server'
-import { ticketerLoginLink } from '@/lib/ticketer'
+import { tenziLoginLink } from '@/lib/tenzi'
 import { getCurrentUser } from '@/lib/auth'
 
 export async function POST(request: NextRequest) {
@@ -185,7 +185,7 @@ export async function POST(request: NextRequest) {
   const title = String(form.get('title') ?? '').trim().slice(0, 140) || 'Problem report'
   const description = String(form.get('description') ?? '').slice(0, 8000) || undefined
   const page = request.headers.get('referer') ?? ''
-  const { url } = await ticketerLoginLink(user, {
+  const { url } = await tenziLoginLink(user, {
     ticket: { title, description, context: { page, browser: request.headers.get('user-agent') ?? '' } },
     returnUrl: page || undefined,
   })
@@ -198,7 +198,7 @@ export async function POST(request: NextRequest) {
 Uses [Requests](https://requests.readthedocs.io).
 
 ```python
-# ticketer.py
+# tenzi.py
 import os
 
 import requests
@@ -206,11 +206,11 @@ import requests
 TARGETS = {"new-ticket", "chat", "tickets"}
 
 
-class TicketerTeamError(Exception):
+class TenziTeamError(Exception):
     pass
 
 
-def ticketer_login_link(user, target=None, ticket=None, return_url=None):
+def tenzi_login_link(user, target=None, ticket=None, return_url=None):
     body = {"email": user["email"], "name": user["name"], "externalId": str(user["id"])}
     if target in TARGETS:
         body["target"] = target
@@ -219,15 +219,15 @@ def ticketer_login_link(user, target=None, ticket=None, return_url=None):
     if return_url:
         body["returnUrl"] = return_url
     response = requests.post(
-        f"{os.environ['TICKETER_URL']}/api/integrations/v1/sessions",
-        headers={"Authorization": f"Bearer {os.environ['TICKETER_API_KEY']}"},
+        f"{os.environ['TENZI_URL']}/api/integrations/v1/sessions",
+        headers={"Authorization": f"Bearer {os.environ['TENZI_API_KEY']}"},
         json=body,
         timeout=10,
     )
     if response.status_code == 409:
-        raise TicketerTeamError(response.json().get("message"))
+        raise TenziTeamError(response.json().get("message"))
     if not response.ok:
-        raise RuntimeError(f"Ticketer {response.status_code}: {response.text[:300]}")
+        raise RuntimeError(f"Tenzi {response.status_code}: {response.text[:300]}")
     return response.json()  # {"url", "expiresAt", "userId", "created", "ticket"?}
 ```
 
@@ -236,7 +236,7 @@ Flask:
 ```python
 from flask import Flask, redirect, request
 
-from ticketer import TicketerTeamError, ticketer_login_link
+from tenzi import TenziTeamError, tenzi_login_link
 
 app = Flask(__name__)
 
@@ -245,10 +245,10 @@ app = Flask(__name__)
 @login_required  # the product's own decorator
 def support():
     try:
-        link = ticketer_login_link(current_user_dict(), target=request.args.get("target"),
+        link = tenzi_login_link(current_user_dict(), target=request.args.get("target"),
                                    return_url=request.referrer)
-    except TicketerTeamError:
-        return "You are on the support team: sign in to Ticketer directly.", 409
+    except TenziTeamError:
+        return "You are on the support team: sign in to Tenzi directly.", 409
     return redirect(link["url"], code=303)
 
 
@@ -262,7 +262,7 @@ def report():
         "context": {"page": request.referrer or "", "browser": request.user_agent.string[:2000]},
     }
     ticket = {k: v for k, v in ticket.items() if v is not None}
-    link = ticketer_login_link(current_user_dict(), ticket=ticket, return_url=request.referrer)
+    link = tenzi_login_link(current_user_dict(), ticket=ticket, return_url=request.referrer)
     return redirect(link["url"], code=303)
 ```
 
@@ -273,7 +273,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseRedirect
 from django.views.decorators.http import require_GET, require_POST
 
-from .ticketer import TicketerTeamError, ticketer_login_link
+from .tenzi import TenziTeamError, tenzi_login_link
 
 
 def _user(request):
@@ -290,10 +290,10 @@ class SeeOther(HttpResponseRedirect):
 @require_GET
 def support(request):
     try:
-        link = ticketer_login_link(_user(request), target=request.GET.get("target"),
+        link = tenzi_login_link(_user(request), target=request.GET.get("target"),
                                    return_url=request.META.get("HTTP_REFERER"))
-    except TicketerTeamError:
-        return HttpResponse("You are on the support team: sign in to Ticketer directly.", status=409)
+    except TenziTeamError:
+        return HttpResponse("You are on the support team: sign in to Tenzi directly.", status=409)
     return SeeOther(link["url"])
 
 
@@ -304,7 +304,7 @@ def report(request):
     ticket = {"title": title, "context": {"page": request.META.get("HTTP_REFERER", "")}}
     if request.POST.get("description"):
         ticket["description"] = request.POST["description"][:8000]
-    link = ticketer_login_link(_user(request), ticket=ticket, return_url=request.META.get("HTTP_REFERER"))
+    link = tenzi_login_link(_user(request), ticket=ticket, return_url=request.META.get("HTTP_REFERER"))
     return SeeOther(link["url"])
 ```
 
@@ -322,9 +322,9 @@ class SupportController extends Controller
     private function loginLink(Request $request, array $extra = [])
     {
         $user = $request->user();
-        $response = Http::withToken(config('services.ticketer.key'))
+        $response = Http::withToken(config('services.tenzi.key'))
             ->timeout(10)
-            ->post(config('services.ticketer.url') . '/api/integrations/v1/sessions', array_filter([
+            ->post(config('services.tenzi.url') . '/api/integrations/v1/sessions', array_filter([
                 'email' => $user->email,
                 'name' => $user->name,
                 'externalId' => (string) $user->id,
@@ -332,7 +332,7 @@ class SupportController extends Controller
             ] + $extra));
 
         if ($response->status() === 409) {
-            abort(409, 'You are on the support team: sign in to Ticketer directly.');
+            abort(409, 'You are on the support team: sign in to Tenzi directly.');
         }
         $response->throw();
 
@@ -359,7 +359,7 @@ class SupportController extends Controller
 }
 ```
 
-In `config/services.php`, add `'ticketer' => ['url' => env('TICKETER_URL'), 'key' => env('TICKETER_API_KEY')]`. Routes:
+In `config/services.php`, add `'tenzi' => ['url' => env('TENZI_URL'), 'key' => env('TENZI_API_KEY')]`. Routes:
 `Route::middleware('auth')->get('/support', [SupportController::class, 'open'])` and
 `Route::middleware('auth')->post('/support/report', [SupportController::class, 'report'])`.
 
@@ -388,15 +388,15 @@ class SupportController < ApplicationController
   private
 
   def login_link(extra)
-    uri = URI("#{ENV.fetch('TICKETER_URL')}/api/integrations/v1/sessions")
+    uri = URI("#{ENV.fetch('TENZI_URL')}/api/integrations/v1/sessions")
     body = { email: current_user.email, name: current_user.name, externalId: current_user.id.to_s,
              returnUrl: request.referer }.merge(extra).compact
     response = Net::HTTP.post(uri, body.to_json, "Content-Type" => "application/json",
-                              "Authorization" => "Bearer #{ENV.fetch('TICKETER_API_KEY')}")
+                              "Authorization" => "Bearer #{ENV.fetch('TENZI_API_KEY')}")
     if response.code == "409"
-      render(plain: "You are on the support team: sign in to Ticketer directly.", status: :conflict) and return
+      render(plain: "You are on the support team: sign in to Tenzi directly.", status: :conflict) and return
     end
-    raise "Ticketer #{response.code}: #{response.body[0, 300]}" unless response.is_a?(Net::HTTPSuccess)
+    raise "Tenzi #{response.code}: #{response.body[0, 300]}" unless response.is_a?(Net::HTTPSuccess)
 
     JSON.parse(response.body).fetch("url")
   end
@@ -411,14 +411,14 @@ Fetch on the server and render a list. Link each ticket through the product's `/
 `target=ticket` and `ticketId`, so the person is signed in when they click, or use `publicUrl` when it isn't null.
 
 ```js
-export async function ticketerTickets(email, status = 'open') {
+export async function tenziTickets(email, status = 'open') {
   const params = new URLSearchParams({ email, status, limit: '20' })
-  const response = await fetch(`${process.env.TICKETER_URL}/api/integrations/v1/tickets?${params}`, {
-    headers: { authorization: `Bearer ${process.env.TICKETER_API_KEY}` },
+  const response = await fetch(`${process.env.TENZI_URL}/api/integrations/v1/tickets?${params}`, {
+    headers: { authorization: `Bearer ${process.env.TENZI_API_KEY}` },
     signal: AbortSignal.timeout(10_000),
   })
-  if (response.status === 409) return [] // staff: they use Ticketer directly
-  if (!response.ok) throw new Error(`Ticketer ${response.status}`)
+  if (response.status === 409) return [] // staff: they use Tenzi directly
+  if (!response.ok) throw new Error(`Tenzi ${response.status}`)
   return response.json() // [{ id, reference, title, status, urgency, visibility, createdAt, updatedAt, url, publicUrl }]
 }
 ```

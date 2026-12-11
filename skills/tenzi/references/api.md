@@ -1,6 +1,6 @@
-# Ticketer integration API
+# Tenzi integration API
 
-All paths are relative to the Ticketer address (`TICKETER_URL`). API calls take the API key in
+All paths are relative to the Tenzi address (`TENZI_URL`). API calls take the API key in
 `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Bodies and responses are JSON.
 
 ## Contents
@@ -21,7 +21,7 @@ login link.
 | Field | Type | Required | Limits and notes |
 | --- | --- | --- | --- |
 | `email` | string | Yes | Valid email. Compared in lowercase. |
-| `name` | string | No | Up to 100 characters. For a new account, Ticketer turns it into a username: letters, digits and underscores only, so `Jane Doe` becomes `JaneDoe`, with a suffix if taken. |
+| `name` | string | No | Up to 100 characters. For a new account, Tenzi turns it into a username: letters, digits and underscores only, so `Jane Doe` becomes `JaneDoe`, with a suffix if taken. |
 | `externalId` | string | No | 1 to 200 characters. The person's ID in the product. |
 | `target` | string | No | `new-ticket`, `chat`, `tickets` or `ticket`. |
 | `ticketId` | integer | With `target: "ticket"` | The person's own ticket, or a public one. |
@@ -77,12 +77,12 @@ Each parameter may appear only once.
 
 ## GET /launch (signed)
 
-A browser link the product's backend signs with the signing secret. No call to Ticketer first.
+A browser link the product's backend signs with the signing secret. No call to Tenzi first.
 
 Required: `app`, `email`, `ts` (Unix seconds), `nonce` (16 to 128 characters of `A-Z a-z 0-9 - _`, new for every
 link), `sig` (64 hex characters). Optional: the query parameters of `GET /api/integrations/v1/sessions` above.
 
-Accepted from 5 minutes before Ticketer's clock to 1 minute after it; each nonce once per app. On success: `302` to the
+Accepted from 5 minutes before Tenzi's clock to 1 minute after it; each nonce once per app. On success: `302` to the
 landing page with a session cookie. On failure: `302` to `/auth/login?error=launch_<reason>`.
 
 How to compute `sig`: [signing.md](signing.md).
@@ -141,7 +141,7 @@ Errors: `400`, `401`, `403`, `409` (the email belongs to staff).
 
 Deletes an external person's account and data. The app needs **Can delete people**, which an admin turns on; it's off
 by default. The app can delete only people who came through it: people it created, linked by `externalId`, or issued
-a login link for. Ticketer keeps login-link records for about a day, so send `externalId` with every sign-in.
+a login link for. Tenzi keeps login-link records for about a day, so send `externalId` with every sign-in.
 
 | Parameter | Required | Notes |
 | --- | --- | --- |
@@ -149,8 +149,8 @@ a login link for. Ticketer keeps login-link records for about a day, so send `ex
 | `tickets` | No | `keep` (default): tickets stay, with "Deleted user" as the reporter. `delete`: also deletes every ticket they opened and the text of their replies elsewhere. |
 
 When the product deletes a person's account, call this first. Retry on network errors and `5xx`. On `403` "did not
-come through this integration", the person also uses Ticketer directly: go ahead with the product's own deletion and
-tell a Ticketer admin, who deletes them from **Members**. On `409`, the person is on the team: delete only the
+come through this integration", the person also uses Tenzi directly: go ahead with the product's own deletion and
+tell a Tenzi admin, who deletes them from **Members**. On `409`, the person is on the team: delete only the
 product account.
 
 Responses:

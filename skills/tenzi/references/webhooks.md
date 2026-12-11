@@ -1,7 +1,7 @@
-# Ticketer webhooks
+# Tenzi webhooks
 
 An admin adds the receiver in **Settings > Webhooks**: address (https), events, and whether internal notes and email
-addresses may be sent. Ticketer shows a signing secret `whsec_…` once. Store it as `TICKETER_WEBHOOK_SECRET`.
+addresses may be sent. Tenzi shows a signing secret `whsec_…` once. Store it as `TENZI_WEBHOOK_SECRET`.
 
 ## Request
 
@@ -38,8 +38,8 @@ Verify the **raw** body with the `standardwebhooks` library before parsing it. N
 import express from 'express'
 import { Webhook } from 'standardwebhooks'
 
-const webhook = new Webhook(process.env.TICKETER_WEBHOOK_SECRET)
-app.post('/ticketer', express.raw({ type: 'application/json' }), (req, res) => {
+const webhook = new Webhook(process.env.TENZI_WEBHOOK_SECRET)
+app.post('/tenzi', express.raw({ type: 'application/json' }), (req, res) => {
   let event
   try {
     event = webhook.verify(req.body.toString('utf8'), req.headers)
@@ -54,7 +54,7 @@ app.post('/ticketer', express.raw({ type: 'application/json' }), (req, res) => {
 ```python
 from standardwebhooks.webhooks import Webhook
 
-webhook = Webhook(os.environ["TICKETER_WEBHOOK_SECRET"])
+webhook = Webhook(os.environ["TENZI_WEBHOOK_SECRET"])
 event = webhook.verify(request.get_data(), dict(request.headers))  # raises if invalid
 ```
 
@@ -65,8 +65,8 @@ timestamps more than 5 minutes from now.
 ## Delivery rules
 
 - Answer `2xx` within 10 seconds; do slow work afterwards. Redirects count as failures.
-- Retries after 1 min, 5 min, 30 min, 2 h, 5 h, 10 h, 24 h. Answer `410` to make Ticketer turn the webhook off.
+- Retries after 1 min, 5 min, 30 min, 2 h, 5 h, 10 h, 24 h. Answer `410` to make Tenzi turn the webhook off.
 - Deliveries may repeat and arrive out of order: deduplicate on `webhook-id`, and fetch the latest state from the API
   when order matters.
-- Ticketer refuses private and local addresses unless the server has `NUXT_WEBHOOKS_ALLOW_PRIVATE_NETWORK=true`. For
+- Tenzi refuses private and local addresses unless the server has `NUXT_WEBHOOKS_ALLOW_PRIVATE_NETWORK=true`. For
   local development, use a tunnel (for example `cloudflared tunnel --url http://localhost:3000`).
