@@ -129,6 +129,16 @@ touches the server), and checks the `DESIGN.md` craft list.
   | Set up personal paging       | 2 (account menu → Paging)         |
   | Old links from sent messages | Land correctly                    |
 
+- **As built** (the PR for package 2):
+  - **Redirects:** `?tab=pages[&page=…]` → `/paging` is a 301. `?tab=channels` and `?tab=paging` depend on the role, so they're 302s: a browser mustn't keep one person's redirect for the next. They're done in the Monitoring page's route middleware, so they apply on the server and in the browser.
+  - **Account:** the section index and the account-menu entries are in the same PR. It stayed small.
+  - **Alert channels:** deleting one now asks first (it didn't). The list is shared between Settings (editable) and Paging (read-only).
+  - **`/api/settings`:** returns `managed`. It's the cheap flag the sidebar and palette use for Plan.
+  - **Paging badge:** bursts of updates are debounced (500 ms).
+  - **Settings:** a new docs page, `admin/settings.md`, describes the groups, the search and the states.
+  - **Playwright:** a `setup` project creates the accounts (`e2e/auth.setup.ts`). Every `*.spec.ts` runs after it.
+  - **Plan when managed:** e2e runs self-hosted, so the journey isn't covered there. It checks that Plan is absent instead.
+
 ### Package 3: Home (reduced)
 
 - **Scope**: the Home order in decision 2 (`prototypes/01-home-agent-v2.png`, `02-home-admin-v2.png`, `13-home-admin-first-run-v2.png`). Queue rules:
