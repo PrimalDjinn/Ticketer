@@ -50,6 +50,13 @@ function workQuery(userId: string, today: string, week: string) {
       k.title, null, p.key || '-' || k.number, null, unixepoch(k.due_date)*1000, null, null, k.due_date
       from tasks k join projects p on p.id = k.project_id join project_statuses s on s.id = k.status_id
       where k.assignee_id = ${userId} and s.is_done = 0 and k.due_date <= ${week}
+  ), ranked_work as (
+    select *, count(*) over (partition by section, case when section = 'needsYou' then kind else '' end) as total,
+      row_number() over (partition by section, case when section = 'needsYou' then kind else '' end
+        order by case when section in ('needsYou','unassignedTickets') then case urgency when 'Emergency' then 0 when 'Urgent' then 1 else 2 end else 2 end, at, key) as rank
+    from work
+  ), visible_work as (
+    select * from ranked_work where rank <= ${LIST}
   ), unread_mentions as (
     select id, message, link, created_at,
       case when link is null or link = '' then 'mention:' || id
@@ -58,26 +65,28 @@ function workQuery(userId: string, today: string, week: string) {
   ), mention_groups as (
     select subject, count(*) as mentions, (select a.id from unread_mentions a where a.subject = n.subject order by a.created_at, a.id limit 1) as mentionId
       from unread_mentions n group by subject
-  ), combined as (
-    select w.*, coalesce(m.mentions,0) as mentions, m.mentionId from work w left join mention_groups m on m.subject = w.subject
-    union all
+  ), standalone_mentions(section, kind, id, key, subject, title, info, reference, actor, at, urgency, status, due, mentions, mentionId) as (
     select 'needsYou', 'mention', n.id, case when n.subject like '/tickets/%' then 'ticket:' || substr(n.subject,10)
       when n.subject like '/projects/%' then 'task:' || substr(n.subject,11) else 'mention:' || n.id end,
       n.subject, n.message, n.link, '@', null, n.created_at, null, null, null, m.mentions, m.mentionId
       from mention_groups m join unread_mentions n on n.id = m.mentionId
-      where not exists (select 1 from work w where w.subject = m.subject)
+      where not exists (select 1 from visible_work w where w.subject = m.subject)
   )`
 }
 
 /** Window counts and ordering operate on the complete result, before the response is capped. */
 export function homeWorkRows(userId: string, today: string, week: string, mentionPage: number) {
-  return sql`${workQuery(userId, today, week)}, ranked as (
-      select *, count(*) over (partition by section, case when section = 'needsYou' then kind else '' end) as total,
-        row_number() over (partition by section, case when section = 'needsYou' then kind else '' end
-          order by case when section in ('needsYou','unassignedTickets') then case urgency when 'Emergency' then 0 when 'Urgent' then 1 else 2 end else 2 end, at, key) as rank
-      from combined
-    ) select * from ranked where rank <= ${LIST}
-        or (section = 'needsYou' and kind = 'mention' and rank > ${(mentionPage - 1) * LIST} and rank <= ${mentionPage * LIST})
+  // Needs you exposes each kind's excerpt through its filters, even if a row isn't in the mixed first 25.
+  // Fold against those excerpts and the other visible sections, never against an omitted subject.
+  return sql`${workQuery(userId, today, week)}, ranked_mentions as (
+      select *, count(*) over () as total, row_number() over (order by at, key) as rank
+      from standalone_mentions
+    ) select w.section, w.kind, w.id, w.key, w.subject, w.title, w.info, w.reference, w.actor, w.at,
+      w.urgency, w.status, w.due, coalesce(m.mentions,0) as mentions, m.mentionId, w.total, w.rank
+      from visible_work w left join mention_groups m on m.subject = w.subject
+      union all
+      select * from ranked_mentions where rank <= ${LIST}
+        or (rank > ${(mentionPage - 1) * LIST} and rank <= ${mentionPage * LIST})
       order by rank`
 }
 

@@ -36,7 +36,13 @@ const fetched = useAsyncData(
   key,
   async (_, { signal }) => {
     const answer = await request<QueueDTO>('/api/me/queue', {
-      query: mentionPage.value === 1 ? undefined : { mentionPage: mentionPage.value },
+      query: {
+        ...(mentionPage.value !== 1 ? { mentionPage: mentionPage.value } : {}),
+        // Native requests deliberately carry no cookies. Resolve the zone before the first fetch.
+        ...(__NATIVE__ && import.meta.client
+          ? { timeZone: homeTimeZone(null, Intl.DateTimeFormat().resolvedOptions().timeZone) }
+          : {}),
+      },
       signal: AbortSignal.any([signal, lifetime.signal]),
     })
     if (`${answer.owner.id}:${answer.owner.role}` !== identity || currentIdentity() !== identity) {

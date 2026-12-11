@@ -5,6 +5,7 @@ import {
   compareNeedsYou,
   taskBucket,
   homeTimeZone,
+  homeZoneHint,
   zonedNow,
   type QueueOrderable,
 } from '../shared/utils/queue.ts'
@@ -52,4 +53,19 @@ test('Home uses the chosen calendar zone, including opposite sides of midnight a
   assert.equal(zonedNow(new Date('2026-03-08T09:59:00Z'), 'America/Los_Angeles').hour, 1)
   assert.equal(zonedNow(new Date('2026-03-08T10:00:00Z'), 'America/Los_Angeles').hour, 3)
   assert.equal(addDays('2026-03-08', 7), '2026-03-15')
+})
+
+test('cookie-free device time zone hints use the same calendar logic and never override the account', () => {
+  const now = new Date('2026-12-11T01:30:00Z')
+  const nairobi = homeZoneHint.parse('Africa/Nairobi')
+  const california = homeZoneHint.parse('America/Los_Angeles')
+  const east = zonedNow(now, homeTimeZone(null, undefined, nairobi)).date
+  const west = zonedNow(now, homeTimeZone(null, undefined, california)).date
+  assert.equal(east, '2026-12-11')
+  assert.equal(west, '2026-12-10')
+  assert.equal(taskBucket('2026-12-11', east), 'needsYou')
+  assert.equal(taskBucket('2026-12-11', west), 'comingUp')
+  assert.equal(homeTimeZone(nairobi, undefined, california), nairobi)
+  assert.equal(homeTimeZone(null, california, nairobi), nairobi)
+  assert.equal(homeZoneHint.safeParse('Invalid/Zone').success, false)
 })

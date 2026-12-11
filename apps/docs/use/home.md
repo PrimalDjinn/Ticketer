@@ -38,8 +38,8 @@ Home updates by itself as things change, and checks for down services every minu
 | Task    | It's assigned to you, not done, and due today or overdue                                                   | It's done, or its due date moves past today |
 | Mention | Someone @mentioned you and you haven't read the notification                                               | You read it                                 |
 
-A mention about a ticket, chat or task already in any Home list marks that row with **mentioned you** instead of
-adding a row. Several mentions about the same other item make one row. Open the row or select **Dismiss mentions**
+A mention about a ticket, chat or task shown in a Home list or its kind filter marks that row with **mentioned you**.
+If the item falls outside those lists, the mention gets its own row. Several mentions about the same other item make one row. Open the row or select **Dismiss mentions**
 to mark its mentions as read. If the item was deleted, you can still dismiss the mention.
 
 The order:
@@ -64,7 +64,7 @@ or **More mentions** and **Previous mentions** to browse mentions.
 | **Coming up this week** | Your tasks due in the next 7 days, after today                      | By due date                                  |
 | **Waiting on others**   | Your **Pending** tickets and open chats where the team replied last | Longest waiting first                        |
 
-Today follows your time zone in **Account** > **Profile**, or your browser's zone when you follow the browser.
+Today follows your time zone in **Account** > **Profile**, or your device's zone when you follow the browser (including the desktop and mobile apps).
 Until your browser supplies its zone, Home uses UTC. Due dates remain calendar dates; they don't shift at daylight saving changes.
 
 ## Take a chat or ticket

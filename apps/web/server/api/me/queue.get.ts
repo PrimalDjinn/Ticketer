@@ -10,14 +10,17 @@ import {
   uncoveredMonitor,
   type WorkRow,
 } from '../../utils/home-queue'
-const query = z.object({ mentionPage: z.coerce.number().int().min(1).max(1000000).default(1) })
+const query = z.object({
+  mentionPage: z.coerce.number().int().min(1).max(1000000).default(1),
+  timeZone: homeZoneHint.optional(),
+})
 
 export default defineEventHandler(async (event): Promise<QueueDTO> => {
   const user = await requireInternal(event)
   setResponseHeader(event, 'cache-control', 'private, no-store')
-  const { mentionPage } = await getValidatedQuery(event, query.parse)
+  const { mentionPage, timeZone: requestZone } = await getValidatedQuery(event, query.parse)
   const account = await db.query.users.findFirst({ where: eq(schema.users.id, user.id), columns: { timeZone: true } })
-  const timeZone = homeTimeZone(account?.timeZone, getCookie(event, HOME_ZONE_COOKIE))
+  const timeZone = homeTimeZone(account?.timeZone, getCookie(event, HOME_ZONE_COOKIE), requestZone)
   const today = zonedNow(new Date(), timeZone).date
   const week = addDays(today, 7)
   const p = schema.pages

@@ -7,7 +7,11 @@ import {
   type Page,
   type Browser,
   type Route,
+  request as apiRequest,
 } from '@playwright/test'
+import { createHash, randomBytes } from 'node:crypto'
+import { NATIVE_APP } from '../../shared/utils/native-app'
+import { zonedNow } from '../../shared/utils/queue'
 import { ADMIN, PEOPLE, authFile, journey, roleContexts, sidebar, type Role } from '../helpers'
 
 /**
@@ -590,6 +594,66 @@ test('account zone takes precedence over browser hint and invalid hints fall bac
   } finally {
     await context.request.patch('/api/account', { data: { timeZone: null }, headers: origin })
     await context.close()
+  }
+})
+
+test('native bearer requests without cookies use the device zone unless the account sets one', async () => {
+  const verifier = randomBytes(32).toString('base64url')
+  const authorization = await contexts.member.request.post('/api/oauth/authorize', {
+    headers: origin,
+    data: {
+      response_type: 'code',
+      client_id: NATIVE_APP.clientId,
+      redirect_uri: NATIVE_APP.redirectUris[0],
+      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+      code_challenge_method: 'S256',
+      scope: NATIVE_APP.scope,
+      approve: true,
+    },
+  })
+  expect(authorization.ok()).toBe(true)
+  const code = new URL((await authorization.json()).redirect).searchParams.get('code')
+  expect(code).toBeTruthy()
+  const native = await apiRequest.newContext({
+    baseURL: origin.origin,
+    extraHTTPHeaders: { origin: NATIVE_APP.origins[0] },
+  })
+  try {
+    const exchanged = await native.post('/oauth/token', {
+      data: {
+        grant_type: 'authorization_code',
+        client_id: NATIVE_APP.clientId,
+        redirect_uri: NATIVE_APP.redirectUris[0],
+        code,
+        code_verifier: verifier,
+      },
+    })
+    expect(exchanged.ok()).toBe(true)
+    const { access_token } = await exchanged.json()
+    const headers = { authorization: `Bearer ${access_token}` }
+    expect((await native.storageState()).cookies).toHaveLength(0)
+    const get = async (timeZone: string) => {
+      const response = await native.get('/api/me/queue', { headers, params: { timeZone } })
+      expect(response.ok()).toBe(true)
+      return (await response.json()) as Queue
+    }
+    for (const zone of ['Africa/Nairobi', 'America/Los_Angeles']) {
+      const before = new Date()
+      const q = await get(zone)
+      expect(q.timeZone).toBe(zone)
+      expect([zonedNow(before, zone).date, zonedNow(new Date(), zone).date]).toContain(q.today)
+    }
+    expect(
+      (
+        await contexts.member.request.patch('/api/account', { headers: origin, data: { timeZone: 'Africa/Nairobi' } })
+      ).ok(),
+    ).toBe(true)
+    expect((await get('America/Los_Angeles')).timeZone).toBe('Africa/Nairobi')
+    expect((await native.get('/api/me/queue', { headers, params: { timeZone: 'Invalid/Zone' } })).status()).toBe(400)
+    await native.post('/api/auth/logout', { headers })
+  } finally {
+    await contexts.member.request.patch('/api/account', { headers: origin, data: { timeZone: null } })
+    await native.dispose()
   }
 })
 

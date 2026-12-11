@@ -83,7 +83,7 @@ test('Open status wins over comment history, including deleted or role-changed a
   }
 })
 
-test('mentions fold across sections before caps, and standalone mentions can be paged', async () => {
+test('mentions fold into returned section rows, and standalone mentions can be paged', async () => {
   const { db, client } = await database()
   try {
     await client.execute("insert into tickets (id,reference,info) values (1,'one','Unassigned')")
@@ -97,6 +97,59 @@ test('mentions fold across sections before caps, and standalone mentions can be 
     assert.equal(rows.find((r) => r.key === 'ticket:1')?.mentions, 2)
     assert.equal(rows.find((r) => r.kind === 'mention')?.total, 30)
     assert.equal(rows.filter((r) => r.kind === 'mention' && r.rank > 25).length, 5)
+  } finally {
+    client.close()
+  }
+})
+
+test('mentions on capped-out unassigned and assigned subjects remain discoverable without duplicating visible rows', async () => {
+  const { db, client } = await database()
+  try {
+    await client.execute(`with recursive n(i) as (select 1 union all select i+1 from n where i<29)
+      insert into tickets (id,reference,info,created_at) select i,'pool'||i,'Pool',i from n`)
+    await client.execute(`with recursive n(i) as (select 1 union all select i+1 from n where i<29)
+      insert into tickets (id,reference,info,assignee_id,created_at) select i+100,'mine'||i,'Assigned','me',i from n`)
+    await client.execute("insert into projects (id,key,name) values (1,'Q','Queue')")
+    await client.execute("insert into project_statuses (id,project_id,name) values (1,1,'Open')")
+    await client.execute(`with recursive n(i) as (select 1 union all select i+1 from n where i<29)
+      insert into tasks (project_id,number,title,status_id,assignee_id,due_date)
+      select 1,i,'Task '||i,1,'me',date('2026-11-01','+'||(i-1)||' days') from n`)
+
+    // Visible rows fold; the 26th of each section/kind must remain a standalone mention.
+    for (const [i, link] of [
+      '/tickets/1',
+      '/tickets/101',
+      '/projects/Q/1',
+      '/tickets/26',
+      '/tickets/126',
+      '/projects/Q/26',
+    ].entries()) {
+      await client.execute({
+        sql: "insert into notifications (user_id,type,message,link,created_at) values ('me','mention','Mention',?,?)",
+        args: [`${link}#comment-1`, 100 + i],
+      })
+    }
+    // Fill the first mention page with older mentions, so the omitted subjects must also survive pagination.
+    await client.execute(`with recursive n(i) as (select 1 union all select i+1 from n where i<25)
+      insert into notifications (user_id,type,message,link,created_at) select 'me','mention','Older','/tickets/'||(1000+i),i from n`)
+    const first = await db.all<WorkRow>(homeWorkRows('me', '2026-12-11', '2026-12-18', 1))
+    const second = await db.all<WorkRow>(homeWorkRows('me', '2026-12-11', '2026-12-18', 2))
+    const visible = ['ticket:1', 'ticket:101', 'task:Q/1']
+    const omitted = ['ticket:26', 'ticket:126', 'task:Q/26']
+    for (const key of visible) {
+      const matches = second.filter((r) => r.key === key)
+      assert.equal(matches.length, 1, key)
+      assert.notEqual(matches[0]?.kind, 'mention')
+      assert.equal(matches[0]?.mentions, 1)
+      assert.equal(matches[0]?.total, 29)
+    }
+    assert.equal(first.filter((r) => r.kind === 'mention').length, 25)
+    assert.equal(first.find((r) => r.kind === 'mention')?.total, 28)
+    assert.deepEqual(
+      second.filter((r) => r.kind === 'mention' && r.rank > 25).map((r) => r.key),
+      omitted,
+    )
+    for (const key of omitted) assert.equal(second.filter((r) => r.key === key).length, 1, key)
   } finally {
     client.close()
   }

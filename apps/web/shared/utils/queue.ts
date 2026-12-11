@@ -2,11 +2,11 @@ import { z } from 'zod'
 import { isTimeZone } from './profile'
 
 export const HOME_ZONE_COOKIE = 'tenzi-home-zone'
-const zoneHint = z.string().max(64).refine(isTimeZone)
+export const homeZoneHint = z.string().max(64).refine(isTimeZone, 'Unknown time zone')
 
 /** Account preference wins. Untrusted browser hints fall back to UTC. */
-export function homeTimeZone(configured: string | null | undefined, hint: unknown) {
-  return zoneHint.safeParse(configured).data ?? zoneHint.safeParse(hint).data ?? 'UTC'
+export function homeTimeZone(configured: string | null | undefined, cookieHint: unknown, requestHint?: string) {
+  return homeZoneHint.safeParse(configured).data ?? requestHint ?? homeZoneHint.safeParse(cookieHint).data ?? 'UTC'
 }
 
 /**
