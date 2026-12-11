@@ -141,26 +141,28 @@ touches the server), and checks the `DESIGN.md` craft list.
 ### Package 4: Tickets (reduced)
 
 - **Scope**:
-  - Search finds a guest's display label.
+  - Search finds a guest's display label (in progress separately in #99; drop from this package once merged).
   - Views: **Active**, **Mine**, **Unassigned**, **Public** and **All**, with the status filter including Resolved and Closed.
   - A visible summary of active filters, with **Clear**.
   - **Back** keeps query, scroll and selection; **Previous**/**Next** follow the filtered order.
   - Compact right column: properties plus linked work; rare actions move to a `⋯` menu.
   - **From a ticket** marker and filter in My tasks and project lists (decision 11).
-  - "Create ticket" from a chat is the documented way to open one for a customer.
-- **Out**: split view and its toggle, creating tickets on someone's behalf.
-- **Routes**: `/tickets` query parameters only.
-- **Docs**: `use/tickets.md`, `use/projects.md`, `use/support-inbox.md`.
+  - **Requester** (owner decision): the team can open a ticket on someone's behalf. They pick an existing person, or type an email and name to create a contact outside the team, reusing the existing user and guest rules (no new role). The requester gets the usual notifications. People outside the team never see who on the team filed it, unless they already could.
+  - "Create ticket" from a chat stays the quick way when the customer is already chatting.
+- **Out**: split view and its toggle.
+- **Routes**: `/tickets` query parameters only; `/tickets/new` gains a **Requester** field for the team.
+- **Docs**: `use/tickets.md`, `use/projects.md`, `use/support-inbox.md`, `reference/roles.md` (who may set a requester).
 - **Tests**:
-  - API: search by guest label.
+  - API: search by guest label; requester set by staff only (external, guest and viewer get 403 on the field); the requester sees the ticket and its replies but not the internal creator.
   - e2e: Back keeps `?status=Pending&assignee=none` and the scroll position; Previous/Next; the task marker links back to its ticket.
 - **Acceptance**:
 
-  | Journey                                      | Clicks                |
-  | -------------------------------------------- | --------------------- |
-  | Find a guest's ticket by name                | 3 (today: impossible) |
-  | Back to the filtered list                    | 1                     |
-  | Engineer opens the source ticket from a task | 2                     |
+  | Journey                                      | Clicks                            |
+  | -------------------------------------------- | --------------------------------- |
+  | Find a guest's ticket by name                | 3 (today: impossible)             |
+  | Back to the filtered list                    | 1                                 |
+  | Engineer opens the source ticket from a task | 2                                 |
+  | Open a ticket for a customer by email        | 1 (+ New → Ticket), then the form |
 
 ### Package 5: states and accessibility, as pages are touched
 
@@ -169,7 +171,7 @@ touches the server), and checks the `DESIGN.md` craft list.
   - Focus and active states; status in words or icons.
   - `tabular-nums`; 44 px targets; no motion on frequent actions.
   - Checked at 320 and 390 px, on tablets, in dark mode, with another accent, in the native apps and by keyboard.
-  - Bottom-tab trial behind a flag (decision 10).
+  - Bottom-tab trial behind a flag (decision 10; confirmed by the owner).
 - **Out**: an app-wide header rewrite.
 - **Docs**: as pages change; `use/apps.md` if the tabs ship.
 - **Tests**:
@@ -177,14 +179,17 @@ touches the server), and checks the `DESIGN.md` craft list.
   - axe checks on the main pages.
 - **Acceptance**: the `DESIGN.md` checklist passes on every page touched.
 
-**Release gate for packages 1–3**: a new agent, engineer and admin complete the review's journeys without coaching,
-measured as time, wrong turns and completion, not only clicks. No loss on the customer path or for old links. Tested
-with many projects, no projects, a busy Home, no optional services, managed and self-hosted, a phone keyboard, and real
-viewer and external sessions.
+**Release gate for packages 1–3** (owner decision: no testers available now):
 
-## For the owner to decide
+1. **Playwright journey tests per role** (admin, member, viewer, external, guest) that walk each journey in the package's acceptance table and assert its click count, plus that the destination shows what the journey needs. They live in `apps/web/e2e/journeys-*.spec.ts` and run in CI.
+2. **A walk-through on staging** by the owner before each release, with `design/ux/walkthrough.md`: each journey by hand, at desktop and phone width, as admin and as someone outside the team. Also old links from sent messages, many projects and no projects, and no optional services.
 
-1. **Opening a ticket on a customer's behalf** (choosing the reporter): a new feature with permission and notification rules. Not planned; say if you want it.
-2. **User testing** for the release gate: three people who don't know Tenzi (an agent, an engineer and an admin), before package 1 and after package 3.
-3. **Bottom tabs on phones**: ship as a flagged trial in package 5, or drop.
-4. **`TENZI_DESIGN` in `turbo.json`**: keep (prototypes buildable for screenshots) or remove (prototypes only under `nuxt dev`).
+The real-user test (a new agent, engineer and admin, timed, counting wrong turns) moves to **later**, once there are
+people to ask.
+
+## Owner decisions
+
+1. **Opening a ticket on a customer's behalf: yes.** Added to package 4 (requester).
+2. **User testing:** replaced by journey tests and a staging walk-through (release gate above); real users later.
+3. **Bottom tabs on phones:** a flagged trial in package 5.
+4. **`TENZI_DESIGN` in `turbo.json`:** kept.
