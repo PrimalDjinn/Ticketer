@@ -1,0 +1,21 @@
+{
+  "name": "@ticketer/native",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tenzi for Windows, macOS, Linux, Android and iOS: a Tauri shell around the web app",
+  "scripts": {
+    "tauri": "node scripts/tauri.mjs",
+    "frontend": "pnpm --filter @ticketer/web run generate:native",
+    "dev": "node scripts/tauri.mjs dev",
+    "build": "node scripts/tauri.mjs build",
+    "android:dev": "node scripts/tauri.mjs android dev",
+    "android:build": "node scripts/tauri.mjs android build --apk --aab",
+    "ios:build": "node scripts/tauri.mjs ios build",
+    "icons": "tauri icon icons/icon.svg -o src-tauri/icons",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

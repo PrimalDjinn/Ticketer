@@ -350,6 +350,8 @@ export async function notifyNewTicket(event: H3Event, ticket: TicketRow, by: { i
     : ticket.visibility === 'public' ? `${by.name} published ${quotedTitle(ticket)}`
     : `${by.name} opened a ticket${from}: ${quotedTitle(ticket)}`
   await notify(event, recipients, { type: 'ticket', message, link: ticketLink(ticket) })
+  // Urgent and Emergency tickets also page the alert channels that take them, within the caps for customers.
+  await pageTicket(event, ticket, { previous: null, by: 'creator' })
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

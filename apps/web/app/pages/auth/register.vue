@@ -17,6 +17,7 @@ const schema = z
 type Schema = z.output<typeof schema>
 
 const route = useRoute()
+const sitePaths = useSitePaths()
 const inviteToken = computed(() => (typeof route.query.invite === 'string' && route.query.invite ? route.query.invite : undefined))
 const [{ data: signup }, { data: providers }] = await Promise.all([
   useFetch<SignupInfo>('/api/auth/signup', { query: { invite: inviteToken } }),
@@ -95,7 +96,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <UAlert v-if="signup?.inviteError" color="warning" variant="subtle" icon="i-lucide-mail-warning" :title="signup.inviteError" />
 
     <template v-if="sso">
-      <UButton to="/auth/oidc/login" external block size="lg" color="neutral" variant="outline" icon="i-lucide-key-round" :label="`Continue with ${sso.name}`" />
+      <UButton :to="sitePaths.path('/auth/oidc/login')" external block size="lg" color="neutral" variant="outline" icon="i-lucide-key-round" :label="`Continue with ${sso.name}`" />
       <p v-if="invite" class="-mt-3 text-center text-xs text-muted">Use {{ invite.email }} there and the invitation applies.</p>
       <div v-if="!closed && !ssoOnly" class="flex items-center gap-3 text-xs text-dimmed">
         <span class="h-px flex-1 bg-(--ui-border)" />

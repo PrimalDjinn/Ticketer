@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Your account: your profile, notifications, devices, password, and deleting your account and data. */
+/** Your account: your profile, notifications, paging (the team), two-factor sign-in and passkeys, devices, password, and deleting your account and data. */
 definePageMeta({ middleware: 'auth' })
 useSeoMeta({ title: 'Account' })
 
@@ -209,6 +209,10 @@ async function remove() {
             </div>
           </div>
         </section>
+
+        <AccountPaging v-if="data.user.isInternal" />
+
+        <AccountSecurity />
 
         <AccountDevices ref="devices" />
 

@@ -62,7 +62,9 @@ export function onCloudflare(event: H3Event) {
  */
 export async function mailConfig(event: H3Event): Promise<MailConfig> {
   const env = useRuntimeConfig(event).mail
-  const settings = (await getSetting('mail', mailSettingsShape)) ?? mailSettingsShape.parse({})
+  // Managed mode: mail goes through the hosting service's transport (NUXT_MAIL_* or the EMAIL binding) only; anything
+  // saved in Settings → Email is ignored. A workspace's own sending domain would be resolved here.
+  const settings = isManaged(event) ? mailSettingsShape.parse({}) : ((await getSetting('mail', mailSettingsShape)) ?? mailSettingsShape.parse({}))
 
   const from = env.from || settings.from
   const fromSource: SettingSource = env.from ? 'env' : settings.from ? 'settings' : 'unset'

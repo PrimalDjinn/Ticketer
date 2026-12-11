@@ -24,6 +24,7 @@ export function cleanDisplayName(value: string | null | undefined): string | nul
 export function displayNameProblem(value: string): string | null {
   if (value.length > DISPLAY_NAME_MAX) return `Use at most ${DISPLAY_NAME_MAX} characters`
   // Control characters, zero-width and bidirectional formatting characters (they can disguise a name).
+  // oxlint-disable-next-line no-control-regex -- matching control characters is the point
   if (/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/.test(value)) return 'Use letters, numbers, spaces and punctuation'
   if (value.includes('@')) return 'Leave out the @ sign'
   return null

@@ -2,7 +2,10 @@
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const config = await mailConfig(event)
+  const managed = managedConfig(event)
   return {
+    /** Managed mode: email is the hosting service's; nothing here can be changed. */
+    managedBy: managed.managed ? managed.name : null,
     platform: onCloudflare(event) ? ('cloudflare' as const) : ('node' as const),
     transport: config.transport,
     from: { value: config.from, source: config.fromSource },

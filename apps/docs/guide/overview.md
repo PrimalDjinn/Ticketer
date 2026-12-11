@@ -54,6 +54,9 @@ creates everything for you.
 Choose **Docker** if you want to keep your data on your own machine or network, or if you want to send mail through an
 SMTP server you already use. Everything Ticketer writes lives on one volume.
 
+People can also use Ticketer from Tenzi, the desktop and mobile app, signed in to any Ticketer server. See
+[Install the desktop and mobile apps](/guide/apps).
+
 ## What's next
 
 - [Deploy to Cloudflare](/guide/deploy-cloudflare)

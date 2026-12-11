@@ -3,8 +3,9 @@
 version: 2
 updates:
   - package-ecosystem: npm # reads pnpm-lock.yaml
-    # The workspace root and each app (pnpm workspace; one lockfile at the root).
-    directories: ["/", "/apps/*"]
+    # The workspace root only: pnpm's single lockfile lets Dependabot update every workspace package from here, and
+    # listing /apps/* as well opened the same update twice.
+    directory: /
     target-branch: staging
     schedule:
       interval: weekly
@@ -26,6 +27,13 @@ updates:
       nuxt:
         patterns: ["nuxt", "nitropack", "@nuxt/*", "@nuxthub/*", "@nuxtjs/*", "nuxt-*"]
         update-types: [major]
+    ignore:
+      # 6.1 fails to compile the server email templates under Nitro's Rollup build; stay on 6.0.x until that's fixed.
+      - dependency-name: "@vitejs/plugin-vue"
+        versions: [">=6.1.0"]
+      # vue-tsc doesn't run on TypeScript 7 (the Go port) yet: `pnpm typecheck` fails with ERR_PACKAGE_PATH_NOT_EXPORTED.
+      - dependency-name: typescript
+        versions: [">=7.0.0"]
     commit-message:
       prefix: deps
       prefix-development: deps-dev

@@ -30,6 +30,11 @@ export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const input = await readValidatedBody(event, body.parse)
   const stored = (await getSetting('ai', aiSettingsShape)) ?? aiSettingsShape.parse({})
+  // Managed mode: the provider is the hosting service's (unchanged values are fine, so the form can send them back).
+  if (await aiProviderManagedBy(event)) {
+    const changed = [...AI_PROVIDER_FIELDS.filter((key) => input[key] !== undefined && input[key] !== stored[key]), ...AI_SECRET_FIELDS.filter((key) => input[key] !== undefined)]
+    if (changed.length) throw managedSettingError(event, 'The AI provider')
+  }
   const next: AiSettings = {
     ...stored,
     ...(input.enabled !== undefined && { enabled: input.enabled }),

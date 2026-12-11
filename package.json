@@ -14,7 +14,16 @@
     "preview": "pnpm --filter @ticketer/web run preview",
     "start": "pnpm --filter @ticketer/web run start",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "lint": "turbo run lint:code lint:structure",
+    "lint:code": "oxlint --deny-warnings && node scripts/lint/vue-templates.mjs",
+    "lint:structure": "node scripts/structure/check.mjs",
+    "format": "node scripts/lint/format-new.mjs --write",
+    "format:check": "node scripts/lint/format-new.mjs",
+    "test": "turbo run test test:scripts",
+    "test:scripts": "node --test 'scripts/**/*.test.mjs'",
+    "e2e": "pnpm --filter @ticketer/web run e2e",
+    "syncpack": "syncpack lint",
+    "knip": "knip",
     "db:generate": "pnpm --filter @ticketer/web run db:generate",
     "db:migrate": "pnpm --filter @ticketer/web run db:migrate",
     "db:studio": "pnpm --filter @ticketer/web run db:studio",
@@ -24,11 +33,25 @@
     "cf:deploy": "pnpm build:cloudflare && wrangler deploy",
     "docs:dev": "turbo run dev --filter=@ticketer/docs",
     "docs:build": "turbo run build --filter=@ticketer/docs",
-    "docs:preview": "pnpm --filter @ticketer/docs run preview"
+    "docs:preview": "pnpm --filter @ticketer/docs run preview",
+    "native:dev": "pnpm --filter @ticketer/native run dev",
+    "native:build": "pnpm --filter @ticketer/native run build",
+    "native:frontend": "pnpm --filter @ticketer/web run generate:native",
+    "prepare": "node scripts/git/install-hooks.mjs"
   },
   "devDependencies": {
+    "knip": "^6.55.0",
+    "lint-staged": "^17.7.0",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
+    "simple-git-hooks": "^2.14.0",
+    "syncpack": "^15.5.0",
     "turbo": "^2.11.14",
     "wrangler": "^4.171.1"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "test ! -f scripts/structure/check.mjs || { node scripts/structure/check.mjs --index && pnpm exec lint-staged; }",
+    "commit-msg": "test ! -f scripts/git/commit-msg.mjs || node scripts/git/commit-msg.mjs \"$1\""
   },
   "cloudflare": {
     "bindings": {

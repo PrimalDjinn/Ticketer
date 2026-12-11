@@ -25,7 +25,6 @@ export default defineEventHandler(async (event): Promise<IntegrationTicketDTO[]>
     .orderBy(desc(schema.tickets.createdAt))
     .limit(input.limit)
   useLogger('integrations').info('tickets listed', { appId: app.id, userId: user.id, count: rows.length })
-  const origin = siteOrigin(event)
   return rows.map((t) => ({
     id: t.id,
     reference: t.reference,
@@ -35,7 +34,7 @@ export default defineEventHandler(async (event): Promise<IntegrationTicketDTO[]>
     visibility: t.visibility,
     createdAt: t.createdAt,
     updatedAt: t.updatedAt,
-    url: `${origin}/tickets/${t.id}`,
-    publicUrl: t.visibility === 'public' ? `${origin}/issues/${t.reference}` : null,
+    url: publicUrl(event, `/tickets/${t.id}`),
+    publicUrl: t.visibility === 'public' ? publicUrl(event, `/issues/${t.reference}`) : null,
   }))
 })

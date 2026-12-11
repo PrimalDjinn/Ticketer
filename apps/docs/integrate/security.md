@@ -19,6 +19,16 @@ the app may, and, with the API key, list external people's tickets. If the app h
 API key can also delete the external people who came through that app. It never yields a team session. Turn the app
 off or rotate its credentials as soon as you suspect a leak.
 
+## Two-factor sign-in
+
+Login links and signed launch links don't ask for a second factor, even when the external person turned on two-factor
+sign-in in Ticketer: your app already authenticated them, and Ticketer trusts it to have done so. If your app has its
+own two-factor, require it before you create the link. Team accounts, which an admin may require two-factor for, can't
+be signed in by an app at all. See [Require two-factor sign-in](/admin/two-factor).
+
+The same goes for the owner sign-in link a hosting service gets in [managed mode](/guide/managed-mode#create-the-workspace-owner):
+it works once, within 10 minutes, and the hosting service is trusted to have authenticated the owner.
+
 ## Deleting people is opt-in and limited
 
 `DELETE /api/integrations/v1/users` works only when an admin has turned on **Can delete people** for the app; it's off

@@ -74,5 +74,5 @@ function document(origin: string) {
 export default defineEventHandler((event) => {
   setHeader(event, 'cache-control', 'public, max-age=300')
   setHeader(event, 'access-control-allow-origin', '*')
-  return document(getRequestURL(event).origin)
+  return document(requestSiteRoot(event))
 })

@@ -197,7 +197,7 @@ function subjectOf(type: string, data: Record<string, unknown>): { ticketId?: nu
 
 export async function callApiAs(event: H3Event, auth: AutomationContext, method: string, path: string, body: unknown) {
   const cf = event.context.cloudflare as { context?: { waitUntil(p: Promise<unknown>): void } } | undefined
-  const response = await useNitroApp().localFetch(`/api/v1${path}`, {
+  const response = await useNitroApp().localFetch(sitePath(`/api/v1${path}`), {
     method,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),

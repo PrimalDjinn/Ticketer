@@ -31,12 +31,15 @@ export default defineEventHandler(async (event) => {
     .where(eq(schema.users.id, reset.userId))
     .returning()
   await db.update(schema.passwordResets).set({ usedAt: new Date() }).where(eq(schema.passwordResets.userId, reset.userId))
-  // Whoever knew the old password is signed out everywhere.
+  // Whoever knew the old password is signed out everywhere, in browsers and in the app.
   await revokeSessions(reset.userId)
+  await revokeAppGrants(reset.userId)
   // Proving the mailbox lifts a sign-in lock on the account.
   if (user?.email) await clearRateLimit(authLimit('loginAccount', await emailKey(user.email)).key)
 
-  await startSession(event, user!)
-  await audit(event, 'account.password_reset', { type: 'user', id: user!.id, name: user!.email ?? displayName(user!) }, undefined, { actor: personActor(user!) })
+  await audit(event, 'account.password_reset', userTarget(user!), undefined, { actor: personActor(user!) })
+  // A new password doesn't get round two-factor sign-in: the second step is still needed before a session starts.
+  if (user!.twoFactorAt && canUseTwoFactor(user!)) return { twoFactor: await twoFactorChallenge(user!, 'reset') }
+  await startSession(event, user!, { verified: true })
   return toPublicUser(user!)
 })

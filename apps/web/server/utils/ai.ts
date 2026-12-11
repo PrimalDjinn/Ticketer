@@ -78,6 +78,20 @@ export async function aiConfig(event?: H3Event) {
 }
 export type AiConfig = Awaited<ReturnType<typeof aiConfig>>
 
+/**
+ * Managed mode: the AI provider comes from the hosting service (included credits), unless the plan has `byoAiKey`.
+ * Returns who manages it, or null when the workspace chooses its own provider (always, when self-hosted).
+ */
+export async function aiProviderManagedBy(event?: H3Event) {
+  const m = managedConfig(event)
+  if (!m.managed || (await planFeature(event, 'byoAiKey'))) return null
+  return m.name
+}
+
+/** The provider fields only the workspace may change when it brings its own provider. */
+export const AI_PROVIDER_FIELDS = ['provider', 'model', 'baseUrl', 'cloudflareAccountId', 'classifier'] as const
+export const AI_SECRET_FIELDS = ['apiKey', 'cloudflareApiToken', 'openrouterApiKey'] as const
+
 function configProblem(c: {
   provider: AiSettings['provider']
   classifier: AiSettings['classifier']
@@ -119,8 +133,12 @@ function startOfDay() {
   return d
 }
 
-/** Stops calls past the instance's daily tokens, or a person's daily requests (for features people start). */
-export async function checkAiBudget(config: AiConfig, userId: string | null) {
+/**
+ * Stops calls past the instance's daily tokens, or a person's daily requests (for features people start), and on a
+ * managed plan past the month's AI credits (server/utils/entitlements.ts).
+ */
+export async function checkAiBudget(config: AiConfig, userId: string | null, event?: H3Event) {
+  await assertAiCredits(event, config)
   const since = startOfDay()
   const [total] = await db
     .select({ input: sum(schema.aiUsage.inputTokens), output: sum(schema.aiUsage.outputTokens) })

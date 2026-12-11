@@ -61,7 +61,12 @@ export interface OidcConfig {
   redirectUrl: string
   sources: Record<'enabled' | 'issuer' | 'clientId' | 'clientSecret' | 'name' | 'scopes' | 'defaultRole' | 'groupsClaim' | 'roleGroups' | 'only', ConfigSource>
   problem: string | null
+  /** Managed mode: "Sign in with <service>" fills enabled, issuer, client and name (shown as pinned). */
+  managedBy: string | null
 }
+
+/** The fields the hosting service's sign-in preset sets in managed mode. */
+export const MANAGED_OIDC_FIELDS = ['enabled', 'issuer', 'clientId', 'clientSecret', 'name'] as const
 
 /** Env values arrive as strings, or as booleans when Nitro parsed `true`/`false`. */
 function envText(value: unknown) {
@@ -94,7 +99,13 @@ export async function readOidcSettings() {
 }
 
 export async function oidcConfig(event?: H3Event): Promise<OidcConfig> {
-  const env = (event ? useRuntimeConfig(event) : useRuntimeConfig()).oidc
+  const envConfig = (event ? useRuntimeConfig(event) : useRuntimeConfig()).oidc
+  // Managed mode: "Sign in with <service>" (NUXT_MANAGED_OIDC_*) takes the place of the env-pinned provider, offered
+  // alongside passwords. Everything else (default role, group mapping, SSO-only) stays the workspace's choice.
+  const managed = managedConfig(event).oidc
+  const env = managed
+    ? { ...envConfig, enabled: 'true', issuer: managed.issuer, clientId: managed.clientId, clientSecret: managed.clientSecret, name: managed.name }
+    : envConfig
   const stored = await readOidcSettings()
   const s = stored ?? oidcSettingsShape.parse({})
 
@@ -172,6 +183,7 @@ export async function oidcConfig(event?: H3Event): Promise<OidcConfig> {
       only: onlySource,
     },
     problem: enabled ? problem : null,
+    managedBy: managed ? managedConfig(event).name : null,
   }
 }
 
@@ -186,8 +198,9 @@ export function siteOrigin(event: H3Event) {
   return getRequestURL(event, { xForwardedProto: true }).origin
 }
 
+/** The callback on the host the person is on (the sign-in state cookie belongs to that host), unless pinned. */
 export function oidcCallbackUrl(event: H3Event, config: Pick<OidcConfig, 'redirectUrl'>) {
-  return config.redirectUrl || `${siteOrigin(event)}/auth/oidc/callback`
+  return config.redirectUrl || requestSiteUrl(event, '/auth/oidc/callback')
 }
 
 /** https everywhere; plain http only for localhost (development and tests). */
@@ -223,7 +236,7 @@ const discoveryCache = new Map<string, { doc: OidcDiscovery; at: number }>()
 export class OidcError extends Error {
   constructor(
     /** Shown on the sign-in page as `?error=oidc_<code>`. */
-    public code: 'disabled' | 'state' | 'denied' | 'failed' | 'unverified_email' | 'no_email' | 'no_access' | 'invite_used' | 'suspended',
+    public code: 'disabled' | 'state' | 'denied' | 'failed' | 'unverified_email' | 'no_email' | 'no_access' | 'invite_used' | 'suspended' | 'plan_limit',
     message: string,
   ) {
     super(message)
@@ -455,13 +468,14 @@ async function loginStateSession(event: H3Event) {
     name: 'ticketer-oidc',
     password: await deriveSecret('ticketer:oidc-login-state'),
     maxAge: STATE_MAX_AGE,
-    cookie: { httpOnly: true, sameSite: 'lax', path: '/auth/oidc', secure: getRequestURL(event, { xForwardedProto: true }).protocol === 'https:' },
+    cookie: { httpOnly: true, sameSite: 'lax', path: sitePath('/auth/oidc'), secure: getRequestURL(event, { xForwardedProto: true }).protocol === 'https:' },
   })
 }
 
 /** A same-site path to return to after signing in; anything else falls back to the home page. */
 export function safeRedirect(value: unknown) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return '/'
+  // oxlint-disable-next-line no-control-regex -- rejecting control characters is the point
   if (/[\u0000-\u001f]/.test(value)) return '/'
   if (value.startsWith('/auth/oidc')) return '/'
   return value.slice(0, 2000)
@@ -526,7 +540,7 @@ export async function completeOidcLogin(
   const session = await loginStateSession(event)
   const saved = stateShape.safeParse(session.data)
   await session.clear()
-  deleteCookie(event, 'ticketer-oidc', { path: '/auth/oidc' })
+  deleteCookie(event, 'ticketer-oidc', { path: sitePath('/auth/oidc') })
 
   const config = await oidcConfig(event)
   if (!config.active) throw new OidcError('disabled', 'Single sign-on is not set up')
@@ -680,9 +694,11 @@ export async function signInWithOidc(event: H3Event, profile: OidcProfile, confi
     // Invitations are for an address: only a verified one may claim them.
     const invite = profile.emailVerified ? await findPendingInviteByEmail(profile.email) : null
     let role: UserRole | null = mapped ?? invite?.role ?? null
-    if (!role && (await isFirstAccount())) role = 'admin'
+    // Managed workspaces get their owner from the control plane, not from the first sign-in.
+    if (!role && !isManaged(event) && (await isFirstAccount())) role = 'admin'
     if (!role && config.defaultRole !== 'none') role = config.defaultRole
     if (!role) throw new OidcError('no_access', 'Your account has no access here. Ask an admin for an invitation.')
+    if (!(await roleFitsPlan(event, role))) throw new OidcError('plan_limit', 'The team has no free seat for you on its current plan. Ask an admin.')
 
     const useInvite = invite
     if (useInvite && !(await claimInvite(useInvite.id))) throw new OidcError('invite_used', 'Your invitation was just used by another sign-in')
@@ -708,6 +724,8 @@ export async function signInWithOidc(event: H3Event, profile: OidcProfile, confi
   if (mapped && mapped !== user.role && !user.isGuest) {
     if (ROLE_RANK[mapped] < ROLE_RANK[user.role] && (await isLastAdmin(user))) {
       log.warn('not demoting the last admin from single sign-on groups', { userId: user.id, mapped })
+    } else if (limitForRole(mapped) && limitForRole(mapped) !== limitForRole(user.role) && !(await roleFitsPlan(event, mapped, { userId: user.id }))) {
+      log.warn('not changing the role from single sign-on groups: the plan has no room', { userId: user.id, mapped })
     } else {
       const [updated] = await db.update(schema.users).set({ role: mapped }).where(eq(schema.users.id, user.id)).returning()
       log.info('role changed by single sign-on groups', { userId: user.id, from: user.role, to: mapped })
@@ -754,6 +772,7 @@ export async function oidcSettingsDTO(event: H3Event): Promise<OidcSettingsDTO> 
     active: config.active,
     problem: config.problem,
     passwordOverride: config.passwordOverride,
+    managedBy: config.managedBy,
   }
 }
 

@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
@@ -7,7 +7,8 @@ import { db, schema } from 'hub:db'
  * Uptime monitoring (rfcs/0003-uptime-monitoring.md). The every-minute job checks the monitors that are due; a monitor
  * goes down after `confirmAfter` failed checks in a row, which opens an outage, records `monitor.down` in the event log,
  * alerts its channels and notifies admins and members in the app; the first good check closes it (`monitor.up`).
- * Channels that fail a down or up alert get it again on the next runs, up to `ALERT_ATTEMPTS` tries in all.
+ * Alerts go through the alert queue (utils/alerts.ts): channels that fail a down or up alert get it again on the next
+ * runs, up to `ALERT_ATTEMPTS` tries in all.
  *
  * History: raw checks for `RAW_DAYS`, hourly rollups for 90 days, daily rollups and outages for good. Rollups are
  * recomputed from raw rows (idempotent), so a missed run catches up.
@@ -20,11 +21,6 @@ const DAY = 86_400_000
 /** Checks one run may start: well under Workers' subrequest limit, and gentle on a small server. */
 const MAX_PER_RUN = 50
 const PARALLEL = 10
-/** Tries at a down or up alert per channel, the first included. Retries wait 1, 2, 4, then 8 minutes. */
-const ALERT_ATTEMPTS = 5
-/** When to try again after `attempts` tries; a little early, since the job runs once a minute. */
-const retryAt = (from: number, attempts: number) => from + 60_000 * 2 ** (attempts - 1) - 5000
-
 type MonitorRow = typeof schema.monitors.$inferSelect
 
 // --- input ---------------------------------------------------------------------------------------------------------
@@ -52,6 +48,8 @@ export const monitorBody = z
     enabled: z.boolean().default(true),
     channelIds: z.array(z.number().int().positive()).max(20).default([]),
     remindMinutes: z.number().int().min(5).max(1440).nullable().default(null),
+    /** Its outage pages: Critical (default) goes through quiet hours, Urgent waits for them to end. */
+    severity: z.enum(PAGE_SEVERITIES).default('critical'),
   })
   .refine((m) => m.statusMin <= m.statusMax, { message: 'The lowest status must not be above the highest', path: ['statusMin'] })
   .refine((m) => m.type !== 'keyword' || !!m.keyword?.trim(), { message: 'Give the keyword to look for', path: ['keyword'] })
@@ -65,11 +63,15 @@ export async function checkMonitorUrl(url: string) {
 
 // --- DTOs ----------------------------------------------------------------------------------------------------------
 
-export async function toMonitorDTOs(rows: MonitorRow[]): Promise<MonitorDTO[]> {
+export async function toMonitorDTOs(rows: MonitorRow[], viewerId?: string): Promise<MonitorDTO[]> {
   if (!rows.length) return []
   const ids = rows.map((r) => r.id)
   const now = Date.now()
-  const [day, month] = await Promise.all([uptimeSince(ids, now - DAY), uptimeSince(ids, now - 30 * DAY)])
+  const [day, month, followers] = await Promise.all([
+    uptimeSince(ids, now - DAY),
+    uptimeSince(ids, now - 30 * DAY),
+    db.select({ monitorId: schema.monitorFollowers.monitorId, userId: schema.monitorFollowers.userId }).from(schema.monitorFollowers).where(inList(schema.monitorFollowers.monitorId, ids)),
+  ])
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
@@ -91,6 +93,9 @@ export async function toMonitorDTOs(rows: MonitorRow[]): Promise<MonitorDTO[]> {
     enabled: r.enabled,
     channelIds: r.channelIds,
     remindMinutes: r.remindMinutes,
+    severity: r.severity,
+    following: !!viewerId && followers.some((f) => f.monitorId === r.id && f.userId === viewerId),
+    followers: followers.filter((f) => f.monitorId === r.id).length,
     state: r.state,
     degraded: isDegraded(r),
     stateSince: r.stateSince,
@@ -249,15 +254,18 @@ async function applyCheck(event: H3Event, m: MonitorRow, r: CheckResult) {
       stateSince,
       failStreak,
       lastCheckAt: now,
-      nextCheckAt: new Date(now.getTime() + m.intervalSec * 1000 - 5000),
+      // A managed plan's shortest interval applies to monitors set up before the plan changed, too.
+      nextCheckAt: new Date(now.getTime() + (await effectiveMonitorInterval(event, m.intervalSec)) * 1000 - 5000),
       lastMs: r.ms,
       lastError: r.error,
-      ...(change || remind ? { lastAlertAt: now } : {}),
+      ...(change ? { lastAlertAt: now } : {}),
     })
     .where(eq(schema.monitors.id, m.id))
 
+  let outageId: number | null = null
   if (change === 'down') {
-    await db.insert(schema.monitorOutages).values({ monitorId: m.id, startedAt: now, error: r.error })
+    const [outage] = await db.insert(schema.monitorOutages).values({ monitorId: m.id, startedAt: now, error: r.error }).returning({ id: schema.monitorOutages.id })
+    outageId = outage?.id ?? null
   } else if (change === 'up') {
     await db.update(schema.monitorOutages).set({ endedAt: now }).where(and(eq(schema.monitorOutages.monitorId, m.id), isNull(schema.monitorOutages.endedAt)))
   }
@@ -271,22 +279,23 @@ async function applyCheck(event: H3Event, m: MonitorRow, r: CheckResult) {
       status: r.status,
       since: (kind === 'up' ? since : (stateSince ?? now)).toISOString(),
       downFor: kind === 'up' ? Math.round((now.getTime() - since.getTime()) / 60_000) : kind === 'reminder' ? Math.round((now.getTime() - since.getTime()) / 60_000) : 0,
-      link: `${(await knownSiteOrigin()) ?? ''}/monitoring`,
+      link: (await knownPublicUrl('/monitoring')) ?? sitePath('/monitoring'),
     }
+    // People's own pages (utils/pages/): down opens the monitor's page, up resolves it.
+    if (change === 'down') await pageMonitorDown(event, { id: m.id, severity: m.severity }, outageId)
+    else if (change === 'up') await resolveSubjectPages(event, 'monitor', m.id, `Back up after ${alert.downFor} min`)
     if (change) {
       await recordEvent(event, `monitor.${change}`, { type: 'monitor', id: String(m.id) }, { id: m.id, name: m.name, public: m.public, error: r.error, status: r.status, since: alert.since, downMinutes: alert.downFor }, { type: 'system', id: null, name: 'Monitoring' })
     }
-    const results = await sendAlerts(event, m.channelIds, alert)
+    // A new down or up alert replaces one still being retried: once the monitor is back up, "it's down" is old news.
+    // Down and up alerts are retried; reminders aren't (the next one follows on schedule).
+    if (change) await supersedeDeliveries(`monitor:${m.id}`)
+    const results = await sendAlerts(event, m.channelIds, { kind: 'monitor', subject: `monitor:${m.id}`, alert, maxAttempts: change ? ALERT_ATTEMPTS : 1 })
     const failed = results.filter((c) => !c.ok)
+    // A reminder that no channel took is tried again on the next check, not a whole interval later.
+    if (remind && (!results.length || results.some((c) => c.ok))) await db.update(schema.monitors).set({ lastAlertAt: now }).where(eq(schema.monitors.id, m.id))
     log.info(`monitor ${kind}`, { monitor: m.id, error: r.error })
     if (change) {
-      // Channels that missed it get it again on later runs (retryAlerts); the others aren't sent it twice. A new
-      // alert replaces one still being retried: once the monitor is back up, "it's down" is old news.
-      const alertRetry: MonitorRow['alertRetry'] = failed.length
-        ? { alert: { ...alert, kind: change }, channelIds: failed.map((c) => c.id), attempts: 1, nextAt: retryAt(now.getTime(), 1) }
-        : null
-      if (alertRetry || m.alertRetry) await db.update(schema.monitors).set({ alertRetry }).where(eq(schema.monitors.id, m.id))
-
       // In the app too, so an outage reaches the team even with no channel set up or working. Down and up only:
       // reminders are for the channels, and would flood the notification list.
       await notify(event, await staffIds(), {
@@ -309,36 +318,17 @@ async function applyCheck(event: H3Event, m: MonitorRow, r: CheckResult) {
   return change
 }
 
-/**
- * Sends down and up alerts again to the channels that couldn't take them, until each has it or `ALERT_ATTEMPTS` is
- * reached. Runs before the checks, so a check that changes the state replaces the alert afterwards.
- */
-async function retryAlerts(event: H3Event) {
-  const now = Date.now()
-  const pending = await db.select().from(schema.monitors).where(isNotNull(schema.monitors.alertRetry))
-  for (const m of pending) {
-    const retry = m.alertRetry!
-    if (retry.nextAt > now) continue
-    // Channels taken off the monitor since are dropped, and so is the alert once the monitor is paused or, for a down
-    // alert, no longer down.
-    const channelIds = retry.channelIds.filter((id) => m.channelIds.includes(id))
-    const stale = !m.enabled || (retry.alert.kind === 'down' && m.state !== 'down')
-    const results = stale ? [] : await sendAlerts(event, channelIds, retry.alert)
-    const failed = results.filter((c) => !c.ok).map((c) => c.id)
-    const attempts = retry.attempts + 1
-    const next = failed.length && attempts < ALERT_ATTEMPTS ? { ...retry, channelIds: failed, attempts, nextAt: retryAt(now, attempts) } : null
-    if (failed.length && !next) log.warn('alert retries used up', { monitor: m.id, kind: retry.alert.kind, channels: failed })
-    else if (results.length) log.info('alert retried', { monitor: m.id, kind: retry.alert.kind, attempt: attempts, failed: failed.length })
-    await db.update(schema.monitors).set({ alertRetry: next }).where(eq(schema.monitors.id, m.id))
-  }
-}
-
-/** The every-minute job: retries alerts that didn't go out, then checks every monitor that's due. */
+/** The every-minute job: retries alerts that didn't go out (monitors and urgent tickets), then checks the monitors due. */
 export async function checkDueMonitors(event: H3Event) {
   try {
-    await retryAlerts(event)
+    await processDueAlerts(event)
   } catch (error) {
     log.error('alert retries failed', error instanceof Error ? error.message : String(error))
+  }
+  try {
+    await processDuePages(event)
+  } catch (error) {
+    log.error('page retries, reminders and escalations failed', error instanceof Error ? error.message : String(error))
   }
   const now = new Date()
   const due = await db
@@ -422,6 +412,6 @@ export async function publicServices(): Promise<PublicServiceDTO[]> {
  * but their values aren't kept (the allowlist in shared/utils/audit.ts leaves them out): they can carry credentials.
  */
 export function monitorAuditView(row: typeof schema.monitors.$inferSelect) {
-  const { name, publicName, group, type, url, method, headers, statusMin, statusMax, keyword, keywordAbsent, timeoutMs, intervalSec, confirmAfter, degradedMs, public: isPublic, enabled, channelIds, remindMinutes } = row
-  return { name, publicName, group, type, url, method, headers, statusMin, statusMax, keyword, keywordAbsent, timeoutMs, intervalSec, confirmAfter, degradedMs, public: isPublic, enabled, channelIds, remindMinutes }
+  const { name, publicName, group, type, url, method, headers, statusMin, statusMax, keyword, keywordAbsent, timeoutMs, intervalSec, confirmAfter, degradedMs, public: isPublic, enabled, channelIds, remindMinutes, severity } = row
+  return { name, publicName, group, type, url, method, headers, statusMin, statusMax, keyword, keywordAbsent, timeoutMs, intervalSec, confirmAfter, degradedMs, public: isPublic, enabled, channelIds, remindMinutes, severity }
 }

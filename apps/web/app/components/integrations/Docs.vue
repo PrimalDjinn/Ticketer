@@ -1,8 +1,9 @@
 <script setup lang="ts">
-/** Copy-pasteable instructions for each way in, filled with this site's origin and the chosen app's id. */
+/** Copy-pasteable instructions for each way in, filled with this site's address and the chosen app's id. */
 const props = defineProps<{ apps: IntegrationAppDTO[] }>()
 
-const origin = useRequestURL().origin
+// The site's address with its base path, without a trailing slash: `${origin}/launch` is the launch route.
+const origin = useSitePaths().url('/').replace(/\/$/, '')
 const selected = ref<string | undefined>(props.apps[0]?.id)
 watch(
   () => props.apps.map((a) => a.id).join(),

@@ -10,6 +10,8 @@ export default defineEventHandler(async (event) => {
   const { id } = await getValidatedRouterParams(event, params.parse)
   const user = await db.query.users.findFirst({ where: eq(schema.users.id, id) })
   if (!user || user.isGuest || user.botAppId) throw createError({ status: 404, message: 'User not found' })
+  // Suspended people don't use a seat; coming back does (managed plans).
+  if (user.suspendedAt) await assertRoleWithinPlan(event, user.role, { userId: user.id })
   const reactivated = await reactivateUser(user, admin.id)
   await audit(event, 'user.reactivated', { type: 'user', id: user.id, name: user.email ?? displayName(user) })
   return toPublicUser(reactivated)

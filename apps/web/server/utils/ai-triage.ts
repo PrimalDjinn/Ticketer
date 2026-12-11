@@ -103,7 +103,7 @@ export async function runTriage(event: H3Event, row: EventRow) {
   const ticketId = Number(data.id)
   if (!ticketId) return
   try {
-    await checkAiBudget(config, null)
+    await checkAiBudget(config, null, event)
     const ticket = await db.query.tickets.findFirst({ where: eq(schema.tickets.id, ticketId) })
     if (!ticket) return
     const labels = await allLabels()

@@ -9,7 +9,7 @@ const shape = z.object({
   name: z.string().min(1).max(80),
   url: z.url().refine((v) => /^https?:\/\//i.test(v)),
 })
-const cookie = useCookie<unknown>('ticketer-back', { default: () => null, sameSite: 'lax', path: '/' })
+const cookie = useCookie<unknown>('ticketer-back', { default: () => null, sameSite: 'lax', path: useSitePaths().cookiePath })
 const back = computed(() => {
   const parsed = shape.safeParse(cookie.value)
   return parsed.success ? parsed.data : null

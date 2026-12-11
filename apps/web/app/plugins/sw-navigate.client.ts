@@ -5,6 +5,7 @@ export default defineNuxtPlugin(() => {
     const data = event.data as { type?: unknown; url?: unknown } | null
     if (data?.type !== 'navigate' || typeof data.url !== 'string') return
     const url = new URL(data.url, window.location.origin)
-    if (url.origin === window.location.origin) navigateTo(url.pathname + url.search + url.hash)
+    // The worker sends a full URL; the router wants the path within the site (without the base path).
+    if (url.origin === window.location.origin) navigateTo(stripBasePath(useRuntimeConfig().app.baseURL, url.pathname) + url.search + url.hash)
   })
 })

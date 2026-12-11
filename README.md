@@ -44,7 +44,9 @@ A pnpm workspace; [Turborepo](https://turborepo.com) runs and caches the tasks. 
 | --- | --- |
 | `apps/web/` | The app: pages, API, realtime, database schema and migrations, `nuxt.config.ts` |
 | `apps/docs/` | The documentation site (VitePress) |
-| `packages/` | Shared packages (none yet) |
+| `apps/native/` | Tenzi, the desktop and mobile app (Tauri 2): Windows, macOS, Linux, Android, iOS |
+| `apps/push-relay/` | The push relay: sends pushes from Ticketer servers to FCM and APNs (Cloudflare Worker or Node) |
+| `packages/` | Shared packages: `push` (FCM, APNs and the relay protocol) |
 | `rfcs/` | Design proposals |
 | `skills/` | The AI skill for integrators |
 
@@ -57,7 +59,8 @@ button work on the whole repository.
 pnpm install
 cp apps/web/.env.example apps/web/.env   # optional in dev: Nuxt generates a development NUXT_APP_SECRET
 pnpm dev                                 # http://localhost:3000, data in apps/web/.data/
-pnpm typecheck && pnpm test
+pnpm lint && pnpm typecheck && pnpm test
+pnpm build:node && pnpm e2e              # browser tests against the Node build (Chromium: see the docs)
 pnpm docs:dev                            # the docs, from apps/docs
 ```
 
@@ -70,9 +73,33 @@ pnpm admin --email you@example.com                     # prompts for a password;
 docker compose -f docker-compose.prod.yml exec ticketer node scripts/admin.mjs --email you@example.com
 ```
 
+`pnpm lint` runs oxlint, a `v-html` check and a file-naming check; `pnpm format` runs Prettier on the files your branch
+adds; `pnpm install` also sets up Git hooks for both and for Conventional Commit messages. See
+[Local development](apps/docs/guide/local-development.md#check-your-changes).
+
 Schema changes: edit `apps/web/server/db/schema.ts`, then `pnpm db:generate` to write a migration in
 `apps/web/server/db/migrations/sqlite`. Migrations apply automatically in dev, on boot in Docker, and in CI before a
 Cloudflare deploy.
+
+### Desktop and mobile apps
+
+`apps/native` wraps the web app's pages, built client-only (`NUXT_TARGET=native`), in a Tauri shell that connects to
+any Ticketer server chosen at runtime and signs in through the system browser (OAuth with PKCE; tokens in the OS
+keychain). It needs Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+```bash
+pnpm native:dev                          # build the pages and run the desktop app
+pnpm native:build                        # installers for this computer
+```
+
+A `v*` tag builds every platform into a draft GitHub release (`.github/workflows/native.yml`). Signing secrets, Android
+and iOS: see [Build the apps](apps/docs/guide/build-apps.md); installing: [Install the desktop and mobile
+apps](apps/docs/guide/apps.md).
+
+Pushes to the app on phones go through a push relay for FCM and APNs (`apps/push-relay`, deployed with
+`pnpm --filter @ticketer/push-relay run deploy`; its README lists the secrets and how it checks the keys the Tenzi
+control plane issues), or straight to UnifiedPush. Servers set `NUXT_PUSH_RELAY_URL` and `NUXT_PUSH_RELAY_KEY`: see
+[Set up push notifications for the app](apps/docs/admin/push-notifications.md).
 
 ## Self-host with Docker
 
@@ -80,6 +107,7 @@ The image runs the Node build. The SQLite database and uploads live on one volum
 
 ```bash
 export NUXT_APP_SECRET=$(openssl rand -base64 32)
+export NUXT_TRUST_PROXY=none   # required: none, 1 (one reverse proxy) or cloudflare (tunnel)
 docker compose up --build                                   # build from this checkout
 
 # or run the published image (ghcr.io/chiballc/ticketer:latest by default)
@@ -87,8 +115,13 @@ docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml --profile tunnel up -d   # + Cloudflare Tunnel (CLOUDFLARE_TUNNEL_TOKEN)
 ```
 
-Behind a reverse proxy or the tunnel, set `NUXT_TRUST_PROXY` (`1` for one proxy, `cloudflare` for the tunnel) so
-sign-in limits count each visitor's address instead of the proxy's.
+`NUXT_TRUST_PROXY` says what's in front of the server (`none`, `1` for one reverse proxy, `cloudflare` for the
+tunnel), so sign-in limits count each visitor's address instead of the proxy's. The container won't start without it.
+
+To serve Ticketer under a path of a shared host, such as `https://example.com/support/`, set
+`NUXT_APP_BASE_URL=/support/` and `NUXT_SITE_URL=https://example.com` when the server starts (no rebuild), and have
+the proxy pass the path on unchanged. The sign-in cookie is then named after the path and limited to it. See
+[Serve Ticketer under a path](https://chiballc.github.io/Ticketer/guide/docker#serve-ticketer-under-a-path).
 
 Without Docker: `pnpm build:node`, then in `apps/web`
 `LIBSQL_URL=file:.data/db/sqlite.db NUXT_APP_SECRET=… node .output/server/index.mjs` (or `bun`).
@@ -127,9 +160,9 @@ Pull requests go to `staging`; only `staging` is merged into `main` (`.github/wo
 
 | Event | `.github/workflows/ci.yml` does |
 | --- | --- |
-| Pull request to `staging` | Typecheck, tests, both builds, docs, Cloudflare dry run, D1 migrations, smoke tests of the built server and the Docker image (built, not published), and an upgrade from the base branch's database |
-| Push to `staging` | The same, then publishes `ghcr.io/<owner>/ticketer:staging` and deploys the `staging` environment |
-| Pull request to `main` | Typecheck, tests, builds, docs (and the branch check) |
+| Pull request to `staging` | Lint, format (new files), dependency versions, typecheck, tests, end-to-end tests in Chromium, both builds, docs, Cloudflare dry run, D1 migrations, smoke tests of the built server and the Docker image (built, not published), and an upgrade from the base branch's database |
+| Push to `staging` | The same (without the end-to-end tests), then publishes `ghcr.io/<owner>/ticketer:staging` and deploys the `staging` environment |
+| Pull request to `main` | Lint, typecheck, tests, builds, docs (and the branch check) |
 | Push to `main` | Publishes `:latest` and deploys the `production` environment |
 
 Deploys run **only when the environment is configured**; otherwise they're skipped with a notice. To enable
@@ -165,7 +198,8 @@ field with environment variables, which win over Settings and show there as read
 | `NUXT_OIDC_ONLY` | `true` hides the password form, password sign-up and reset |
 | `NUXT_OIDC_REDIRECT_URL` | Only behind a proxy that hides the public origin: the full callback URL |
 
-Register `https://<your site>/auth/oidc/callback` as the redirect URI. The sign-in button goes to
+Register `https://<your site>/auth/oidc/callback` as the redirect URI (with the base path first, if any:
+`https://<your site>/support/auth/oidc/callback`). The sign-in button goes to
 `/auth/oidc/login?redirect=/path`. The client secret entered in Settings is stored encrypted with a key derived from
 `NUXT_APP_SECRET` (changing that secret means entering it again).
 
@@ -240,6 +274,14 @@ launchUrl({ email: 'jane@example.com', name: 'Jane', title: 'Export fails', 'con
 ```
 
 Every key use is logged (`[integrations]`), and apps can be turned off or deleted at once.
+
+## Hosted services (managed mode)
+
+Ticketer can also run as one workspace per team behind a hosting service's control plane: `NUXT_MANAGED=true` with a
+signed plan (`NUXT_ENTITLEMENTS`). The control plane reads usage and, on Workers for Platforms (no cron triggers),
+runs the scheduled jobs through signed calls to `/api/managed/*`. Self-hosted instances never need it and have no
+limits. See
+[apps/docs/guide/managed-mode.md](apps/docs/guide/managed-mode.md).
 
 ## How realtime works
 

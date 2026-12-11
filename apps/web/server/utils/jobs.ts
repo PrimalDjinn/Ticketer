@@ -13,7 +13,7 @@ export async function runJobRoute(taskContext: unknown, path: string, origin: st
   const url = new URL(origin ?? 'http://localhost')
   const cf = (taskContext as { cloudflare?: CloudflareJobContext } | undefined)?.cloudflare
   const durable = cf?.env.$DurableObject
-  const response = await useNitroApp().localFetch(path, {
+  const response = await useNitroApp().localFetch(sitePath(path), {
     method: 'POST',
     headers: { host: url.host, 'x-forwarded-proto': url.protocol.replace(':', '') },
     host: url.hostname,

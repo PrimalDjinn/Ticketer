@@ -3,6 +3,9 @@
 This page explains how Ticketer tells you about new tickets, replies, mentions, assignments and outages: in the app,
 as push notifications on your devices, and by email. It also shows how to turn each one on or off.
 
+For urgent tickets and outages, people on the team can also be **paged** on Telegram, ntfy, and browser and phone
+push: a page repeats until someone acknowledges it. See [Get paged](/use/paging).
+
 ## What you're notified about
 
 | Event | Who is notified |
@@ -20,6 +23,11 @@ as push notifications on your devices, and by email. It also shows how to turn e
 | Task due tomorrow or today | The assignee, or the followers when nobody is assigned, unless they turned reminders off |
 | Monitored service goes down or comes back up | Admins and members |
 | An alert channel fails to send a down alert | Admins |
+| An alert channel fails to send an urgent ticket page, or gives up after 5 tries | Admins, at most once an hour per channel |
+| Someone selects **Page the team** | The people the page goes to, except who sent it |
+| A page isn't acknowledged in time and goes to every admin | Admins |
+| A page can't reach someone on one of their channels after every retry | That person and the admins, at most once an hour per channel |
+| Your Telegram chat stops taking pages (bot blocked), or an admin unlinks your channel | You |
 | Issue made public | Everyone with Ticketer open sees a message in the corner; the dashboards update by themselves |
 
 People never get a notification about something they did themselves, and one reply notifies each person once.
@@ -65,6 +73,26 @@ browser. Signing out also turns push off for that browser, so the next person wh
 notifications.
 
 On iPhone and iPad, push notifications work only after you add Ticketer to the Home Screen and open it from there.
+
+## On your phone, in the app
+
+If you use Tenzi, the mobile app, your notifications also arrive on your phone as push notifications, even when the
+app is closed.
+
+1. Sign in to the app. See [Use the desktop and mobile apps](/use/apps).
+2. Allow notifications when the phone asks.
+
+Tap a push to open its page in the app. If you use the app with several servers, it switches to the right one first.
+
+What a push shows depends on your workspace: the workspace's name and one line about what happened, such as
+`Jane replied on “Printer jams”`, and, if your admin chose it, the first line of the reply. It never shows other
+people's email addresses or anything you can't see in the app.
+
+Pushes stop when you sign out of the app on that phone, or sign it out under **Account** > **Signed-in devices**.
+**Send a test** on the **Account** page reaches your phones too.
+
+On Android without Google Play services, install a UnifiedPush app such as [ntfy](https://ntfy.sh) and open Tenzi
+again: pushes then come through it.
 
 ## Email copies
 
@@ -116,7 +144,9 @@ Admins can find push errors in the server log under the tag `[push]`.
 
 ## What's next
 
+- [Get paged](/use/paging)
 - [Work with tickets](/use/tickets)
 - [Manage your account](/use/account)
 - [Set up email](/admin/email)
+- [Set up push notifications for the app](/admin/push-notifications) (admins)
 - [Troubleshooting](/reference/troubleshooting#push-notifications-stopped-working-for-everyone)

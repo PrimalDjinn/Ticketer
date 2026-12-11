@@ -13,6 +13,8 @@ type Row = PublicUser & {
   githubLogin: string | null
   suspendedAt: string | number | null
   lastActiveAt: string | number | null
+  twoFactor: boolean
+  hasPassword: boolean
 }
 const { user: me } = useUserSession()
 const toast = useToast()
@@ -162,6 +164,7 @@ async function revoke(invite: InviteDTO) {
 const columns: TableColumn<Row>[] = [
   { accessorKey: 'name', header: 'Name' },
   { accessorKey: 'lastActiveAt', header: 'Last active' },
+  { accessorKey: 'twoFactor', header: '2FA' },
   { accessorKey: 'createdAt', header: 'Joined' },
   { accessorKey: 'role', header: 'Role' },
   { id: 'actions', header: () => h('span', { class: 'sr-only' }, 'Actions') },
@@ -200,6 +203,7 @@ function actionsFor(row: Row) {
     [
       { label: 'Edit display name', icon: 'i-lucide-pencil', onSelect: () => editName(row) },
       { label: 'Send password reset link', icon: 'i-lucide-key-round', disabled: row.suspended || !row.email, onSelect: () => sendReset(row) },
+      ...(row.twoFactor && !self ? [{ label: 'Reset two-factor sign-in…', icon: 'i-lucide-shield-off', onSelect: () => (resettingTwoFactor.value = row) }] : []),
     ],
     self
       ? []
@@ -250,6 +254,26 @@ async function sendReset(row: Row) {
   }
 }
 
+// Reset two-factor sign-in (they lost their phone and recovery codes), after a confirmation.
+const resettingTwoFactor = ref<Row | null>(null)
+const resetTwoFactorOpen = computed({ get: () => !!resettingTwoFactor.value, set: (v) => !v && (resettingTwoFactor.value = null) })
+const resetTwoFactorBusy = ref(false)
+async function confirmResetTwoFactor() {
+  const row = resettingTwoFactor.value
+  if (!row) return
+  resetTwoFactorBusy.value = true
+  try {
+    await $fetch(`/api/users/${row.id}/two-factor-reset`, { method: 'POST' })
+    row.twoFactor = false
+    toast.add({ title: `Two-factor sign-in reset for ${row.name}`, description: 'They were told by email.', color: 'success' })
+    resettingTwoFactor.value = null
+  } catch (e) {
+    toast.add({ title: errorMessage(e, 'Could not reset two-factor sign-in'), color: 'error' })
+  } finally {
+    resetTwoFactorBusy.value = false
+  }
+}
+
 // Suspend and reactivate, after a confirmation.
 const suspending = ref<Row | null>(null)
 const suspendOpen = computed({ get: () => !!suspending.value, set: (v) => !v && (suspending.value = null) })
@@ -260,8 +284,12 @@ async function confirmSuspend() {
   suspendBusy.value = true
   const action = row.suspended ? 'reactivate' : 'suspend'
   try {
-    await $fetch(`/api/users/${row.id}/${action}`, { method: 'POST' })
-    toast.add({ title: action === 'suspend' ? `${row.name} is suspended` : `${row.name} can sign in again`, color: 'success' })
+    const result = await $fetch<{ released?: { tickets: number; conversations: number } }>(`/api/users/${row.id}/${action}`, { method: 'POST' })
+    const released = result.released
+    const freed = released && released.tickets + released.conversations > 0
+      ? [released.tickets && `${released.tickets} ticket${released.tickets === 1 ? '' : 's'}`, released.conversations && `${released.conversations} chat${released.conversations === 1 ? '' : 's'}`].filter(Boolean).join(' and ') + ' went back to the unassigned queue.'
+      : undefined
+    toast.add({ title: action === 'suspend' ? `${row.name} is suspended` : `${row.name} can sign in again`, description: freed, color: 'success' })
     suspending.value = null
     await refresh()
   } catch (e) {
@@ -357,6 +385,13 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
         <template #lastActiveAt-cell="{ row }">
           <NuxtTime v-if="row.original.lastActiveAt" :datetime="row.original.lastActiveAt" relative :title="formatDateTime(row.original.lastActiveAt)" class="text-sm text-muted" />
           <span v-else class="text-sm text-dimmed">Not recorded</span>
+        </template>
+        <template #twoFactor-cell="{ row }">
+          <UBadge v-if="row.original.twoFactor" label="On" color="success" variant="subtle" size="sm" icon="i-lucide-shield-check" />
+          <UTooltip v-else-if="!row.original.hasPassword" text="Signs in with single sign-on or another app">
+            <span class="text-sm text-dimmed">SSO</span>
+          </UTooltip>
+          <span v-else class="text-sm text-dimmed">Off</span>
         </template>
         <template #createdAt-cell="{ row }">
           <span class="text-sm text-muted">{{ formatDate(row.original.createdAt) }}</span>
@@ -455,6 +490,7 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
             <li>They're signed out everywhere and can't sign in, by password, single sign-on or links from other apps.</li>
             <li>Their access tokens and connected apps stop working.</li>
             <li>They can't be assigned work or @mentioned, and get no notification emails or push.</li>
+            <li>Their open tickets and support chats go back to the unassigned queue. Their tasks stay assigned to them until you reassign them.</li>
             <li>Everything they wrote stays, under their name.</li>
           </ul>
           <p v-else class="text-sm text-muted">Their access tokens work again too, unless they expired.</p>
@@ -469,6 +505,25 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
               :loading="suspendBusy"
               @click="confirmSuspend"
             />
+          </div>
+        </template>
+      </UModal>
+      <UModal
+        v-model:open="resetTwoFactorOpen"
+        :title="`Reset two-factor sign-in for ${resettingTwoFactor?.name}?`"
+        description="For someone who lost their phone or passkeys and their recovery codes."
+      >
+        <template #body>
+          <ul class="list-disc space-y-1 pl-5 text-sm text-muted">
+            <li>Their authenticator app, passkeys and recovery codes are removed. Their password alone signs them in.</li>
+            <li>They're told by email. Make sure they asked for this: check with them another way than email.</li>
+            <li>If the team requires two-factor sign-in, they're asked to set it up again after signing in.</li>
+          </ul>
+        </template>
+        <template #footer>
+          <div class="flex w-full justify-end gap-2">
+            <UButton label="Cancel" color="neutral" variant="ghost" @click="resettingTwoFactor = null" />
+            <UButton label="Reset two-factor" color="error" icon="i-lucide-shield-off" :loading="resetTwoFactorBusy" @click="confirmResetTwoFactor" />
           </div>
         </template>
       </UModal>

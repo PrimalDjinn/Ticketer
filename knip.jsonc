@@ -1,0 +1,25 @@
+// `pnpm knip`: unused files and dependencies. A report to read, not a CI gate: check each finding before removing it.
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Nuxt and Nitro auto-import exports from composables/, utils/ and server/utils/, which knip can't follow: it would
+  // report most of them as unused.
+  "exclude": ["exports", "types", "nsExports", "nsTypes", "duplicates"],
+  // NuxtHub's virtual modules (hub:db, hub:blob).
+  "ignoreDependencies": ["hub"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.mjs"],
+      // Run through its CLI by scripts/lint/format-new.mjs and lint-staged.
+      "ignoreDependencies": ["prettier"],
+    },
+    "apps/web": {
+      // Components are auto-registered; the schema is read by NuxtHub.
+      "entry": ["app/components/**/*.vue", "server/db/schema.ts", "scripts/*.mjs", "e2e/**/*.ts"],
+      "ignore": ["public/**"],
+      // Icons are looked up by name; vue-tsc runs inside `nuxt typecheck`; wrangler is the deploy CLI.
+      "ignoreDependencies": ["@iconify-json/lucide", "vue-tsc", "wrangler"],
+    },
+    "apps/docs": {},
+  },
+  "ignore": ["skills/**"],
+}

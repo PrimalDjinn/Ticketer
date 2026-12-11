@@ -87,7 +87,11 @@ forms can be used. These limits are always on, with or without bot protection:
 | --- | --- | --- |
 | Wrong passwords on **Sign in** | 10 in 15 minutes | Account (email address) |
 | Wrong passwords on **Sign in**, across accounts | 30 in 15 minutes | Network address |
-| Wrong **Current password** when changing it | 5 in 15 minutes | Account |
+| Wrong codes or passkeys at the two-factor step of **Sign in** | 5 in 15 minutes | Account |
+| Wrong codes or passkeys at the two-factor step, across accounts | 30 in 15 minutes | Network address |
+| Failed **Sign in with a passkey** attempts | 30 in 15 minutes | Network address |
+| Passkey prompts started (sign-in and two-factor step) | 60 in 10 minutes | Network address |
+| Wrong **Current password** when changing it, or when confirming it before a security change | 5 in 15 minutes | Account |
 | **Forgot your password?** requests | 5 an hour per email address, 20 an hour per network address | Email address and network address |
 | Invalid password reset links | 10 in 15 minutes | Network address |
 | **Create account** attempts | 20 an hour | Network address |

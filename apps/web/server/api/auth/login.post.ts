@@ -30,10 +30,17 @@ export default defineEventHandler(async (event) => {
   }
 
   await clearRateLimit(limits[0]!.key)
+  let account = user
   if (passwordNeedsReHash(user.passwordHash!)) {
-    await db.update(schema.users).set({ passwordHash: await hashPassword(password) }).where(eq(schema.users.id, user.id))
+    const [rehashed] = await db.update(schema.users).set({ passwordHash: await hashPassword(password) }).where(eq(schema.users.id, user.id)).returning()
+    if (rehashed) account = rehashed
   }
-  await startSession(event, user)
-  await audit(event, 'auth.signed_in', { type: 'user', id: user.id, name: user.email ?? displayName(user) }, { method: 'password' }, { actor: personActor(user) })
-  return toPublicUser(user)
+  // Two-factor sign-in: no session yet, only a short-lived challenge for the second step (POST /api/auth/two-factor).
+  if (account.twoFactorAt && canUseTwoFactor(account)) {
+    if (account.suspendedAt) throw suspendedError()
+    return { twoFactor: await twoFactorChallenge(account, 'password') }
+  }
+  await startSession(event, account, { verified: true })
+  await audit(event, 'auth.signed_in', userTarget(account), { method: 'password' }, { actor: personActor(account) })
+  return toPublicUser(account)
 })

@@ -40,6 +40,8 @@ Ticketer checks for reminders every hour and sends them at the hour you chose.
 - **Cloudflare**: the Worker has a cron trigger, `0 * * * *`, set in `wrangler.jsonc`. Deploys from this repository,
   including the Deploy to Cloudflare button, add it. To check it, open the Worker in the Cloudflare dashboard and go to
   **Settings**, then **Triggers**.
+- **Hosted (managed) workspaces on Workers for Platforms**: those Workers have no cron triggers; the hosting service
+  runs the check through [`POST /api/managed/cron`](/guide/managed-mode#run-the-scheduled-jobs).
 
 Reminder emails link back to your site. Ticketer learns its address when someone in the team opens it; until then,
 **Settings → Reminders** shows a warning and reminders wait. To set the address yourself, set `NUXT_SITE_URL`. See

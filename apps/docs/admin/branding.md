@@ -30,7 +30,7 @@ The new branding applies to everyone the next time they load a page. A new logo 
 - It's shown about 32 pixels tall, so a wide logo works. Use a transparent background so it works in dark mode too.
 - Emails use PNG, JPEG and WebP logos only, because many mail apps don't show SVG. With an SVG logo, emails show the
   name instead.
-- Logos in emails link to your site's address, which Ticketer learns when someone in the team opens it. Set
+- Logos in emails load from your site's address, which Ticketer learns when someone in the team opens it. Set
   `NUXT_SITE_URL` to fix the address. See [Environment variables](/reference/environment-variables#site-address).
 
 Logos are public: anyone can load them, as with any website logo.

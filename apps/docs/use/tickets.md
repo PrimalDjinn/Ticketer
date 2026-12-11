@@ -23,6 +23,35 @@ If you register later in the same browser, the ticket moves to your account.
 Admins are notified of every new ticket. A ticket opened as **Urgent** or **Emergency** notifies every admin and
 member, and so does raising an existing ticket to either. You follow your own tickets automatically.
 
+Urgent and Emergency tickets can also page the team outside Ticketer, on the alert channels an admin chose: a Slack or
+Telegram group, a phone through ntfy or SMS, and so on. Each ticket pages once per level: raising it from **Urgent** to
+**Emergency** pages again, lowering it never does. Urgency chosen by the team always pages. Urgency chosen by people
+outside the team is limited, so nobody can page the team at will: guests' tickets page only when an admin allows it,
+and customers have a few pages an hour and a day. Past a limit, the ticket still reaches the team in the app. See
+[Page the team for urgent tickets](/admin/monitoring#page-the-team-for-urgent-tickets).
+
+People on the team can also be paged on their own Telegram, ntfy, browser and phone: an Urgent ticket pages as
+**Urgent**, an Emergency as **Critical**, and the page repeats until someone acknowledges it. See
+[Get paged](/use/paging).
+
+## Pages on a ticket
+
+For people on the team, a ticket with a page shows a banner under its description:
+
+| Banner | Meaning | Buttons |
+| --- | --- | --- |
+| **Critical · paged 3 people · not acknowledged yet** | The page is out, and nobody has it yet. | **Acknowledge**, **Resolve**, **Not urgent**, **Timeline** |
+| **Critical · acknowledged by Sam via Telegram** | Someone has it. | **Resolve**, **Not urgent**, **Timeline** |
+| **Not paged: …** | A guest's urgent ticket, or a customer's past the limits: nobody was paged, so someone decides. | **Page the team**, **Not urgent**, **Timeline** |
+| **Page resolved by …** | For an hour after the page ended. | **Timeline** |
+
+- **Not urgent** lowers the ticket to **Default** and resolves its page.
+- Resolving or closing the ticket, or lowering it to **Default**, resolves its page too.
+- **Timeline** shows who was paged, where, and what happened since.
+
+To page people yourself, select **Page the team** in the sidebar, choose **Critical** or **Urgent**, and optionally a
+reason. Admins and members can. See [Page the team](/use/paging#page-the-team).
+
 ## Your queue
 
 **Home** shows what needs you, for people on the team:

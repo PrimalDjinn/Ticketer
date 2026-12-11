@@ -1,12 +1,19 @@
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
+import lucide from '@iconify-json/lucide/icons.json' with { type: 'json' }
+import { DEFAULT_SESSION_COOKIE } from './shared/utils/base-path'
+import { SCHEDULED_TASKS } from './shared/utils/scheduled-tasks'
 
 // Two deploy targets from one codebase:
 //   - Cloudflare (`pnpm build:cloudflare`, preset cloudflare-durable): D1 + R2 + a Durable Object for realtime.
 //   - Node/Bun (`pnpm build:node`, preset node-server): libsql SQLite file + filesystem blobs under `.data/`.
 // NuxtHub picks the drivers from the preset, so app code only ever imports `hub:db` / `hub:blob`.
 const preset = process.env.NITRO_PRESET || ''
+const basePathEnv = fileURLToPath(new URL('./server/base-path-env.ts', import.meta.url))
 const isCloudflare = preset.startsWith('cloudflare')
+// A third build for the desktop and mobile apps (apps/native, `pnpm native:frontend`): the same pages built
+// client-only into `.output-native/public`, talking to a server the person chooses at runtime. See app/native/.
+const isNative = process.env.NUXT_TARGET === 'native'
 
 // Cloudflare resources are declared in the repository's wrangler.jsonc (at the root); scripts/build.mjs applies
 // per-deployment IDs from the environment (CF_D1_DATABASE_ID, CF_R2_BUCKET, CF_WORKER_NAME, CF_CUSTOM_DOMAIN,
@@ -16,7 +23,32 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: true },
 
-  modules: ['@nuxt/ui', '@nuxtjs/mdc', '@nuxthub/core', 'nuxt-auth-utils'],
+  // The apps' build has no server code: no database or blob storage (NuxtHub refuses `nuxt generate` anyway), and an
+  // empty server directory. Their pages render in the app, and app/native points requests at the chosen server.
+  modules: ['@nuxt/ui', '@nuxtjs/mdc', ...(isNative ? [] : ['@nuxthub/core']), 'nuxt-auth-utils'],
+  ...(isNative && { serverDir: fileURLToPath(new URL('./.native-server', import.meta.url)) }),
+  ssr: !isNative,
+  // After Nuxt's own (router, head) and before every other plugin, so the session and branding requests already go to
+  // the chosen server.
+  plugins: isNative ? [{ src: fileURLToPath(new URL('./app/native/plugin.client.ts', import.meta.url)), mode: 'client', order: -10 }] : [],
+  hooks: {
+    // The apps' `$fetch` follows the server chosen at runtime (app/native/fetch.ts).
+    'app:templates'(app) {
+      const template = isNative && app.templates.find((t) => t.filename === 'fetch.client.mjs')
+      if (!template) return
+      const delegate = JSON.stringify(fileURLToPath(new URL('./app/native/fetch.ts', import.meta.url)))
+      template.getContents = () =>
+        [
+          "import { $fetch as _$fetch } from 'ofetch'",
+          "import { baseURL } from '#internal/nuxt/paths'",
+          `import { delegatingFetch } from ${delegate}`,
+          'export const $fetch = /*#__PURE__*/ (() => (globalThis.$fetch ||= delegatingFetch(_$fetch.create({ baseURL: baseURL() }))))()',
+        ].join('\n')
+    },
+    'pages:extend'(pages) {
+      if (isNative) pages.push({ name: 'native-connect', path: '/native/connect', file: fileURLToPath(new URL('./app/native/connect.vue', import.meta.url)) })
+    },
+  },
 
   // Markdown in descriptions and comments, rendered with Nuxt UI's prose components. See app/utils/markdown.ts.
   // No syntax highlighting (Nuxt UI turns it on): it would add shiki and its grammars to the Worker bundle.
@@ -24,11 +56,13 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  // The path the site is served at is set when the server starts (NUXT_APP_BASE_URL, e.g. /acme/), not at build time:
+  // the same build runs at / and under a path. See server/base-path-env.ts and shared/utils/base-path.ts.
   app: {
     head: {
       title: 'Ticketer',
       htmlAttrs: { lang: 'en' },
-      link: [{ rel: 'icon', href: '/favicon.ico' }],
+      // The icon link is added by app/plugins/site.ts, with the base path.
     },
   },
 
@@ -62,9 +96,19 @@ export default defineNuxtConfig({
       // receivers such as n8n on the same network. Off by default: it lets admins make the server call internal hosts.
       allowPrivateNetwork: false,
     },
-    // Public address (NUXT_SITE_URL), e.g. https://tickets.example.com. Used for links in emails sent by scheduled jobs
-    // such as due-date reminders, which have no request to read it from. Unset = the address the team last used.
+    // Public address (NUXT_SITE_URL), e.g. https://tickets.example.com: the origin of every link Ticketer sends out
+    // (emails, push, links given to other apps, GitHub), followed by the base path (NUXT_APP_BASE_URL). Unset = the
+    // address of the request, or for scheduled jobs the address the team last used. See server/utils/site.ts.
     siteUrl: '',
+    // The sign-in cookie (nuxt-auth-utils). Declared so NUXT_SESSION_NAME and NUXT_SESSION_COOKIE_PATH apply; under a base
+    // path both default to values of their own (server/base-path-env.ts).
+    session: {
+      name: DEFAULT_SESSION_COOKIE,
+      cookie: { path: '/' },
+    },
+    // Content-Security-Policy on pages (NUXT_CONTENT_SECURITY_POLICY): unset = enforced, `report-only` = only reported in
+    // the browser console, `off` = none. See server/plugins/content-security-policy.ts.
+    contentSecurityPolicy: '',
     // Which forwarding header tells the visitor's address on Node (NUXT_TRUST_PROXY), for rate limits and logs: unset =
     // none (the connecting address), `true` or a number of proxies = X-Forwarded-For, `cloudflare` = CF-Connecting-IP.
     // Cloudflare Workers always use CF-Connecting-IP. See shared/utils/client-ip.ts.
@@ -126,43 +170,83 @@ export default defineNuxtConfig({
       allowPassword: '',
       redirectUrl: '', // only behind proxies that hide the public origin: https://tickets.example.com/auth/oidc/callback
     },
+    // Pushes to the desktop and mobile app on phones (server/utils/push/). FCM and APNs only accept the app publisher's
+    // credentials, so they go through a push relay (apps/push-relay): its address and this server's key
+    // (`<id>.<secret>`), NUXT_PUSH_RELAY_URL and NUXT_PUSH_RELAY_KEY. Managed workspaces get both from the control plane.
+    push: {
+      relayUrl: '',
+      relayKey: '',
+    },
+    // Personal pages through Telegram (rfcs/0004-urgent-paging.md): NUXT_TELEGRAM_BOT_TOKEN wins over the bot token an
+    // admin stores under Monitoring > Paging. NUXT_TELEGRAM_API_URL points at another Bot API server (a self-hosted
+    // telegram-bot-api, or a stand-in for tests); default https://api.telegram.org.
+    telegram: {
+      botToken: '',
+      apiUrl: '',
+    },
+    // NUXT_FCM_SERVICE_ACCOUNT: a Firebase service account (JSON) to send Android pushes straight to FCM, for servers
+    // whose people use their own build of the app. Wins over the relay for FCM; APNs still needs the relay.
+    fcmServiceAccount: '',
+    // Managed mode, for a hosting service that runs one workspace per team (apps/docs/guide/managed-mode.md). Self-hosted
+    // instances leave all of these empty: no limits, every setting editable. See server/utils/entitlements.ts.
+    managed: '', // NUXT_MANAGED=true turns it on
+    workspaceId: '', // NUXT_WORKSPACE_ID: also the prefix of every new blob
+    entitlements: '', // NUXT_ENTITLEMENTS: the plan, a JWS signed by the control plane
+    entitlementsPublicKey: '', // NUXT_ENTITLEMENTS_PUBLIC_KEY: Ed25519 public key(s) the control plane signs with
+    managedName: '', // NUXT_MANAGED_NAME: shown as "Managed by …"
+    managedConsoleUrl: '', // NUXT_MANAGED_CONSOLE_URL: where the plan, export and deletion are handled
+    managedOidcIssuer: '', // NUXT_MANAGED_OIDC_*: "Sign in with <service>"
+    managedOidcClientId: '',
+    managedOidcClientSecret: '',
+    managedOidcName: '',
     public: {
       // NUXT_PUBLIC_APP_NAME: the name shown everywhere. Empty = Settings → Branding ("Ticketer" until set there).
       appName: '',
     },
   },
 
-  nitro: {
-    // Workers send mail through the EMAIL binding; keep the SMTP client out of the Worker bundle.
-    alias: isCloudflare ? { nodemailer: fileURLToPath(new URL('./server/stubs/nodemailer.ts', import.meta.url)) } : {},
-    // Email templates in server/emails are Vue components (Vue Email); the server bundle needs to compile them.
-    rollupConfig: { plugins: [vue()] },
-    experimental: {
-      websocket: true,
-      tasks: true,
-    },
-    // Hourly; the job itself only acts at the hour chosen in Settings → Reminders. On Cloudflare the same cron must be
-    // listed under `triggers.crons` in wrangler.jsonc.
-    scheduledTasks: {
-      '0 * * * *': ['reminders:due'],
-      '* * * * *': ['webhooks:deliver', 'monitors:check'],
-    },
-    // Migrations ship with the server so the Node build can apply them to the volume on boot.
-    serverAssets: [{ baseName: 'migrations', dir: './db/migrations/sqlite' }],
-    // Bindings, the Durable Object and its migrations live in the root wrangler.jsonc, which Nitro merges into the output.
-    cloudflare: {
-      deployConfig: true,
-      nodeCompat: true,
-    },
-  },
+  nitro: isNative
+    ? // `nuxt generate` for the apps writes next to, never over, the server build.
+      { output: { dir: '.output-native' } }
+    : {
+        // Evaluated before the rest of the server, so the base path can pick the session cookie's name and path before Nitro
+        // reads its runtime config from the environment.
+        unenv: { polyfill: [basePathEnv] },
+        // Nitro treats packages as free of side effects unless listed. Kept although nothing uses their exports:
+        //  - basePathEnv only sets environment variables;
+        //  - the Reflect metadata polyfill is needed by passkey verification (@simplewebauthn/server → tsyringe) before it
+        //    loads: see server/utils/passkeys.ts.
+        moduleSideEffects: [basePathEnv, 'reflect-metadata'],
+        // Workers send mail through the EMAIL binding; keep the SMTP client out of the Worker bundle.
+        alias: isCloudflare ? { nodemailer: fileURLToPath(new URL('./server/stubs/nodemailer.ts', import.meta.url)) } : {},
+        // Email templates in server/emails are Vue components (Vue Email); the server bundle needs to compile them.
+        rollupConfig: { plugins: [vue()] },
+        experimental: {
+          websocket: true,
+          tasks: true,
+        },
+        // shared/utils/scheduled-tasks.ts. On Cloudflare the same crons must be listed under `triggers.crons` in
+        // wrangler.jsonc; managed workspaces without cron triggers are run through `POST /api/managed/cron`.
+        scheduledTasks: Object.fromEntries(Object.entries(SCHEDULED_TASKS).map(([cron, tasks]) => [cron, [...tasks]])),
+        // Migrations ship with the server so the Node build can apply them to the volume on boot.
+        serverAssets: [{ baseName: 'migrations', dir: './db/migrations/sqlite' }],
+        // Bindings, the Durable Object and its migrations live in the root wrangler.jsonc, which Nitro merges into the output.
+        cloudflare: {
+          deployConfig: true,
+          nodeCompat: true,
+        },
+      },
 
   vite: {
     optimizeDeps: { include: ['zod', '@vueuse/core'] },
+    // `__NATIVE__` is true only in the apps' build, so their code drops out of the web build.
+    define: { __NATIVE__: JSON.stringify(isNative) },
   },
 
-  icon: {
-    serverBundle: { collections: ['lucide'] },
-  },
+  // The apps have no icon endpoint and may be offline: every Lucide icon ships inside them instead.
+  icon: isNative
+    ? { provider: 'none', clientBundle: { icons: [...Object.keys(lucide.icons), ...Object.keys(lucide.aliases ?? {})].map((name) => `lucide:${name}`), sizeLimitKb: 2048 } }
+    : { serverBundle: { collections: ['lucide'] } },
 
   typescript: {
     strict: true,

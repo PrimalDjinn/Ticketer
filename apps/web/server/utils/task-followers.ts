@@ -49,7 +49,7 @@ export async function notifyTaskFollowers(
   event: H3Event,
   taskId: number,
   actorId: string,
-  data: { type: string; message: string; link: string },
+  data: NotifyData & { link: string },
   except: (string | null | undefined)[] = [],
 ) {
   const skip = [actorId, ...except.filter((id): id is string => !!id)]
