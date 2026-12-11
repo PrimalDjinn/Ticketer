@@ -179,6 +179,17 @@ await check('a task comment reaches the ticket and the chat as a reply, without 
   assert(task.data.comments.filter((c) => c.body === body).length === 1, 'the task comment came back to the task')
 })
 
+await check('the team finds a nameless guest by the label they see', async () => {
+  const ticket = await admin.call('GET', `/api/tickets/${ticketId}`)
+  const label = ticket.data.creatorName ?? ticket.data.ticket?.creatorName
+  assert(/^Guest [0-9a-z]{6}$/.test(label ?? ''), `expected a guest label, got ${label}`)
+  const tickets = await admin.call('GET', `/api/tickets?q=${encodeURIComponent(label)}`)
+  const rows = tickets.data.tickets ?? tickets.data.items ?? tickets.data
+  assert(JSON.stringify(rows).includes(`"id":${ticketId}`), `searching "${label}" did not find ticket ${ticketId}`)
+  const chats = await admin.call('GET', `/api/conversations?q=${encodeURIComponent(label)}&status=all`)
+  assert(JSON.stringify(chats.data).includes(`"id":${conversationId}`), `searching "${label}" did not find conversation ${conversationId}`)
+})
+
 await check('invalid form values answer 400, not 500', async () => {
   const comment = await admin.call('POST', `/api/tickets/${ticketId}/comments`, { body: 'x', internal: 'maybe' }, { form: true, expect: [400] })
   assert(String(comment.data?.message ?? '').includes('internal'), `the error should name the field: ${JSON.stringify(comment.data)}`)
