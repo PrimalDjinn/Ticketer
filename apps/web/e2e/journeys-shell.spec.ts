@@ -92,11 +92,11 @@ test('the team sidebar: queues first, then Operations, then Projects; admin page
   const page = pages.admin
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible()
-  expect(await names(page, 'Main')).toEqual(['Home', 'Chats', 'Tickets', 'My tasks'])
-  expect(await names(page, 'Operations')).toEqual(['Monitoring', 'Paging', 'Status page'])
+  await expect.poll(() => names(page, 'Main')).toEqual(['Home', 'Chats', 'Tickets', 'My tasks'])
+  await expect.poll(() => names(page, 'Operations')).toEqual(['Monitoring', 'Paging', 'Status page'])
   const all = await projectNames(contexts.admin.request)
-  expect(await names(page, 'Projects')).toEqual([...all.slice(0, 6), `All projects (${all.length})`])
-  expect(await names(page, 'Administration')).toEqual(['People', 'Settings'])
+  await expect.poll(() => names(page, 'Projects')).toEqual([...all.slice(0, 6), `All projects (${all.length})`])
+  await expect.poll(() => names(page, 'Administration')).toEqual(['People', 'Settings'])
   // Notifications and New ticket aren't places in the sidebar any more.
   await expect(page.getByRole('link', { name: /^Notifications/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'New ticket', exact: true }).and(page.locator('nav *'))).toHaveCount(0)
@@ -106,8 +106,8 @@ test('members and viewers: no People or Settings; viewers can only create a tick
   for (const role of ['member', 'viewer'] as const) {
     const page = pages[role]
     await page.goto('/')
-    expect(await names(page, 'Main')).toEqual(['Home', 'Chats', 'Tickets', 'My tasks'])
-    expect(await names(page, 'Operations')).toEqual(['Monitoring', 'Paging', 'Status page'])
+    await expect.poll(() => names(page, 'Main')).toEqual(['Home', 'Chats', 'Tickets', 'My tasks'])
+    await expect.poll(() => names(page, 'Operations')).toEqual(['Monitoring', 'Paging', 'Status page'])
     await expect(sidebar(page, 'Administration')).toHaveCount(0)
     await page.getByRole('button', { name: 'New', exact: true }).click()
     const menu = page.getByRole('menu')
@@ -148,7 +148,7 @@ test('the palette: New task under Create, Notifications under Go to', async () =
 test('people outside the team: Home, My tickets and Status only, and nothing of the team', async () => {
   const page = pages.external
   await page.goto('/')
-  expect(await names(page, 'Main')).toEqual(['Home', 'My tickets', 'Status'])
+  await expect.poll(() => names(page, 'Main')).toEqual(['Home', 'My tickets', 'Status'])
   for (const menu of ['Operations', 'Projects', 'Administration'] as const)
     await expect(sidebar(page, menu)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'New', exact: true })).toHaveCount(0)
@@ -379,21 +379,27 @@ test('Projects: collapsing keeps All projects and the project you are in, per pe
   const allProjects = `All projects (${all.length})`
   // Website sorts seventh: outside the first six, it shows while you're in it.
   await page.goto('/projects/WEB')
-  expect(await names(page, 'Projects')).toEqual([...all.slice(0, 6), 'Website', allProjects])
+  await expect.poll(() => names(page, 'Projects')).toEqual([...all.slice(0, 6), 'Website', allProjects])
   const toggle = page.getByRole('button', { name: 'Projects', exact: true })
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-  expect(await names(page, 'Projects')).toEqual(['Website', allProjects])
+  await expect.poll(() => names(page, 'Projects')).toEqual(['Website', allProjects])
   await page.goto('/')
-  expect(await names(page, 'Projects')).toEqual([allProjects])
+  await expect.poll(() => names(page, 'Projects')).toEqual([allProjects])
+  // The server renders it collapsed already (no flash of the full list).
+  const html = await (await contexts.admin.request.get('/')).text()
+  expect(html).toMatch(
+    /<button[^>]*aria-expanded="false"[^>]*aria-controls="sidebar-projects"|<button[^>]*aria-controls="sidebar-projects"[^>]*aria-expanded="false"/,
+  )
+  expect(html).not.toContain('href="/projects/ANL"')
   await page.reload()
   await expect(page.getByRole('button', { name: 'Projects', exact: true })).toHaveAttribute('aria-expanded', 'false')
-  expect(await names(page, 'Projects')).toEqual([allProjects])
+  await expect.poll(() => names(page, 'Projects')).toEqual([allProjects])
   // Someone else in another session still has it open.
   await pages.member.goto('/')
-  expect((await names(pages.member, 'Projects')).length).toBe(7)
+  await expect.poll(async () => (await names(pages.member, 'Projects')).length).toBe(7)
   await page.getByRole('button', { name: 'Projects', exact: true }).click()
-  expect((await names(page, 'Projects')).length).toBe(7)
+  await expect.poll(async () => (await names(page, 'Projects')).length).toBe(7)
 })
 
 test('notifications: the bell counts every unread one from the first load, and is the only entry', async () => {
@@ -441,7 +447,7 @@ test('signing in as someone else without a reload forgets the last account', asy
   // Still the same loaded app: sign in on the page we landed on.
   await signIn(PEOPLE.external.email, PEOPLE.external.password, false)
   await expect(sidebar(page, 'Main')).toBeVisible()
-  expect(await names(page, 'Main')).toEqual(['Home', 'My tickets', 'Status'])
+  await expect.poll(() => names(page, 'Main')).toEqual(['Home', 'My tickets', 'Status'])
   for (const menu of ['Operations', 'Projects'] as const) await expect(sidebar(page, menu)).toHaveCount(0)
   const { count } = (await (await context.request.get('/api/notifications/unread-count')).json()) as { count: number }
   await expect(page.getByRole('button', { name: /^Notifications/ })).toHaveAccessibleName(

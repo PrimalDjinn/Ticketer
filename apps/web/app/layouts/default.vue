@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NavigationMenuItem, DropdownMenuItem } from '@nuxt/ui'
-import { useEventListener, useLocalStorage } from '@vueuse/core'
+import { useEventListener } from '@vueuse/core'
 
 /**
  * The signed-in shell (design/ux/decisions.md, package 1):
@@ -126,7 +126,23 @@ const opsLinks = computed<NavigationMenuItem[]>(() => [
 // Projects: alphabetical, at most six, plus the one you're in. Collapsing hides the list but keeps the project you're
 // in and All projects. Open or collapsed is remembered per person on this device.
 const PROJECT_CAP = 6
-const projectsOpen = useLocalStorage(() => `tenzi:sidebar-projects-open:${user.value?.id ?? ''}`, true, { initOnMounted: true })
+// A cookie, so the server renders it as it is (no flash): the ids of the people on this device who collapsed it.
+const collapsedFor = useCookie<string[]>('tenzi-projects-collapsed', {
+  default: () => [],
+  maxAge: 60 * 60 * 24 * 365,
+  sameSite: 'lax',
+  path: useSitePaths().cookiePath,
+})
+const projectsOpen = computed({
+  get: () => !(user.value && Array.isArray(collapsedFor.value) && collapsedFor.value.includes(user.value.id)),
+  set: (open: boolean) => {
+    const id = user.value?.id
+    if (!id) return
+    const others = (Array.isArray(collapsedFor.value) ? collapsedFor.value : []).filter((x) => x !== id)
+    // At most ten people per device.
+    collapsedFor.value = open ? others : [id, ...others].slice(0, 10)
+  },
+})
 const sortedProjects = computed(() => [...projects.value].sort((a, b) => a.name.localeCompare(b.name)))
 const currentKey = computed(() => (path.value.startsWith('/projects/') ? String(route.params.key ?? '').toUpperCase() : ''))
 const shownProjects = computed(() => {
