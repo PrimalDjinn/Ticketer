@@ -1,10 +1,23 @@
 # Tenzi dashboard UX overhaul: audit and proposal
 
-Status: **draft for review** (design only; no production page changes yet).
-Branch: `feat/ux-overhaul`. Prototypes: `apps/web/app/design/` at `/_design` (dev only; see § 9).
-Screenshots: `design/ux/current/` (today, seeded data) and `design/ux/prototypes/` (proposal).
-Design contract: [`DESIGN.md`](../../DESIGN.md) (tokens, components, voice, craft checklist). The proposal, the
-prototypes and every later PR follow it.
+Status: **reviewed** (design only; no production page changes yet).
+
+> **Superseded by [`decisions.md`](decisions.md) where they differ.** After the review (`review.md`), the plan is
+> five packages instead of ten PRs:
+>
+> - **Sidebar**: Operations (Monitoring, Paging, Status page) sits above a collapsible, alphabetical project list; People and Settings sit in the footer.
+> - **Home** drops team load and health: one page alert, then Needs you beside Unassigned chats and tickets.
+> - **Settings** separates Needs attention from Optional.
+> - **Tickets**: the split view is deferred in favour of a better table and detail.
+> - **Account** gets an in-page section index instead of sub-pages.
+> - **+ New** has no global Page the team.
+>
+> The audit (§ 1) and naming (§ 3) stand. The current prototypes are the `-v2` screenshots in `prototypes/`; the
+> others show the first draft.
+> Branch: `feat/ux-overhaul`. Prototypes: `apps/web/app/design/` at `/_design` (dev only; see § 9).
+> Screenshots: `design/ux/current/` (today, seeded data) and `design/ux/prototypes/` (proposal).
+> Design contract: [`DESIGN.md`](../../DESIGN.md) (tokens, components, voice, craft checklist). The proposal, the
+> prototypes and every later PR follow it.
 
 > The owner: "zoom out and improve the UX of the dashboard, even I was getting lost."
 

@@ -26,12 +26,16 @@ export function useDesignRole() {
 
 export const me = { name: 'Jane Mwangi', email: 'jane@example.com' }
 
+/** Alphabetical, as the sidebar shows them (decisions.md: stable order, at most 6, then All projects). */
 export const projects = [
+  { key: 'ANL', name: 'Analytics', dot: 'bg-rose-500', open: 1 },
   { key: 'WEB', name: 'Website', dot: 'bg-sky-500', open: 3 },
   { key: 'APP', name: 'Mobile app', dot: 'bg-violet-500', open: 2 },
   { key: 'BILL', name: 'Billing', dot: 'bg-amber-500', open: 2 },
   { key: 'OPS', name: 'Infrastructure', dot: 'bg-emerald-500', open: 5 },
-]
+  { key: 'MKT', name: 'Marketing site', dot: 'bg-lime-500', open: 0 },
+  { key: 'PAY', name: 'Payments', dot: 'bg-cyan-500', open: 4 },
+].sort((a, b) => a.name.localeCompare(b.name))
 
 export const counts = {
   chatsUnread: 3,
@@ -91,7 +95,7 @@ export const needsYou: QueueRow[] = [
     kind: 'chat',
     ref: 'Chat',
     title: 'Refund for a double charge',
-    meta: 'Amina K. · waiting 6 min',
+    meta: 'Amina K. · assigned to you · last message 6 min ago',
     at: '6m',
     unread: 2,
     urgent: true,
@@ -100,7 +104,7 @@ export const needsYou: QueueRow[] = [
     kind: 'ticket',
     ref: '#ZREXCZ4J',
     title: 'Cannot log in after password reset',
-    meta: 'Urgent · reporter replied',
+    meta: 'Urgent · assigned to you',
     at: '12m',
     urgent: true,
     status: 'Open',
@@ -124,19 +128,28 @@ export const needsYou: QueueRow[] = [
     kind: 'ticket',
     ref: '#57X4NVXR',
     title: 'Export to CSV times out',
-    meta: 'Assigned to you · 1 new reply',
+    meta: 'Assigned to you · updated 1 h ago',
     at: '1h',
     status: 'Open',
   },
   { kind: 'task', ref: 'APP-1', title: 'Push notifications arrive late on Android', meta: 'Due today', at: '3h' },
 ]
 
+/** Unassigned work, oldest first: chats, then tickets (decisions.md: side by side with Needs you). */
 export const upForGrabs: QueueRow[] = [
   {
     kind: 'chat',
     ref: 'Chat',
     title: 'How do I add a second admin?',
-    meta: 'Visitor · waiting 2 min',
+    meta: 'Visitor · started 9 min ago',
+    at: '9m',
+    unread: 3,
+  },
+  {
+    kind: 'chat',
+    ref: 'Chat',
+    title: 'Is the API down?',
+    meta: 'Guest 4f2a1c · started 2 min ago',
     at: '2m',
     unread: 1,
   },
@@ -144,7 +157,7 @@ export const upForGrabs: QueueRow[] = [
     kind: 'ticket',
     ref: '#V0RKC5SH',
     title: 'Wrong currency on invoice',
-    meta: 'Opened by Brian O. · nobody on it',
+    meta: 'Brian O. · opened 40 min ago',
     at: '40m',
     status: 'Open',
   },
@@ -152,7 +165,7 @@ export const upForGrabs: QueueRow[] = [
     kind: 'ticket',
     ref: '#KA2XTZHR',
     title: 'Feature request: dark mode',
-    meta: 'Opened by Lucy W. · nobody on it',
+    meta: 'Lucy W. · opened 2 h ago',
     at: '2h',
     status: 'Open',
   },
@@ -220,15 +233,34 @@ export const health = [
   },
 ]
 
+/**
+ * `state` (decisions.md, review #4): `attention` = something configured is failing, an access request, a plan limit or
+ * essential email missing; `optional` = off or not set up, which is fine; `unknown` = its status couldn't be loaded.
+ * `aliases` feed the settings search and the palette (old names, providers, synonyms).
+ */
 export interface SettingsItem {
   label: string
   icon: string
   to: string
   status: string
-  ok?: boolean
+  state: 'ok' | 'attention' | 'optional' | 'unknown'
+  aliases?: string
   moved?: string
 }
 export const settingsGroups: { label: string; items: SettingsItem[] }[] = [
+  {
+    label: 'Plan & usage',
+    items: [
+      {
+        label: 'Plan',
+        icon: 'i-lucide-gauge',
+        to: '/settings/plan',
+        status: 'Team · 6 of 10 seats · 2 of 5 monitors',
+        state: 'ok',
+        aliases: 'billing usage seats limits',
+      },
+    ],
+  },
   {
     label: 'Workspace',
     items: [
@@ -237,21 +269,24 @@ export const settingsGroups: { label: string; items: SettingsItem[] }[] = [
         icon: 'i-lucide-palette',
         to: '/settings/branding',
         status: 'Acme Support · logo · cobalt',
-        ok: true,
+        state: 'ok',
+        aliases: 'logo colour color name',
       },
       {
         label: 'Email',
         icon: 'i-lucide-mail',
         to: '/settings/email',
         status: 'Not set up: invitations and password resets are only logged',
-        ok: false,
+        state: 'attention',
+        aliases: 'smtp mail sender',
       },
       {
         label: 'Push notifications',
         icon: 'i-lucide-smartphone',
         to: '/settings/push',
-        status: 'Only through UnifiedPush: no push relay',
-        ok: false,
+        status: 'Off for the phone apps: no push relay',
+        state: 'optional',
+        aliases: 'fcm apns unifiedpush relay',
       },
     ],
   },
@@ -263,15 +298,25 @@ export const settingsGroups: { label: string; items: SettingsItem[] }[] = [
         icon: 'i-lucide-users',
         to: '/users',
         status: '6 on the team · 41 outside · 2 invitations pending',
-        ok: true,
+        state: 'ok',
+        aliases: 'members users invite roles',
       },
       {
         label: 'Who can sign up',
         icon: 'i-lucide-door-open',
         to: '/settings/sign-up',
         status: 'Invitation only',
-        ok: true,
+        state: 'ok',
+        aliases: 'registration signup',
         moved: 'Was a menu on Members',
+      },
+      {
+        label: 'Sign-in',
+        icon: 'i-lucide-key-round',
+        to: '/settings/sign-in',
+        status: 'Email and password · two-factor optional',
+        state: 'ok',
+        aliases: 'sso oidc single sign-on password two-factor 2fa passkeys',
       },
     ],
   },
@@ -279,25 +324,20 @@ export const settingsGroups: { label: string; items: SettingsItem[] }[] = [
     label: 'Security',
     items: [
       {
-        label: 'Sign-in',
-        icon: 'i-lucide-key-round',
-        to: '/settings/sign-in',
-        status: 'Email and password · two-factor not required',
-        ok: false,
-      },
-      {
         label: 'Bot protection',
         icon: 'i-lucide-shield-check',
         to: '/settings/bot-protection',
-        status: 'Off: sign-up and visitor forms aren’t checked',
-        ok: false,
+        status: 'Off',
+        state: 'optional',
+        aliases: 'captcha turnstile recaptcha spam',
       },
       {
         label: 'Audit log',
         icon: 'i-lucide-scroll-text',
         to: '/settings/audit-log',
         status: 'Who changed settings, people and apps, and every sign-in',
-        ok: true,
+        state: 'ok',
+        aliases: 'history activity',
       },
     ],
   },
@@ -309,9 +349,17 @@ export const settingsGroups: { label: string; items: SettingsItem[] }[] = [
         icon: 'i-lucide-sparkles',
         to: '/settings/ai',
         status: 'On: triage, summaries, writing help',
-        ok: true,
+        state: 'ok',
+        aliases: 'openai anthropic llm triage summaries',
       },
-      { label: 'Automations', icon: 'i-lucide-workflow', to: '/settings/automations', status: '3 on', ok: true },
+      {
+        label: 'Automations',
+        icon: 'i-lucide-workflow',
+        to: '/settings/automations',
+        status: '3 on',
+        state: 'ok',
+        aliases: 'rules workflows',
+      },
     ],
   },
   {
@@ -322,14 +370,8 @@ export const settingsGroups: { label: string; items: SettingsItem[] }[] = [
         icon: 'i-lucide-alarm-clock',
         to: '/settings/reminders',
         status: 'Every day at 08:00 (Africa/Nairobi)',
-        ok: true,
-      },
-      {
-        label: 'GitHub',
-        icon: 'i-lucide-github',
-        to: '/settings/github',
-        status: 'Not set up: sync project tasks with GitHub issues',
-        ok: true,
+        state: 'ok',
+        aliases: 'reminders due dates',
       },
     ],
   },
@@ -341,15 +383,17 @@ export const settingsGroups: { label: string; items: SettingsItem[] }[] = [
         icon: 'i-lucide-bell-ring',
         to: '/settings/alert-channels',
         status: 'Slack #ops · Telegram on-call',
-        ok: true,
+        state: 'ok',
+        aliases: 'slack telegram discord teams mattermost ntfy whatsapp sms apprise webhook alerts',
         moved: 'Was a tab on Monitoring',
       },
       {
-        label: 'Paging',
+        label: 'Paging settings',
         icon: 'i-lucide-siren',
         to: '/settings/paging',
         status: 'Escalate after 10 min · heartbeat every 5 min',
-        ok: true,
+        state: 'ok',
+        aliases: 'on-call escalation heartbeat incidents limits',
         moved: 'Was a tab on Monitoring',
       },
     ],
@@ -361,43 +405,55 @@ export const settingsGroups: { label: string; items: SettingsItem[] }[] = [
         label: 'Apps',
         icon: 'i-lucide-blocks',
         to: '/settings/apps',
-        status: '2 on · an app wants more access',
-        ok: false,
+        status: 'An app asks for more access',
+        state: 'attention',
+        aliases: 'extensions bots agents',
       },
       {
         label: 'Launch links',
         icon: 'i-lucide-plug',
         to: '/settings/integrations',
-        status: 'Let other apps send their users here',
-        ok: true,
+        status: 'Sign in from another app',
+        state: 'ok',
+        aliases: 'integrations sso login link signed links prefill',
         moved: 'Was “Integrations”',
       },
       {
         label: 'Webhooks',
         icon: 'i-lucide-webhook',
         to: '/settings/webhooks',
-        status: 'A webhook is failing',
-        ok: false,
+        status: 'n8n intake is failing since 09:12',
+        state: 'attention',
+        aliases: 'n8n zapier events',
       },
       {
         label: 'API access',
         icon: 'i-lucide-braces',
         to: '/settings/api',
         status: 'Access tokens allowed · 4 in use',
-        ok: true,
+        state: 'ok',
+        aliases: 'api tokens mcp',
+      },
+      {
+        label: 'GitHub',
+        icon: 'i-lucide-github',
+        to: '/settings/github',
+        status: 'Not set up · syncs project tasks with issues',
+        state: 'optional',
+        aliases: 'issues sync repositories',
       },
     ],
   },
   {
-    label: 'Plan & data',
+    label: 'Data',
     items: [
-      { label: 'Plan', icon: 'i-lucide-gauge', to: '/settings/plan', status: 'Team · 6 of 10 seats', ok: true },
       {
         label: 'Export data',
         icon: 'i-lucide-archive',
         to: '/settings/export',
         status: 'Download everything as a ZIP file',
-        ok: true,
+        state: 'ok',
+        aliases: 'backup download zip',
       },
     ],
   },

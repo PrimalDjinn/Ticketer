@@ -1,0 +1,190 @@
+# UX overhaul: decisions after review
+
+One round of convergence between the proposal (`proposal.md`) and the adversarial review (`review.md`). Where they
+differ, **this file wins**. `DESIGN.md` still applies to everything.
+
+I checked the review's evidence where I doubted it, and it held:
+
+- Searching a guest's display name finds nothing: the label "Guest xxxxxx" is made up in `server/utils/auth.ts:26`, but the search only matches stored name, display name and email (`server/api/tickets/index.get.ts:46-56`).
+- SQLite sorts undated tasks _first_ in `asc(dueDate)`, so they can fill the 40-task cap (`server/api/me/queue.get.ts:27-28`), and Coming up includes every later or undated task (`:102`).
+- A page needs a ticket or monitor subject (`server/api/pages/index.post.ts:3-5`).
+- Alert channels are readable by the whole team (`server/api/alert-channels/index.get.ts:6`).
+- Tickets is `exact: true` in the sidebar (`layouts/default.vue:38`), so a ticket page loses the highlight.
+- The ticket page's **Back** always goes to `/tickets`.
+
+**Nothing is contested.** Every point is accepted; the changes below refine details, they don't reject the review.
+
+## The 12 review points
+
+| #   | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Accepted with change:** order is Home, Chats, Tickets, My tasks → **Operations** (Monitoring, Paging, **Status page**) → **Projects** → footer (People, Settings, account), as the review says. Tickets loses `exact: true` once the **New ticket** link (`/tickets/new`) leaves the sidebar, which is why `exact` was there. Back is contextual on ticket and task pages (package 4 for tickets; package 1 for the shell's active state).                                                                                                                                                                                        |
+| 2   | **Accepted.** Home order: one compact page alert → **Needs you** beside **Unassigned chats** and **Unassigned tickets** (separate lists and links) → one-line setup row for admins (leads only on an empty first-run Home) → Coming up this week, Waiting on others (collapsed). Numbers are links. **Team load dropped**; health stays in Settings. Phones show a 3-row excerpt per queue with **Show all** (`prototypes/08-mobile-home-agent-v2.png`).                                                                                                                                                                            |
+| 3   | **Accepted.** Queue rules per kind (§ Package 3), real totals, deduplicated by subject, honest labels (the prototype's "reporter replied" and "waiting 6 min" are gone: the DTO doesn't know them), and a conditional claim for **Take**.                                                                                                                                                                                                                                                                                                                                                                                           |
+| 4   | **Accepted with change:** one shared, role-gated **destination catalog** (label, description, route, aliases, old names, role) drives the settings menu, overview, palette and, later, the sidebar. Overview states: **Needs attention** / **Optional** / **Status unknown** (`prototypes/03-settings-v2.png`, `15-settings-search-slack-v2.png`). **Plan & usage** is the first group when managed. Sign-in moves to **People & access**; **GitHub** moves to Integrations, with a link from project settings. The Security group keeps Bot protection and Audit log. The old row "Who can sign up" stays as a shortcut on People. |
+| 5   | **Accepted.** **Paging** is always in Operations for the team; the badge counts unacknowledged open pages and hides at zero; held and acknowledged pages show on the page, not in the badge. "Paged you" only where recipient data supports it. **Page the team** stays on tickets and monitors; no global entry (removed from **+ New**). Search names: **Paging**, **Paging settings**, **Personal paging**.                                                                                                                                                                                                                      |
+| 6   | **Accepted.** The split view is deferred. Tickets keeps the full-page table and detail, with the improvements in package 4. The `/_design/tickets` prototype is marked "v1, deferred".                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 7   | **Accepted.** Viewers keep **New ticket** (they can open tickets today) but get no Take, Acknowledge or notes. People outside the team keep today's `HomeCustomer` with renamed labels only. Members and viewers keep a **read-only** list of alert channels on **Paging** (they can read them today). Tests cover the UI, the first server-rendered payload, the API and realtime events for each role.                                                                                                                                                                                                                            |
+| 8   | **Accepted.** Names: **Chats** (subtitle "Customer chats"), **Direct messages**, **People**, **Operations** (a group label only), **Monitoring**, **Paging**, **Status page** (team) / **Status** (outside the team), **Launch links** ("Sign in from another app"). The type of ticket stays **public issue**. Old names become aliases.                                                                                                                                                                                                                                                                                           |
+| 9   | **Accepted.** Projects: alphabetical, collapsible (state remembered per person), at most 6, plus the current project when it isn't among them, and **All projects (n)** always shown. Pins come later and only on request; no ordering by recency.                                                                                                                                                                                                                                                                                                                                                                                  |
+| 10  | **Accepted with change:** bottom tabs are a **trial behind a flag** in package 5, on Home and top-level team lists only; **More** replaces the hamburger there, and tabs hide while a composer or keyboard is open. The phone keeps a visible search, labelled creation (icon plus `aria-label` where space is tight), 44 px targets, one retry per failed request and no stale numbers (`prototypes/12-home-error-v2.png`).                                                                                                                                                                                                        |
+| 11  | **Accepted.** A team-only **From a ticket** marker and filter in My tasks and project lists, from the existing `TaskDTO.ticketId`; no schema change. The proposal's journey "open a ticket on a customer's behalf" is wrong: today that only works by turning a chat into a ticket. It becomes "open a ticket from a chat". Creating a ticket for someone else is a product decision (below).                                                                                                                                                                                                                                       |
+| 12  | **Accepted with change:** each package ships its routes, entry points, redirects, docs and tests together. A link never points at a route from a later package: until package 2, the sidebar **Paging** goes to `/monitoring?tab=pages`. **Account**: an in-page section index plus account-menu entries pointing at anchors (`/account#paging`, which keeps sent links working) instead of sub-pages. No `PageHeader` abstraction. User testing as the review describes (owner to recruit).                                                                                                                                        |
+
+## The 4 questions
+
+1. **Chats vs Inbox: Chats.** Inbox becomes an alias. _Accepted._
+2. **Paging in the sidebar: always shown to the team**, badge hidden at zero. _Accepted._
+3. **Tickets split view: deferred** in favour of package 4. _Accepted._
+4. **Project cap: alphabetical, collapsible, All projects always shown; pins later.** _Accepted._
+
+## Agreed plan
+
+Five packages, in this order. "Clicks" are counted from Home on desktop, palette not counted as discovery. Every
+package runs `pnpm typecheck`, `pnpm docs:build`, the e2e suite, and the Node build (plus the Cloudflare build when it
+touches the server), and checks the `DESIGN.md` craft list.
+
+### Package 1: shell, names and entry points
+
+- **Scope**
+  - Sidebar order and groups (decision 1); projects as decision 9.
+  - Names (decision 8) in the UI, page titles, notification and email text.
+  - **Bell** is the only notifications entry, with a count; a **Direct messages** icon, and the chat popover keeps direct messages only (team).
+  - **+ New** by role: ticket (everyone on the team), task, project (staff), monitor, invite (admin).
+  - True active state for nested routes and query views.
+  - The destination catalog, feeding the palette with every page and settings section, account sections and aliases.
+  - Phone primary actions visible (icon + label).
+- **Out**: settings moves, `/paging`, Home, the tickets list, bottom tabs, account restructuring.
+- **Routes**: none new. Sidebar **Paging** → `/monitoring?tab=pages`. **Status page** → `/issues`.
+- **Docs**:
+  - Notifications and chats: `use/notifications.md`, `use/support-inbox.md` (title "Answer chats").
+  - People: `admin/members.md`, `admin/invite-people.md`, `admin/sign-up.md`, `reference/roles.md`.
+  - Renames: `admin/integrations.md` (Launch links), `admin/api.md`, `use/public-issues.md`.
+  - Entry points: `use/paging.md`, `use/account.md`, `admin/first-admin.md`.
+- **Tests**:
+  - New `e2e/navigation.spec.ts` per role (admin, member, viewer, external): sidebar entries and order, active state on `/tickets/:id` and `/projects/:key/:n`, **+ New** items, and the palette finding "alert channels", "reminders", "slack", "members" and "conversations".
+  - Update `support-journey.spec.ts` for the labels.
+- **Acceptance**:
+
+  | Journey                                                 | Clicks                          |
+  | ------------------------------------------------------- | ------------------------------- |
+  | Find alert channels or reminders                        | Palette, 1 result (today: none) |
+  | Reach Paging                                            | 1 (today 2)                     |
+  | Message a teammate                                      | 2 (today 3)                     |
+  | Is Chats or Tickets still highlighted on a detail page? | Yes                             |
+  | External sidebar                                        | Unchanged apart from names      |
+
+### Package 2: Settings, Paging and redirects, then Account
+
+- **Scope**
+  - Settings groups and overview states (decision 4), driven by the catalog.
+  - Move **Alert channels** and **Paging settings** to `/settings/alert-channels` and `/settings/paging`.
+  - Move **Who can sign up** to `/settings/sign-up`, with a shortcut on People.
+  - New `/paging` page (reuses `PageList`/`Timeline`; held, open, acknowledged and resolved states; read-only alert channels for the team).
+  - The server emits the new URLs.
+  - Then Account: in-page section index plus account-menu entries; all security, devices, tokens and deletion controls kept.
+- **Out**: global page creation, Account sub-routes, Home.
+- **Redirects** (permanent, client and server, base path kept; tested as each role):
+
+  | Old URL                                 | New URL                                                         |
+  | --------------------------------------- | --------------------------------------------------------------- |
+  | `/monitoring?tab=pages[&page=pg_…]`     | `/paging[?page=pg_…]`                                           |
+  | `/monitoring?tab=channels`              | `/settings/alert-channels` (admin) or `/paging#channels` (team) |
+  | `/monitoring?tab=paging`                | `/settings/paging` (admin) or `/paging`                         |
+  | `/account#paging` and the other anchors | unchanged                                                       |
+
+- **Docs**: `admin/monitoring.md`, `admin/paging.md`, `use/paging.md`, `admin/sign-up.md`, `admin/members.md`, `admin/github.md`, `guide/managed-mode.md`, `use/account.md`, `use/notifications.md`, `admin/two-factor.md`.
+- **Tests**:
+  - Each old URL as admin, member, viewer, external and guest.
+  - External and guest get 403 from `/api/pages` and `/api/alert-channels`, and see no paging in pages or SSR payloads.
+  - Settings overview states for not configured vs failing vs unknown.
+  - Paging badge counts only unacknowledged open pages.
+- **Acceptance**:
+
+  | Journey                      | Clicks                            |
+  | ---------------------------- | --------------------------------- |
+  | Change an alert channel      | 2 (Settings → Alert channels)     |
+  | Acknowledge a page           | 2 (Paging → Acknowledge; today 3) |
+  | Check the plan when managed  | 2                                 |
+  | Set up personal paging       | 2 (account menu → Paging)         |
+  | Old links from sent messages | Land correctly                    |
+
+### Package 3: Home (reduced)
+
+- **Scope**: the Home order in decision 2 (`prototypes/01-home-agent-v2.png`, `02-home-admin-v2.png`, `13-home-admin-first-run-v2.png`). Queue rules:
+  - Pages: open, unacknowledged, critical first.
+  - Unassigned chats: oldest first.
+  - Ticket urgency and task due dates are separate signals.
+  - Undated tasks sort last.
+  - Coming up covers 7 days only.
+  - Deterministic ties.
+  - Real totals with filtered links; one row per subject.
+  - Refresh on page, task and conversation events and on resync.
+- **Take**: a conditional claim (assign only while unassigned and open); a stale claim answers 409 with "Someone else took it" and refreshes. It keeps today's side effects.
+- **Viewers**: mentions first, no Take or Acknowledge.
+- **Out**: team load, health on Home, ticket reply counts the API doesn't have.
+- **Routes**: none. Server: `/api/me/queue` (pages, totals, ordering) and a claim for tickets and conversations.
+- **Docs**: new `use/home.md` ("Find what needs you", added to the sidebar) and `use/paging.md` (acknowledging from Home).
+- **Tests**:
+  - Unit tests for ordering and deduplication.
+  - API: the race between two Takes (one wins, one gets 409); external and guest get no `pages` or team data.
+  - e2e: the page alert, then Acknowledge; Take, then the chat opens assigned.
+- **Acceptance**:
+
+  | Journey                     | Clicks                       |
+  | --------------------------- | ---------------------------- |
+  | Next unassigned chat        | 1 (Take; today 4)            |
+  | Acknowledge a page          | 1                            |
+  | Unassigned chats on a phone | Within the first two screens |
+  | Brand-new admin             | Sees setup first             |
+
+### Package 4: Tickets (reduced)
+
+- **Scope**:
+  - Search finds a guest's display label.
+  - Views: **Active**, **Mine**, **Unassigned**, **Public** and **All**, with the status filter including Resolved and Closed.
+  - A visible summary of active filters, with **Clear**.
+  - **Back** keeps query, scroll and selection; **Previous**/**Next** follow the filtered order.
+  - Compact right column: properties plus linked work; rare actions move to a `⋯` menu.
+  - **From a ticket** marker and filter in My tasks and project lists (decision 11).
+  - "Create ticket" from a chat is the documented way to open one for a customer.
+- **Out**: split view and its toggle, creating tickets on someone's behalf.
+- **Routes**: `/tickets` query parameters only.
+- **Docs**: `use/tickets.md`, `use/projects.md`, `use/support-inbox.md`.
+- **Tests**:
+  - API: search by guest label.
+  - e2e: Back keeps `?status=Pending&assignee=none` and the scroll position; Previous/Next; the task marker links back to its ticket.
+- **Acceptance**:
+
+  | Journey                                      | Clicks                |
+  | -------------------------------------------- | --------------------- |
+  | Find a guest's ticket by name                | 3 (today: impossible) |
+  | Back to the filtered list                    | 1                     |
+  | Engineer opens the source ticket from a task | 2                     |
+
+### Package 5: states and accessibility, as pages are touched
+
+- **Scope**:
+  - Skeletons, empty states with one action, errors with one retry.
+  - Focus and active states; status in words or icons.
+  - `tabular-nums`; 44 px targets; no motion on frequent actions.
+  - Checked at 320 and 390 px, on tablets, in dark mode, with another accent, in the native apps and by keyboard.
+  - Bottom-tab trial behind a flag (decision 10).
+- **Out**: an app-wide header rewrite.
+- **Docs**: as pages change; `use/apps.md` if the tabs ship.
+- **Tests**:
+  - A phone-viewport Playwright project.
+  - axe checks on the main pages.
+- **Acceptance**: the `DESIGN.md` checklist passes on every page touched.
+
+**Release gate for packages 1–3**: a new agent, engineer and admin complete the review's journeys without coaching,
+measured as time, wrong turns and completion, not only clicks. No loss on the customer path or for old links. Tested
+with many projects, no projects, a busy Home, no optional services, managed and self-hosted, a phone keyboard, and real
+viewer and external sessions.
+
+## For the owner to decide
+
+1. **Opening a ticket on a customer's behalf** (choosing the reporter): a new feature with permission and notification rules. Not planned; say if you want it.
+2. **User testing** for the release gate: three people who don't know Tenzi (an agent, an engineer and an admin), before package 1 and after package 3.
+3. **Bottom tabs on phones**: ship as a flagged trial in package 5, or drop.
+4. **`TENZI_DESIGN` in `turbo.json`**: keep (prototypes buildable for screenshots) or remove (prototypes only under `nuxt dev`).

@@ -14,6 +14,8 @@ defineProps<{
   take?: boolean
   collapsed?: boolean
   /** The one next step when the list is empty. */ emptyAction?: string
+  /** Show only the first rows, then a "Show all" link (phones). */
+  limit?: number
   state?: 'ready' | 'loading' | 'error'
 }>()
 </script>
@@ -62,7 +64,7 @@ defineProps<{
     </p>
     <ul v-else class="divide-y divide-default">
       <li
-        v-for="row in rows"
+        v-for="row in limit ? rows.slice(0, limit) : rows"
         :key="row.ref + row.title"
         class="relative flex items-center gap-3 px-4 py-2 transition-colors hover:bg-muted focus-within:bg-muted"
       >
@@ -110,5 +112,12 @@ defineProps<{
         <span class="hidden w-10 shrink-0 text-right text-xs text-dimmed tabular-nums sm:block">{{ row.at }}</span>
       </li>
     </ul>
+    <button
+      v-if="!collapsed && state !== 'loading' && limit && rows.length > limit"
+      type="button"
+      class="flex min-h-11 w-full items-center justify-center gap-1 border-t border-default text-sm text-muted hover:text-highlighted"
+    >
+      Show all {{ rows.length }} <UIcon name="i-lucide-chevron-down" class="size-4" />
+    </button>
   </section>
 </template>

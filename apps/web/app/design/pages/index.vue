@@ -6,22 +6,22 @@ const links = [
   {
     to: '/_design/home-agent',
     title: 'Home: agent',
-    text: 'Alerts, Needs you across chats, tickets, tasks and mentions, Up for grabs with Take.',
+    text: 'v2: one page alert, Needs you beside Unassigned chats and tickets, Coming up.',
   },
   {
     to: '/_design/home-admin',
     title: 'Home: admin',
-    text: 'Plus the setup checklist, team load and workspace health.',
+    text: 'v2: plus a one-line setup row; try ?state=empty for the first-run Home.',
   },
   {
     to: '/_design/settings',
     title: 'Settings index',
-    text: 'Eight groups, search, problems first; alert channels, paging and sign-up moved in.',
+    text: 'v2: Needs attention vs Optional, search with aliases, Plan & usage first.',
   },
   {
     to: '/_design/tickets',
     title: 'Tickets: list and detail',
-    text: 'Saved views, one filter row, a split view with the ticket beside the list.',
+    text: 'v1 split view. Deferred by the review (decisions.md, #6): the full-page table and detail stay.',
   },
 ]
 </script>

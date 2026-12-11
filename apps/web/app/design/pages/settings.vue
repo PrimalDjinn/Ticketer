@@ -18,13 +18,15 @@ const groups = computed(() =>
     .map((g) => ({
       ...g,
       items: g.items.filter(
-        (i) => !q.value || `${g.label} ${i.label} ${i.status}`.toLowerCase().includes(q.value.toLowerCase()),
+        (i) =>
+          !q.value ||
+          `${g.label} ${i.label} ${i.status} ${i.aliases ?? ''}`.toLowerCase().includes(q.value.toLowerCase()),
       ),
     }))
     .filter((g) => g.items.length),
 )
 const problems = computed(() =>
-  settingsGroups.flatMap((g) => g.items.filter((i) => i.ok === false).map((i) => ({ ...i, group: g.label }))),
+  settingsGroups.flatMap((g) => g.items.filter((i) => i.state === 'attention').map((i) => ({ ...i, group: g.label }))),
 )
 const menu = computed<{ label: string; items: NavigationMenuItem[] }[]>(() => [
   { label: '', items: [{ label: 'Overview', icon: 'i-lucide-layout-grid', active: true }] },
@@ -81,22 +83,29 @@ const menu = computed<{ label: string; items: NavigationMenuItem[] }[]>(() => [
         <section v-for="g in groups" :key="g.label" :aria-label="g.label">
           <h2 class="mb-2 text-sm font-semibold text-highlighted">{{ g.label }}</h2>
           <ul class="divide-y divide-default rounded-lg border border-default">
-            <li
-              v-for="i in g.items"
-              :key="i.label"
-              class="flex items-center gap-4 px-4 py-3 transition hover:bg-elevated/50"
-            >
-              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-elevated"
-                ><UIcon :name="i.icon" class="size-5 text-muted"
-              /></span>
-              <div class="min-w-0 flex-1">
-                <p class="flex items-center gap-2 text-sm font-medium text-highlighted">
-                  {{ i.label }}
-                  <UBadge v-if="i.moved" :label="i.moved" color="info" variant="soft" size="sm" />
-                </p>
-                <p class="truncate text-sm" :class="i.ok === false ? 'text-warning' : 'text-muted'">{{ i.status }}</p>
-              </div>
-              <UIcon name="i-lucide-chevron-right" class="size-4 text-dimmed" />
+            <li v-for="i in g.items" :key="i.label">
+              <button
+                type="button"
+                class="flex w-full items-center gap-4 px-4 py-2.5 text-left transition-colors outline-none hover:bg-elevated/50 focus-visible:bg-elevated"
+              >
+                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-elevated"
+                  ><UIcon :name="i.icon" class="size-5 text-muted"
+                /></span>
+                <div class="min-w-0 flex-1">
+                  <p class="flex items-center gap-2 text-sm font-medium text-highlighted">
+                    {{ i.label }}
+                    <UBadge v-if="i.moved" :label="i.moved" color="info" variant="soft" size="sm" />
+                  </p>
+                  <!-- State in words first, then the detail; colour only adds to it. -->
+                  <p class="text-sm text-muted sm:truncate">
+                    <span v-if="i.state === 'attention'" class="font-medium text-warning">Needs attention: </span>
+                    <span v-else-if="i.state === 'optional'" class="text-dimmed">Optional: </span>
+                    <span v-else-if="i.state === 'unknown'" class="text-dimmed">Status unknown: </span>
+                    {{ i.status }}
+                  </p>
+                </div>
+                <UIcon name="i-lucide-chevron-right" class="size-4 text-dimmed" />
+              </button>
             </li>
           </ul>
         </section>

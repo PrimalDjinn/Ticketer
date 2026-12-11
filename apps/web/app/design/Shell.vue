@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
- * PROTOTYPE of the proposed app shell (design/ux/proposal.md, "Information architecture"). Mock data only.
- *  - Sidebar: Home and the work queues first, projects next, operations after, admin areas pinned at the bottom.
+ * PROTOTYPE of the app shell as agreed in design/ux/decisions.md (package 1). Mock data only.
+ *  - Sidebar: Home and the work queues first, then Operations (Monitoring, Paging, Status page), then Projects
+ *    (collapsible, alphabetical, at most 6 + the current one, All projects always shown); People and Settings sit in
+ *    the footer with the account menu, so they never scroll away.
  *  - One "New" menu for everything you can create; notifications only in the top bar.
  *  - Top bar: title, page actions, then direct messages and notifications. The live-updates dot shows only on trouble.
  *  - Phones: a bottom tab bar with the four most used places and "More" (the sidebar).
@@ -59,8 +61,10 @@ const mainLinks = computed<NavigationMenuItem[]>(() =>
       ],
 )
 
+const projectsOpen = ref(true)
+const PROJECT_CAP = 6
 const projectLinks = computed<NavigationMenuItem[]>(() => [
-  ...projects.map((p) => ({
+  ...projects.slice(0, PROJECT_CAP).map((p) => ({
     label: p.name,
     to: '/_design/tickets',
     active: false,
@@ -68,7 +72,7 @@ const projectLinks = computed<NavigationMenuItem[]>(() => [
     slot: 'project' as const,
     dot: p.dot,
   })),
-  { label: 'All projects', icon: 'i-lucide-folder-kanban', to: '/_design', active: false },
+  { label: `All projects (${projects.length})`, icon: 'i-lucide-folder-kanban', to: '/_design', active: false },
 ])
 
 const opsLinks = computed<NavigationMenuItem[]>(() => [
@@ -84,8 +88,12 @@ const opsLinks = computed<NavigationMenuItem[]>(() => [
     icon: 'i-lucide-siren',
     to: '/_design',
     active: false,
-    badge: { label: `${counts.pagesOpen} open`, color: 'error' as const, variant: 'solid' as const },
+    // Unacknowledged open pages only; no badge at zero. Always shown to the team, set up or not.
+    badge: counts.pagesOpen
+      ? { label: String(counts.pagesOpen), color: 'error' as const, variant: 'solid' as const }
+      : undefined,
   },
+  { label: 'Status page', icon: 'i-lucide-globe', to: '/_design', active: false },
 ])
 
 const adminLinks = computed<NavigationMenuItem[]>(() =>
@@ -120,7 +128,6 @@ const createItems = computed<DropdownMenuItem[][]>(() => [
         ],
       ]
     : []),
-  ...(staff.value ? [[{ label: 'Page the team…', icon: 'i-lucide-siren', color: 'error' as const }]] : []),
 ])
 
 const accountItems = computed<DropdownMenuItem[][]>(() => [
@@ -229,8 +236,28 @@ const tabs = computed<{ label: string; icon: string; to: string; on?: boolean; a
         />
 
         <template v-if="internal">
-          <p v-if="!collapsed" class="mt-3 px-2.5 text-xs font-medium text-dimmed">Projects</p>
+          <p v-if="!collapsed" class="mt-3 px-2.5 text-xs font-medium text-dimmed">Operations</p>
           <UNavigationMenu
+            :collapsed="collapsed"
+            :items="opsLinks"
+            orientation="vertical"
+            tooltip
+            :ui="{ linkTrailingBadge: 'tabular-nums' }"
+          />
+
+          <!-- Collapsible; the open/closed state would be remembered per person. -->
+          <button
+            v-if="!collapsed"
+            type="button"
+            class="mt-3 flex items-center gap-1 rounded px-2.5 text-xs font-medium text-dimmed hover:text-muted focus-visible:outline-2 focus-visible:outline-primary"
+            :aria-expanded="projectsOpen"
+            @click="projectsOpen = !projectsOpen"
+          >
+            Projects
+            <UIcon :name="projectsOpen ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5" />
+          </button>
+          <UNavigationMenu
+            v-if="projectsOpen || collapsed"
             :collapsed="collapsed"
             :items="projectLinks"
             orientation="vertical"
@@ -243,44 +270,35 @@ const tabs = computed<{ label: string; icon: string; to: string; on?: boolean; a
               /></span>
             </template>
           </UNavigationMenu>
+        </template>
+      </template>
 
-          <p v-if="!collapsed" class="mt-3 px-2.5 text-xs font-medium text-dimmed">Operations</p>
-          <UNavigationMenu
-            :collapsed="collapsed"
-            :items="opsLinks"
-            orientation="vertical"
-            tooltip
-            :ui="{ linkTrailingBadge: 'tabular-nums' }"
-          />
-
+      <template #footer="{ collapsed }">
+        <div class="flex w-full flex-col gap-1">
           <UNavigationMenu
             v-if="adminLinks.length"
             :collapsed="collapsed"
             :items="adminLinks"
             orientation="vertical"
             tooltip
-            class="mt-auto"
           />
-        </template>
-      </template>
-
-      <template #footer="{ collapsed }">
-        <UDropdownMenu
-          :items="accountItems"
-          :content="{ align: 'center', collisionPadding: 12 }"
-          :ui="{ content: collapsed ? 'w-52' : 'w-(--reka-dropdown-menu-trigger-width)' }"
-        >
-          <UButton
-            color="neutral"
-            variant="ghost"
-            block
-            :square="collapsed"
-            class="data-[state=open]:bg-elevated"
-            :avatar="{ alt: internal ? me.name : 'Amina Kariuki', size: 'sm' }"
-            :label="collapsed ? undefined : internal ? me.name : 'Amina Kariuki'"
-            :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
-          />
-        </UDropdownMenu>
+          <UDropdownMenu
+            :items="accountItems"
+            :content="{ align: 'center', collisionPadding: 12 }"
+            :ui="{ content: collapsed ? 'w-52' : 'w-(--reka-dropdown-menu-trigger-width)' }"
+          >
+            <UButton
+              color="neutral"
+              variant="ghost"
+              block
+              :square="collapsed"
+              class="data-[state=open]:bg-elevated"
+              :avatar="{ alt: internal ? me.name : 'Amina Kariuki', size: 'sm' }"
+              :label="collapsed ? undefined : internal ? me.name : 'Amina Kariuki'"
+              :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
+            />
+          </UDropdownMenu>
+        </div>
       </template>
     </UDashboardSidebar>
 
@@ -290,7 +308,7 @@ const tabs = computed<{ label: string; icon: string; to: string; on?: boolean; a
       v-bind="props.split ? { defaultSize: 30, minSize: 24, maxSize: 40, resizable: true } : {}"
     >
       <template #header>
-        <UDashboardNavbar :title="title">
+        <UDashboardNavbar :title="title" :toggle="false">
           <template #leading>
             <UDashboardSidebarCollapse />
           </template>
