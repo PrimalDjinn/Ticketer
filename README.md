@@ -24,7 +24,7 @@ tickets can be handed to a project as a linked task.
 | Members, invitations, sign-up setting | ✓ | – | – | – | – |
 
 Admin, member and viewer are **the team**; **external** accounts are customers, partners or anyone outside it.
-Admins invite people from **Members** (choosing Team or Outside the team); invitation links are single-use and last
+Admins invite people from **People** (choosing Team or Outside the team); invitation links are single-use and last
 seven days, and are emailed when mail is configured. Sign-up is invitation-only by default; the **Who can sign up**
 setting can open it, e.g. "Anyone, as external" for a customer portal.
 
@@ -70,7 +70,7 @@ pnpm build:node && pnpm e2e              # browser tests against the Node build 
 pnpm docs:dev                            # the docs, from apps/docs
 ```
 
-The first account you register becomes an admin; admins invite people and change roles on **Members**. To set up the admin up front,
+The first account you register becomes an admin; admins invite people and change roles on **People**. To set up the admin up front,
 either set `NUXT_ADMIN_EMAIL` and `NUXT_ADMIN_PASSWORD` (created on first start if that email has no account; works
 on Docker and Cloudflare) or use the CLI on a Node/Docker deployment:
 
@@ -228,7 +228,7 @@ Add a groups scope mapping if you use `NUXT_OIDC_ROLE_GROUPS`, and make sure the
 ## Integrations
 
 Other products can send their users here, e.g. a "Report a problem" button that signs the person in and opens a
-prefilled ticket, a support chat, or their ticket list. Admins connect an app in **Settings → Integrations**: a name,
+prefilled ticket, a support chat, or their ticket list. Admins connect an app in **Settings → Launch links**: a name,
 allowed return origins (for a "Back to <app>" link), the default landing page, and whether it may create accounts. The
 API key and signing secret are shown once (rotate to get new ones); only a SHA-256 hash of the key is stored and the
 signing secret is encrypted. The page lists usage and has copy-paste samples filled in for your site.

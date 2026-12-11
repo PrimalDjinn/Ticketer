@@ -12,7 +12,7 @@ from scripts and other tools, and how to revoke tokens. For how to use the API, 
 
 ## Stop or allow tokens
 
-1. Go to **Settings** > **API**.
+1. Go to **Settings** > **API access**.
 2. Turn **Allow access tokens** off or on.
 
 With it off, nobody can create a token, and every existing token stops working until you turn it on again. Tokens
@@ -24,7 +24,7 @@ refuses them. They're listed here as **Tenzi app**, and you can revoke them like
 
 ## Revoke a token
 
-**Settings** > **API** lists every token: its name, owner, scopes and when it was last used. Select **Revoke** next to
+**Settings** > **API access** lists every token: its name, owner, scopes and when it was last used. Select **Revoke** next to
 a token to stop it at once, for example when someone leaves or a token may have leaked. People can revoke their own
 tokens under **Account**.
 

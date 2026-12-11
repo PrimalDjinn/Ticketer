@@ -22,7 +22,7 @@ lost their phone and their recovery codes. How people turn it on for themselves 
 | Guests                                                                                                                           | Not offered.                                                                                                        |
 
 Access tokens and AI assistants connected with OAuth keep working with or without two-factor sign-in: they were created
-by someone who was signed in. To cut one off, revoke it under **Settings** > **API**.
+by someone who was signed in. To cut one off, revoke it under **Settings** > **API access**.
 
 ## Require two-factor sign-in for the team
 
@@ -38,7 +38,7 @@ The change applies within about 15 seconds. What happens next:
 | People outside the team                                                       | Nothing: they can still choose.                                                                                                                                          |
 | Single sign-on accounts                                                       | Nothing: their identity provider handles it.                                                                                                                             |
 
-The page shows how many team members haven't set it up yet. The **2FA** column on **Members** shows who has (**On**),
+The page shows how many team members haven't set it up yet. The **2FA** column on **People** shows who has (**On**),
 who hasn't (**Off**), and who signs in with single sign-on (**SSO**).
 
 To stop requiring it, turn the switch off. People who turned it on keep it.
@@ -48,7 +48,7 @@ To stop requiring it, turn the switch off. People who turned it on keep it.
 Do this when someone lost their phone or passkeys and their recovery codes. Check that it's really them by some way
 other than email first, such as a call or a chat you trust.
 
-1. Go to **Members**.
+1. Go to **People** (at the bottom of the sidebar).
 2. In the person's row, select the **…** menu, then **Reset two-factor sign-in…**.
 3. Select **Reset two-factor**.
 
@@ -71,6 +71,6 @@ Wrong codes are limited like wrong passwords: 5 in 15 minutes per account, 30 in
 
 ## What's next
 
-- [Manage members' accounts](/admin/members)
+- [Manage people's accounts](/admin/members)
 - [Set up single sign-on](/admin/single-sign-on)
 - [Roles and permissions](/reference/roles#administration)

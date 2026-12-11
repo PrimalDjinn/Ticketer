@@ -6,7 +6,7 @@ recorded. Use it to handle a person's request to erase their data.
 | Who deletes | Where | Tickets option |
 | --- | --- | --- |
 | The person themselves | **Account** page | Keep tickets, or also delete their private tickets |
-| An admin | **Members** | Keep tickets, or also delete every ticket they opened |
+| An admin | **People** | Keep tickets, or also delete every ticket they opened |
 | A connected app | `DELETE /api/integrations/v1/users` | Keep tickets, or also delete every ticket they opened |
 
 Deletion can't be undone. The last admin who can sign in can't be deleted by any of these paths; make someone else an
@@ -37,12 +37,12 @@ If you're the only admin who can sign in, the page shows
 
 ## Delete someone's account as an admin
 
-1. In the sidebar, select **Members**.
+1. At the bottom of the sidebar, select **People**.
 2. In the person's row, select **…** > **Delete account…**.
 3. Optional: select **Also delete every ticket they opened**. This includes public issues.
 4. Type the person's username to confirm, and select **Delete account**.
 
-You can't delete your own account from **Members**; use the **Account** page.
+You can't delete your own account from **People**; use the **Account** page.
 
 ## Delete an account from a connected app
 

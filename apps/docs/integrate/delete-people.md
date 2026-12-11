@@ -15,7 +15,7 @@ Tenzi keeps login link records for about a day after they expire. If your app si
 ## Before you begin
 
 - The app's API key, stored on your server.
-- An admin has turned on **Can delete people** for the app: **Settings** > **Integrations**, the app's actions menu,
+- An admin has turned on **Can delete people** for the app: **Settings** > **Launch links**, the app's actions menu,
   **Edit**, then **Can delete people** and **Save**. It's off by default. Apps with it on show a **Can delete people**
   badge.
 

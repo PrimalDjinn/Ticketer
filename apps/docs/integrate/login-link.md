@@ -7,7 +7,7 @@ The link signs the person in once, within 5 minutes, and lands on the target you
 
 ## Before you begin
 
-- An app in **Settings** > **Integrations**, and its API key. See [Connect an app](/admin/integrations).
+- An app in **Settings** > **Launch links**, and its API key. See [Connect an app](/admin/integrations).
 - The API key stored on your server, for example in `TENZI_API_KEY`. Never send it to a browser.
 - Your Tenzi address, for example `https://tickets.example.com`.
 

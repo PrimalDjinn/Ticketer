@@ -5,8 +5,8 @@ customers follow known problems and announcements without signing in.
 
 Public issues are listed at `/issues`, on the **Status and known issues** page, with a search box and a status filter.
 Each issue has its own page at `/issues/<reference>`. Visitors reach it from **Status** in the header of the public
-pages, and from the sign-in page. Signed-in people open **Public issues** in the sidebar, and the pages stay
-inside the app, with the sidebar and header.
+pages, and from the sign-in page. Signed-in people open them from the sidebar: **Status page** under **Operations** for the team, **Status** for people
+outside the team. The pages stay inside the app, with the sidebar and header.
 
 ## The status banner
 

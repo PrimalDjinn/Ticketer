@@ -31,7 +31,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // The support journey creates the first admin on the fresh database; the role journeys (journeys-*.spec.ts) sign in
+  // as that admin and add the other roles, so they run after it.
+  projects: [
+    { name: 'support', testMatch: /support-journey\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'journeys', testMatch: /journeys-.*\.spec\.ts/, dependencies: ['support'], use: { ...devices['Desktop Chrome'] } },
+  ],
   webServer: external
     ? undefined
     : {

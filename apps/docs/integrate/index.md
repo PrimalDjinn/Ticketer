@@ -8,7 +8,7 @@ This section is for developers who connect other software to Tenzi. There are tw
 - **Send another product's users to Tenzi**: a "Report a problem" or "Contact support" button in that product. The
   rest of this page helps you pick the right flow for it.
 
-Every flow needs an app that an admin created in **Settings** > **Integrations**. See
+Every flow needs an app that an admin created in **Settings** > **Launch links**. See
 [Connect an app](/admin/integrations). Depending on the flow, you use the app's ID, API key or signing secret.
 
 ## Compare the flows

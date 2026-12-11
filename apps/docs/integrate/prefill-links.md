@@ -6,7 +6,7 @@ and can edit everything before they send it.
 
 ## Before you begin
 
-- The **App ID** of an app in **Settings** > **Integrations**. See [Connect an app](/admin/integrations). The app must
+- The **App ID** of an app in **Settings** > **Launch links**. See [Connect an app](/admin/integrations). The app must
   be turned on.
 
 ## Build the link

@@ -28,13 +28,13 @@ JSON-encoded list of problems, each with a `path` and a `message`.
 | `401` | `Unknown API key` | The key is wrong, or was rotated. | Use the current key. |
 | `403` | `This integration is disabled` | An admin turned the app off. | Ask an admin to turn it on. |
 | `403` | `No account uses this email, and this integration may not create accounts` | The app may not create accounts. | Ask an admin to allow it, or invite the person first. |
-| `403` | `This person’s account is suspended` | `POST` or `GET /sessions` for someone an admin suspended. | Don't sign them in; an admin can reactivate them under **Members**. |
+| `403` | `This person’s account is suspended` | `POST` or `GET /sessions` for someone an admin suspended. | Don't sign them in; an admin can reactivate them under **People**. |
 | `403` | `This integration may not delete people. An admin can allow it in Settings → Integrations.` | `DELETE /users` without **Can delete people**. | Ask an admin to turn it on for the app. |
-| `403` | `This person did not come through this integration; an admin can delete them from Members` | `DELETE /users` for someone the app didn't create, link or issue a login link for. | An admin deletes them from **Members**. |
+| `403` | `This person did not come through this integration; an admin can delete them from Members` | `DELETE /users` for someone the app didn't create, link or issue a login link for. | An admin deletes them from **People**. |
 | `404` | `Ticket not found for this person` | `ticketId` isn't the person's ticket, and isn't public. | Send one of their tickets. |
 | `409` | `This person is on the team; they must sign in directly` | The email, or the `externalId`, belongs to an admin, member or viewer. | Don't send team members through the integration. |
 | `409` | `This person is invited to the team; they must accept the invitation themselves` | The email has a pending team invitation. | The person accepts the invitation. |
-| `409` | `This person is on the team; an admin must remove them` | `DELETE /users` for an admin, member or viewer. | An admin deletes them from **Members**. |
+| `409` | `This person is on the team; an admin must remove them` | `DELETE /users` for an admin, member or viewer. | An admin deletes them from **People**. |
 | `409` | `An invitation for this email was just used` | An external invitation was used at the same moment. | Try again. |
 | `429` | `Too many attempts. Try again in N minutes.` | 30 calls with an unknown API key from your server's address in 15 minutes. Calls with the right key still work. | Use the current key, and wait for `Retry-After` seconds. |
 

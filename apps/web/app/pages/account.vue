@@ -7,6 +7,25 @@ const toast = useToast()
 const { clear } = useUserSession()
 const { data, refresh } = await useFetch<AccountDTO & { emailChange: { blocker: string | null } }>('/api/account')
 
+// Links and the command palette open sections by anchor (/account#paging, #security, #devices…), and no anchor means
+// the top (#profile). The page scrolls inside its panel, which the router's own scrolling doesn't reach, and some
+// sections load after the page: look for the section for up to two seconds. A newer jump cancels an older lookup.
+const route = useRoute()
+let jump = 0
+async function scrollToSection() {
+  const mine = ++jump
+  const id = route.hash.slice(1) || 'profile'
+  for (let attempt = 0; attempt < 20; attempt++) {
+    // A newer jump started: let it scroll.
+    if (mine !== jump) return
+    const section = document.getElementById(id)
+    if (section) return section.scrollIntoView({ block: 'start' })
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+}
+onMounted(() => route.hash && scrollToSection())
+watch(() => route.hash, scrollToSection)
+
 const confirmOpen = ref(false)
 const deleteTickets = ref(false)
 const password = ref('')
@@ -32,7 +51,7 @@ const removed = computed(() => {
   const d = data.value?.deletion
   if (!d) return []
   const list = ['Your profile, sign-in details and notifications']
-  if (d.conversations) list.push(`${d.conversations} support conversation${d.conversations === 1 ? '' : 's'} and the files in them`)
+  if (d.conversations) list.push(`${d.conversations} chat${d.conversations === 1 ? '' : 's'} with support and the files in them`)
   if (d.directChats) list.push(`${d.directChats} direct message thread${d.directChats === 1 ? '' : 's'} (for both people)`)
   return list
 })
@@ -157,7 +176,7 @@ async function remove() {
       <div v-if="data" class="mx-auto w-full max-w-2xl space-y-10">
         <AccountProfile :account="data" @changed="refresh" />
 
-        <section v-if="notif" class="space-y-4">
+        <section v-if="notif" id="notifications" class="scroll-mt-4 space-y-4">
           <div>
             <h2 class="font-semibold text-highlighted">Notifications</h2>
             <p class="mt-1 text-sm text-muted">You always see notifications in the app. Push reaches this device when Tenzi isn't in front of you; email copies go to your inbox either way.</p>
@@ -218,7 +237,7 @@ async function remove() {
 
         <AccountAccessTokens v-if="data.user.isInternal" />
 
-        <section class="space-y-4">
+        <section id="password" class="scroll-mt-4 space-y-4">
           <div>
             <h2 class="font-semibold text-highlighted">Password</h2>
             <p v-if="!data.hasPassword" class="mt-1 text-sm text-muted">You sign in without a password here (single sign-on or a link from another app).</p>

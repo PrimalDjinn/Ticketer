@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { ADMIN } from './helpers'
 
 /**
  * The support journey in a real browser, on a fresh database: the first admin signs up, a visitor chats, the team
@@ -9,7 +10,6 @@ test.describe.configure({ mode: 'serial' })
 
 const stamp = Date.now().toString(36)
 const subject = `Export broken ${stamp}`
-const ADMIN = { email: 'e2e-admin@example.com', password: 'e2e-password-123' }
 
 let admin: BrowserContext
 let visitor: BrowserContext
@@ -82,7 +82,7 @@ test('the team adds an internal note and creates a ticket from the chat', async 
   await expect(page.getByText('Probably the new exporter', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Create ticket' }).click()
-  const modal = page.getByRole('dialog', { name: 'Create a ticket from this conversation' })
+  const modal = page.getByRole('dialog', { name: 'Create a ticket from this chat' })
   const copy = modal.getByRole('checkbox', { name: 'Copy the messages as comments' })
   const notes = modal.getByRole('checkbox', { name: 'Include 1 internal note' })
   await expect(copy).toBeChecked()

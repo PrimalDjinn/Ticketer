@@ -150,7 +150,7 @@ a login link for. Tenzi keeps login-link records for about a day, so send `exter
 
 When the product deletes a person's account, call this first. Retry on network errors and `5xx`. On `403` "did not
 come through this integration", the person also uses Tenzi directly: go ahead with the product's own deletion and
-tell a Tenzi admin, who deletes them from **Members**. On `409`, the person is on the team: delete only the
+tell a Tenzi admin, who deletes them from **People**. On `409`, the person is on the team: delete only the
 product account.
 
 Responses:

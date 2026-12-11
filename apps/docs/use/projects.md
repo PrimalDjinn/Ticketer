@@ -8,13 +8,27 @@ don't see projects.
 
 ## Create a project
 
-1. Select **New project** on the **Projects** page, or from the command palette (`Ctrl+K` or `Cmd+K`).
+1. Select **New** > **Project** at the top of the sidebar, **New project** on the **Projects** page or next to
+   **Projects** in the sidebar, or **New project** in the command palette (`Ctrl+K` or `Cmd+K`).
 2. Enter a **Name**. Tenzi suggests a **Key** from it; you can change it. The key is 2 to 10 letters or digits,
    starting with a letter, and prefixes task numbers, such as `WEB-12`.
 3. Optional: add a **Description** and pick a **Colour**.
 4. Select **Create project**.
 
 A new project has four columns: **To do**, **In progress**, **In review** and **Done**.
+
+The sidebar lists projects alphabetically under **Projects**: the first six, the one you're in, and **All projects**
+with how many there are. Select **Projects** to collapse the list; Tenzi remembers that for you on this device.
+
+## Create a task
+
+Admins and members create tasks from anywhere:
+
+- **New** > **Task** at the top of the sidebar, then the project;
+- **New task** in the command palette (`Ctrl+K` or `Cmd+K`), then the project;
+- in a project, **New task** or `C`.
+
+Viewers can't create tasks.
 
 ## Change a project's settings
 
@@ -42,7 +56,7 @@ Use the filter bar to search tasks and narrow them by assignee, priority and lab
 type its reference (such as `WEB-12`) or words from its title in the command palette (`Ctrl+K` or `Cmd+K`); see
 [Search from anywhere](/use/tickets#search-from-anywhere).
 
-**My tasks** in the sidebar lists the open tasks assigned to you across projects, grouped by **Overdue**, **Due soon**,
+**My tasks** in the sidebar (or `G` then `M`) lists the open tasks assigned to you across projects, grouped by **Overdue**, **Due soon**,
 **Later** and **No due date**.
 
 ## Keyboard shortcuts
@@ -53,7 +67,7 @@ type its reference (such as `WEB-12`) or words from its title in the command pal
 | `I` | Assign the open task to yourself | A task |
 | `/` | Focus the filter bar | A project |
 | `Ctrl+B` or `Cmd+B` | Switch between board and list | A project |
-| `Ctrl+K` or `Cmd+K` | Open the command palette to search tickets, tasks, conversations and pages | Anywhere in the app |
+| `Ctrl+K` or `Cmd+K` | Open the command palette to search tickets, tasks, chats and pages | Anywhere in the app |
 | `Ctrl+Enter` or `Cmd+Enter` | Send a comment, or save the comment you're editing | A comment box |
 | `Esc` | Stop editing a comment without saving | A comment you're editing |
 | `Esc` | Close the task panel | An open task |

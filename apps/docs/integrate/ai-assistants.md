@@ -15,7 +15,7 @@ rules to follow, and how to test the result.
 
 ## Before you begin
 
-- An app in **Settings** > **Integrations**, with its App ID, API key and signing secret. See
+- An app in **Settings** > **Launch links**, with its App ID, API key and signing secret. See
   [Connect an app](/admin/integrations). The assistant asks for these; keep the key and secret in your server's
   environment, never in the chat history of a shared tool.
 - Your Tenzi address, for example `https://tickets.example.com`.

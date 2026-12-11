@@ -1,6 +1,6 @@
 # Roles and permissions
 
-This page lists what each role can do in Tenzi. Admins change roles on **Members**; see
+This page lists what each role can do in Tenzi. Admins change roles on **People**; see
 [Invite people and manage roles](/admin/invite-people).
 
 ## Roles
@@ -72,11 +72,11 @@ which task a reply was posted from.
 
 | Action | Admin | Member | Viewer | External | Guest |
 | --- | --- | --- | --- | --- | --- |
-| **Members**: list people, see when they were last active, change roles | Yes | No | No | No | No |
-| **Members**: change someone's display name, send them a password reset link | Yes | No | No | No | No |
-| **Members**: suspend and reactivate accounts (not your own, not the last admin) | Yes | No | No | No | No |
-| **Members**: map GitHub accounts for assignee sync | Yes | No | No | No | No |
-| **Members**: see who uses two-factor sign-in, reset someone's (not your own) | Yes | No | No | No | No |
+| **People**: list people, see when they were last active, change roles | Yes | No | No | No | No |
+| **People**: change someone's display name, send them a password reset link | Yes | No | No | No | No |
+| **People**: suspend and reactivate accounts (not your own, not the last admin) | Yes | No | No | No | No |
+| **People**: map GitHub accounts for assignee sync | Yes | No | No | No | No |
+| **People**: see who uses two-factor sign-in, reset someone's (not your own) | Yes | No | No | No | No |
 | Require two-factor sign-in for the team (**Settings** > **Sign-in**) | Yes | No | No | No | No |
 | Invite people, manage invitations | Yes | No | No | No | No |
 | Change **Who can sign up** | Yes | No | No | No | No |
@@ -116,12 +116,12 @@ which task a reply was posted from.
 | Create access tokens for the API (**Account** page) | Yes | Yes | Yes | No | No |
 | Connect an AI assistant by signing in | Yes | Yes | Yes | No | No |
 | Sign in to the desktop and mobile app (Tenzi) | Yes | Yes | Yes | Yes | No |
-| Delete other people's accounts (**Members**) | Yes | No | No | No | No |
+| Delete other people's accounts (**People**) | Yes | No | No | No | No |
 
 See [Manage your account](/use/account) and [Delete accounts and personal data](/admin/delete-accounts).
 
 A suspended account keeps its role but can do nothing: it can't sign in, its access tokens are refused, and it can't
-be assigned work or @mentioned. See [Manage members' accounts](/admin/members#suspend-an-account).
+be assigned work or @mentioned. See [Manage people's accounts](/admin/members#suspend-an-account).
 
 People see each other's profile pictures only where they already see each other's names. People outside the team never
 receive anyone else's email address.

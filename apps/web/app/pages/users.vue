@@ -5,7 +5,7 @@ import { z } from 'zod'
 const roleSchema = z.enum(USER_ROLES)
 
 definePageMeta({ middleware: ['auth', 'admin'] })
-useSeoMeta({ title: 'Members' })
+useSeoMeta({ title: 'People' })
 
 type Row = PublicUser & {
   displayName: string | null
@@ -134,6 +134,9 @@ function openInvite() {
   renewed.value = null
   inviteOpen.value = true
 }
+
+// New > Invite people in the sidebar opens People with ?new=1.
+useCreateIntent(openInvite)
 
 async function resend(invite: InviteDTO) {
   busyInvite.value = invite.id
@@ -305,7 +308,7 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
 <template>
   <UDashboardPanel id="users">
     <template #header>
-      <AppNavbar title="Members" />
+      <AppNavbar title="People" />
     </template>
     <template #body>
       <div class="flex flex-wrap items-center gap-3">

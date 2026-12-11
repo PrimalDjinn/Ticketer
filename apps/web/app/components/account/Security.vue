@@ -255,7 +255,7 @@ function removePasskey(item: PasskeyDTO) {
 </script>
 
 <template>
-  <section v-if="security" class="space-y-4">
+  <section v-if="security" id="security" class="scroll-mt-4 space-y-4">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div>
         <h2 class="flex items-center gap-2 font-semibold text-highlighted">

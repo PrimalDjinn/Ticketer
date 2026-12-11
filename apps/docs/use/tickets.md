@@ -7,7 +7,8 @@ assignment and status.
 
 Anyone can open a ticket, with or without an account.
 
-1. Select **New ticket** in the sidebar or in the command palette (`Ctrl+K` or `Cmd+K`), or open `/tickets/new`. Visitors who aren't signed in can select **Report an
+1. Select **New ticket** on **Home** or **Tickets**, **New** > **Ticket** at the top of the sidebar, or **New ticket** in
+   the command palette (`Ctrl+K` or `Cmd+K`), or open `/tickets/new`. People outside the team select **Report an issue**. Visitors who aren't signed in can select **Report an
    issue** on the public help page at `/`. The whole card is a link; you can also focus it with Tab and press Enter.
 2. Enter a **Title** (up to 140 characters) and a **Description** (up to 10,000 characters).
 3. Optional: add **Screenshots and documents**, up to 10 files of 32 MB each.
@@ -78,18 +79,32 @@ through the list and <kbd>Enter</kbd> to open an item.
 ## Search from anywhere
 
 Press `Ctrl+K` (or `Cmd+K` on a Mac), or select **Search…** at the top of the sidebar, to open the command palette. It
-lists pages and actions, such as **New ticket**. Type at least two characters and it also searches content:
+lists the pages you can open, every **Settings** section (admins) and every part of your **Account**, and actions such
+as **New ticket**. They're found by name and by the words people often use for them: `slack` finds **Alert channels**,
+`members` finds **People**, `telegram` finds **Personal paging**. Type at least two characters and it also searches
+content:
 
 | Who | Finds |
 | --- | --- |
-| Admins, members and viewers | **Tickets** (by reference, title, description or reporter, including a guest's label such as `Guest 4k9x2m`), **Tasks** (by reference such as `WEB-12`, number or title) and **Conversations** (by customer name or email, subject or message text) |
+| Admins, members and viewers | **Tickets** (by reference, title, description or reporter, including a guest's label such as `Guest 4k9x2m`), **Tasks** (by reference such as `WEB-12`, number or title) and **Chats** (by customer name or email, subject or message text) |
 | People outside the team | **My tickets** and **Public issues** (by reference, title or description) |
 
 Each group shows up to five results. Tickets show their reference and a status badge, tasks their reference and
-project, conversations the customer and subject. Type an exact reference, such as `WEB-12` or a ticket's `#3Z5PD85W`,
+project, chats the customer and subject. Type an exact reference, such as `WEB-12` or a ticket's `#3Z5PD85W`,
 to put that item first.
 
 Use the arrow keys to move through the results, `Enter` to open one and `Esc` to close the palette.
+
+Without the palette, press `G` and then a letter:
+
+| Keys | Opens |
+| --- | --- |
+| `G` `H` | **Home** |
+| `G` `C` | **Chats** (the team) |
+| `G` `T` | **Tickets**, or **My tickets** |
+| `G` `M` | **My tasks** (the team) |
+| `G` `N` | **Notifications** |
+| `G` `S` | **Settings** (admins) |
 
 ## Reply and mention people
 
@@ -286,5 +301,5 @@ under a removed comment is deleted, the removed comment goes too.
 ## What's next
 
 - [Publish an issue](/use/public-issues)
-- [Answer support chats](/use/support-inbox)
+- [Answer chats](/use/support-inbox)
 - [Roles and permissions](/reference/roles)

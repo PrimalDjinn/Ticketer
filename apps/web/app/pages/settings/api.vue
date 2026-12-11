@@ -40,7 +40,7 @@ async function revoke(token: AdminTokenView) {
 <template>
   <div v-if="data" class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">API</h1>
+      <h1 class="text-lg font-semibold text-highlighted">API access</h1>
       <p class="max-w-2xl text-sm text-muted">
         People on the team can create access tokens under Account to use the
         <ULink to="https://chiballc.github.io/tenzi/integrate/api" target="_blank" class="text-primary">Tenzi API</ULink>

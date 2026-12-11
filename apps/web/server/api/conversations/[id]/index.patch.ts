@@ -38,7 +38,7 @@ export default defineEventHandler(async (event): Promise<ConversationDTO> => {
     const [dto] = await toConversationDTOs([updated], null)
     await notify(event, patch.assigneeId, {
       type: 'conversation',
-      message: `${user.name} assigned you a conversation with ${dto!.customer.name}`,
+      message: `${user.name} assigned you a chat with ${dto!.customer.name}`,
       link: conversationLink(updated, false),
     })
   }

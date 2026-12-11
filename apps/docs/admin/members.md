@@ -1,6 +1,6 @@
-# Manage members' accounts
+# Manage people's accounts
 
-This page shows admins how to find people on **Members**, see when they were last active, change their display name,
+This page shows admins how to find people on **People**, see when they were last active, change their display name,
 send them a password reset link, and suspend or reactivate their account. To see who uses two-factor sign-in (the
 **2FA** column) and reset it for someone, see [Require two-factor sign-in](/admin/two-factor).
 
@@ -11,7 +11,7 @@ send them a password reset link, and suspend or reactivate their account. To see
 
 ## Find people
 
-1. In the sidebar, select **Members**.
+1. At the bottom of the sidebar, select **People** (or press `Ctrl+K` and type `people`).
 2. Narrow the list:
    - type in **Search people…** to match a display name, username or email;
    - use the **Everyone**, **Team** and **External** tabs;

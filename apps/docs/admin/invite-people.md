@@ -9,7 +9,8 @@ This page shows admins how to invite people by email, manage pending invitations
 
 ## Invite someone
 
-1. In the sidebar, select **Members**.
+1. At the bottom of the sidebar, select **People**. Or select **New** > **Invite people** at the top of the sidebar
+   and skip the next step.
 2. Select **Invite**.
 3. Enter the person's **Email**.
 4. Under **Role**, choose **Team** or **Outside the team**:
@@ -36,7 +37,7 @@ when the provider reports the address as verified.
 
 ## Manage pending invitations
 
-Pending invitations are listed at the top of **Members**, with their role, who sent them and when they expire.
+Pending invitations are listed at the top of **People**, with their role, who sent them and when they expire.
 
 - **Resend** (or **Renew**, once expired) creates a new link, restarts the 7 days and emails it again. The old link
   stops working.
@@ -44,7 +45,7 @@ Pending invitations are listed at the top of **Members**, with their role, who s
 
 ## Change someone's role
 
-1. In the sidebar, select **Members**.
+1. At the bottom of the sidebar, select **People**.
 2. Find the person. Use the search box, the **Everyone**, **Team** and **External** tabs, or the role filter.
 3. In the **Role** column, choose the new role.
 
@@ -69,7 +70,7 @@ says so; free a place or change the plan in **Settings** > **Plan**. People outs
 
 ## What's next
 
-- [Manage members' accounts](/admin/members): last active, display names, reset links, suspension
+- [Manage people's accounts](/admin/members): last active, display names, reset links, suspension
 - [Map GitHub assignees for team members](/admin/github#map-github-assignees)
 - [Control who can sign up](/admin/sign-up)
 - [Roles and permissions](/reference/roles)

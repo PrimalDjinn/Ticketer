@@ -128,7 +128,7 @@ export function usePaletteSearch(searchTerm: Ref<string>) {
       { id: 'tickets', label: team ? 'Tickets' : 'My tickets', slot: 'ticket', items: hits.value.tickets.map(ticketItem) },
       { id: 'public-issues', label: 'Public issues', slot: 'ticket', items: hits.value.publicIssues.map(ticketItem) },
       { id: 'tasks', label: 'Tasks', items: hits.value.tasks.slice(0, LIMIT).map(taskItem) },
-      { id: 'conversations', label: 'Conversations', items: hits.value.conversations.map(conversationItem) },
+      { id: 'conversations', label: 'Chats', items: hits.value.conversations.map(conversationItem) },
     ]
     return list
       .filter((g) => g.items.length)

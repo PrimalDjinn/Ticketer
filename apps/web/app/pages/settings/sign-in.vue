@@ -259,7 +259,7 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
       </div>
       <p class="flex items-start gap-2 text-sm text-muted">
         <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" />
-        <span>Someone lost their phone and recovery codes? Reset their two-factor sign-in on <ULink to="/users" class="font-medium text-primary">Members</ULink>.</span>
+        <span>Someone lost their phone and recovery codes? Reset their two-factor sign-in on <ULink to="/users" class="font-medium text-primary">People</ULink>.</span>
       </p>
     </section>
 
@@ -468,7 +468,7 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
         <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" />
         <span>
           Who may create an account with a password (invitation only, or anyone) is set on
-          <ULink to="/users" class="font-medium text-primary">Members</ULink>.
+          <ULink to="/users" class="font-medium text-primary">People</ULink>.
         </span>
       </p>
     </section>

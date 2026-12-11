@@ -36,7 +36,7 @@ export default defineConfig({
         items: [
           { text: 'Create the first admin', link: '/admin/first-admin' },
           { text: 'Invite people and manage roles', link: '/admin/invite-people' },
-          { text: "Manage members' accounts", link: '/admin/members' },
+          { text: "Manage people's accounts", link: '/admin/members' },
           { text: 'Control who can sign up', link: '/admin/sign-up' },
           { text: 'Brand your site', link: '/admin/branding' },
           { text: 'Set up email', link: '/admin/email' },
@@ -65,7 +65,7 @@ export default defineConfig({
         items: [
           { text: 'Work with tickets', link: '/use/tickets' },
           { text: 'Publish an issue', link: '/use/public-issues' },
-          { text: 'Answer support chats', link: '/use/support-inbox' },
+          { text: 'Answer chats', link: '/use/support-inbox' },
           { text: 'Plan work in projects', link: '/use/projects' },
           { text: 'Get notifications', link: '/use/notifications' },
           { text: 'Get paged', link: '/use/paging' },

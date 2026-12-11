@@ -17,7 +17,8 @@ their own Telegram, ntfy, browser and phone, with **Acknowledge** and escalation
 
 ## Add a monitor
 
-1. Select **Monitoring** in the sidebar, then **Add monitor**.
+1. Select **Monitoring** under **Operations** in the sidebar, then **Add monitor**. Or select **New** > **Monitor**
+   at the top of the sidebar.
 2. Enter a **Name** and the **URL** to check, and choose the **Method** (`GET`, `HEAD` or `POST`).
 3. Set how it's checked:
 
@@ -45,7 +46,7 @@ deleting removes its history.
 Everyone on the team can select **Follow** on a monitor: its outages then page them if their paging preferences say
 **Ones I follow**. Admins and members can select **Page the team** there. While a monitor's page is open, a banner
 shows who has it, with **Acknowledge**, **Resolve** and **Timeline**. When the monitor comes back up, its page
-resolves. **Monitoring** > **Pages** lists every page that isn't resolved. See [Get paged](/use/paging).
+resolves. **Paging** in the sidebar (**Monitoring** > **Pages**) lists every page that isn't resolved. See [Get paged](/use/paging).
 
 ## Add an alert channel
 

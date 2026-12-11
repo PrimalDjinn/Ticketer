@@ -46,7 +46,7 @@ function preview(c: ConversationDTO) {
     <template v-if="view === 'thread' && active">
       <div class="flex items-center gap-2 border-b border-default px-3 py-2">
         <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-medium text-highlighted">{{ active.subject || 'Conversation with support' }}</p>
+          <p class="truncate text-sm font-medium text-highlighted">{{ active.subject || 'Chat with support' }}</p>
           <p class="flex items-center gap-1.5 text-xs text-muted">
             <span class="size-1.5 rounded-full" :class="active.status === 'open' ? 'bg-success' : 'bg-dimmed'" />
             {{ active.status === 'open' ? (active.assigneeName ? `${active.assigneeName} is helping you` : 'The team will reply here') : 'Closed' }}
@@ -61,7 +61,7 @@ function preview(c: ConversationDTO) {
         <span class="flex-1 text-default">The team is tracking this as a ticket.</span>
         <UButton v-if="registered" :to="`/tickets/${active.ticketId}`" size="xs" color="info" variant="soft" label="View ticket" trailing-icon="i-lucide-arrow-right" />
       </div>
-      <p v-if="active.status === 'closed'" class="border-t border-default px-3 py-2 text-xs text-muted">This conversation is closed. Write again to reopen it.</p>
+      <p v-if="active.status === 'closed'" class="border-t border-default px-3 py-2 text-xs text-muted">This chat is closed. Write again to reopen it.</p>
       <div class="border-t border-default p-2">
         <ConversationComposer :send="chat.send" compact autofocus />
       </div>
@@ -74,7 +74,7 @@ function preview(c: ConversationDTO) {
     <!-- Past conversations -->
     <template v-else-if="view === 'list'">
       <div class="flex-1 overflow-y-auto">
-        <UEmpty v-if="!chat.sorted.value.length" icon="i-lucide-message-circle-off" title="No conversations yet" class="py-10" />
+        <UEmpty v-if="!chat.sorted.value.length" icon="i-lucide-message-circle-off" title="No chats yet" class="py-10" />
         <button
           v-for="c in chat.sorted.value"
           :key="c.id"
@@ -85,7 +85,7 @@ function preview(c: ConversationDTO) {
           <UIcon :name="c.status === 'open' ? 'i-lucide-message-circle' : 'i-lucide-message-circle-off'" class="mt-0.5 size-4 shrink-0" :class="c.status === 'open' ? 'text-primary' : 'text-dimmed'" />
           <div class="min-w-0 flex-1">
             <div class="flex items-baseline justify-between gap-2">
-              <p class="truncate text-sm font-medium text-highlighted">{{ c.subject || 'Conversation with support' }}</p>
+              <p class="truncate text-sm font-medium text-highlighted">{{ c.subject || 'Chat with support' }}</p>
               <span class="shrink-0 text-[11px] text-dimmed"><NuxtTime :datetime="c.lastMessageAt ?? c.createdAt" relative /></span>
             </div>
             <p class="truncate text-xs" :class="c.unread ? 'font-medium text-highlighted' : 'text-muted'">{{ preview(c) }}</p>
@@ -95,7 +95,7 @@ function preview(c: ConversationDTO) {
         </button>
       </div>
       <div class="border-t border-default p-2">
-        <UButton block icon="i-lucide-plus" label="New conversation" @click="view = 'new'" />
+        <UButton block icon="i-lucide-plus" label="New chat" @click="view = 'new'" />
       </div>
     </template>
 
@@ -109,7 +109,7 @@ function preview(c: ConversationDTO) {
           <template v-if="!chat.user.value">No account needed.</template>
         </p>
         <button v-if="chat.sorted.value.length" type="button" class="mx-auto text-xs text-primary hover:underline" @click="view = 'list'">
-          See your {{ chat.sorted.value.length === 1 ? 'earlier conversation' : `${chat.sorted.value.length} conversations` }}
+          See your {{ chat.sorted.value.length === 1 ? 'earlier chat' : `${chat.sorted.value.length} chats` }}
         </button>
       </div>
       <div class="space-y-2 border-t border-default p-2">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const emit = defineEmits<{ navigate: [] }>()
-const { items, markRead, markAllRead, refresh } = useNotifications()
+const { items, unread, markRead, markAllRead, refresh } = useNotifications()
 await refresh()
 
 const push = usePush()
@@ -50,6 +50,7 @@ const icons: Record<string, string> = {
       :actions="[{ label: 'Turn on', loading: push.busy.value, onClick: enablePush }]"
     />
 
+    <p v-if="unread > items.length" class="text-xs text-muted">Showing the latest {{ items.length }} of {{ unread }} unread.</p>
     <div v-if="items.length" class="flex justify-end">
       <UButton size="xs" color="neutral" variant="link" icon="i-lucide-check-check" label="Mark all as read" @click="markAllRead" />
     </div>

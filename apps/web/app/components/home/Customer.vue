@@ -6,7 +6,7 @@
 import { useDebounceFn } from '@vueuse/core'
 
 const { user } = useAccess()
-const { items: notifications } = useNotifications()
+const { unread: unreadUpdates } = useNotifications()
 
 type TicketPage = { items: TicketDTO[]; total: number; page: number; pageSize: number }
 const emptyPage = (): TicketPage => ({ items: [], total: 0, page: 1, pageSize: 5 })
@@ -39,7 +39,7 @@ const greeting = computed(() => {
     <template #header>
       <AppNavbar title="Home">
         <template #right>
-          <UButton to="/tickets/new" icon="i-lucide-plus" label="Report an issue" class="hidden sm:inline-flex" />
+          <UButton to="/tickets/new" icon="i-lucide-plus" label="Report an issue" aria-label="Report an issue" class="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center" :ui="{ label: 'hidden min-[400px]:inline' }" />
         </template>
       </AppNavbar>
     </template>
@@ -50,7 +50,7 @@ const greeting = computed(() => {
           <h1 class="text-2xl font-semibold tracking-tight text-highlighted">{{ greeting }}, {{ user?.name }}</h1>
           <p class="mt-1 text-muted">
             <template v-if="unreadReplies">Support replied to you — {{ unreadReplies }} unread message{{ unreadReplies === 1 ? '' : 's' }}.</template>
-            <template v-else-if="notifications.length">You have {{ notifications.length }} unread update{{ notifications.length === 1 ? '' : 's' }}.</template>
+            <template v-else-if="unreadUpdates">You have {{ unreadUpdates }} unread update{{ unreadUpdates === 1 ? '' : 's' }}.</template>
             <template v-else-if="openTickets">{{ openTickets }} of your tickets {{ openTickets === 1 ? 'is' : 'are' }} being handled.</template>
             <template v-else>How can we help today?</template>
           </p>
@@ -75,7 +75,7 @@ const greeting = computed(() => {
             <span class="grid size-10 place-items-center rounded-lg bg-info/10 text-info">
               <UIcon name="i-lucide-globe" class="size-5" />
             </span>
-            <p class="mt-4 font-semibold text-highlighted">Public issues</p>
+            <p class="mt-4 font-semibold text-highlighted">Status</p>
             <p class="mt-1 text-sm text-muted">Known problems and announcements, and what's being done about them.</p>
           </NuxtLink>
         </div>
@@ -111,11 +111,11 @@ const greeting = computed(() => {
             <UCard :ui="{ body: 'p-0 sm:p-0' }">
               <template #header>
                 <div class="flex items-center justify-between">
-                  <h2 class="font-semibold text-highlighted">Conversations</h2>
+                  <h2 class="font-semibold text-highlighted">Your chats</h2>
                   <UButton variant="link" color="neutral" trailing-icon="i-lucide-message-circle" label="Open chat" size="sm" @click="openSupportChat()" />
                 </div>
               </template>
-              <p v-if="!conversations.length" class="px-4 py-6 text-center text-sm text-muted sm:px-6">No conversations yet.</p>
+              <p v-if="!conversations.length" class="px-4 py-6 text-center text-sm text-muted sm:px-6">No chats yet.</p>
               <ul v-else class="divide-y divide-default">
                 <li v-for="c in conversations" :key="c.id">
                   <button type="button" class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-elevated/50 sm:px-6" @click="openSupportChat(c.id)">
@@ -123,7 +123,7 @@ const greeting = computed(() => {
                       <UIcon name="i-lucide-message-square" class="size-5 text-muted" />
                     </UChip>
                     <div class="min-w-0 flex-1">
-                      <p class="truncate text-sm" :class="c.unread ? 'font-semibold text-highlighted' : 'text-default'">{{ c.subject ?? c.preview?.body ?? 'Conversation' }}</p>
+                      <p class="truncate text-sm" :class="c.unread ? 'font-semibold text-highlighted' : 'text-default'">{{ c.subject ?? c.preview?.body ?? 'Chat' }}</p>
                       <p class="text-xs text-muted">
                         {{ c.status === 'closed' ? 'Closed' : c.assigneeName ? `With ${c.assigneeName}` : 'Waiting for the team' }}
                         <template v-if="c.lastMessageAt"> · <NuxtTime :datetime="c.lastMessageAt" relative /></template>

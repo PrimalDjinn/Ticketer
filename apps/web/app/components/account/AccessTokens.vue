@@ -62,7 +62,7 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
 </script>
 
 <template>
-  <section v-if="data" class="space-y-4">
+  <section v-if="data" id="tokens" class="scroll-mt-4 space-y-4">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 class="font-semibold text-highlighted">Access tokens</h2>
