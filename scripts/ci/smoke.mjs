@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Smoke test against a running Ticketer, used by CI on the Node build and the Docker image.
+ * Smoke test against a running Tenzi, used by CI on the Node build and the Docker image.
  *
  *   node scripts/ci/smoke.mjs <base-url> [--seed] [--state <file>]
  *
- * <base-url> is where Ticketer is served, with its base path if it has one: http://localhost:3000 or
+ * <base-url> is where Tenzi is served, with its base path if it has one: http://localhost:3000 or
  * http://localhost:3000/acme (NUXT_APP_BASE_URL=/acme/).
  *
  * --seed   Only the long-standing basics (sign up, a support chat, a ticket, a reply), so it also runs against the

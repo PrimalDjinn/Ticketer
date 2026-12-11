@@ -1,5 +1,7 @@
-# Production: pulls the published image. Everything the app writes (SQLite database + uploaded files) lives on the
-# `ticketer_data` volume, so containers can be replaced freely; back that volume up.
+# Production: pulls the published image of Tenzi. Everything the app writes (SQLite database + uploaded files) lives on
+# the `ticketer_data` volume, so containers can be replaced freely; back that volume up.
+# The service `ticketer`, the volume `ticketer_data` and the TICKETER_* variables keep the project's former name on
+# purpose: renaming them would start a new, empty volume and break existing setups.
 #
 #   export NUXT_APP_SECRET=$(openssl rand -base64 32)                            # see .env.example
 #   docker compose -f docker-compose.prod.yml up -d
@@ -12,8 +14,8 @@ x-runtime-secrets: &runtime-secrets
 
 services:
   ticketer:
-    # Published by CI from ChibaLLC/Ticketer; set TICKETER_IMAGE to run a fork's image or a pinned sha tag.
-    image: ${TICKETER_IMAGE:-ghcr.io/chiballc/ticketer:latest}
+    # Published by CI from ChibaLLC/tenzi; set TICKETER_IMAGE to run a fork's image or a pinned sha tag.
+    image: ${TICKETER_IMAGE:-ghcr.io/chiballc/tenzi:latest}
     pull_policy: always
     restart: unless-stopped
     <<: *runtime-secrets

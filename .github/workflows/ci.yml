@@ -117,13 +117,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       # The tests only need Playwright; the build comes from the check job.
-      - run: pnpm install --frozen-lockfile --ignore-scripts --filter @ticketer/web
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter @tenzi/web
       - uses: actions/download-artifact@v8
         with:
           name: node-build
           path: apps/web/.output
       - name: Install Chromium
-        run: pnpm --filter @ticketer/web exec playwright install --with-deps chromium
+        run: pnpm --filter @tenzi/web exec playwright install --with-deps chromium
       - name: End-to-end tests
         env:
           E2E_DB: ${{ runner.temp }}/e2e.db
@@ -202,19 +202,19 @@ jobs:
         with:
           context: .
           load: true
-          tags: ticketer:test
+          tags: tenzi:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Smoke test the container
         run: |
-          docker run -d --name ticketer -p 127.0.0.1:3000:3000 -e NUXT_APP_SECRET -e NUXT_TRUST_PROXY=none ticketer:test
-          node scripts/ci/smoke.mjs http://localhost:3000 || { docker logs ticketer; exit 1; }
+          docker run -d --name tenzi -p 127.0.0.1:3000:3000 -e NUXT_APP_SECRET -e NUXT_TRUST_PROXY=none tenzi:test
+          node scripts/ci/smoke.mjs http://localhost:3000 || { docker logs tenzi; exit 1; }
       - name: Image name
         if: github.event_name == 'push'
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository_owner }}/ticketer
+          images: ghcr.io/${{ github.repository_owner }}/tenzi
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
             type=raw,value=staging,enable=${{ github.ref == 'refs/heads/staging' }}
