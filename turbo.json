@@ -23,7 +23,8 @@
         "NITRO_*",
         "WORKERS_CI",
         "CF_*",
-        "NUXT_*"
+        "NUXT_*",
+        "TENZI_DESIGN"
       ],
       "passThroughEnv": [
         "CLOUDFLARE_*",

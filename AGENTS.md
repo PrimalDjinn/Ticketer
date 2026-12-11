@@ -47,6 +47,10 @@ Match the existing pages:
 - Use real values in examples (`https://tickets.example.com`, `jane@example.com`), never real secrets.
 - Run `pnpm docs:build` after changing the docs: it fails on dead links.
 
+## Design
+
+UI changes follow [`DESIGN.md`](DESIGN.md): tokens, components, voice and the craft checklist.
+
 ## Code rules
 
 - **Validate every input with zod** through `getValidatedQuery`, `readValidatedBody` and `getValidatedRouterParams`.
