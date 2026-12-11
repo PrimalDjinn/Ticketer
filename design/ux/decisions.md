@@ -137,7 +137,15 @@ touches the server), and checks the `DESIGN.md` craft list.
   - **Paging badge:** bursts of updates are debounced (500 ms).
   - **Settings:** a new docs page, `admin/settings.md`, describes the groups, the search and the states.
   - **Playwright:** a `setup` project creates the accounts (`e2e/auth.setup.ts`). Every `*.spec.ts` runs after it.
-  - **Plan when managed:** e2e runs self-hosted, so the journey isn't covered there. It checks that Plan is absent instead.
+  - **Plan when managed:** a separate Playwright project (`managed`, `e2e/serve-managed.mjs`) runs a second server in managed mode, on a database whose admin registered before the switch. It checks that Plan comes right after Overview, that an unverified plan needs attention, and that Usage is 2 clicks away.
+- **After the review of #105:**
+  - **Alert channels:** members and viewers get names, types, on/off, ticket rules and "the last delivery failed", nothing else. Their config isn't decrypted. Stored delivery errors are short and cleaned (`shared/utils/delivery-errors.ts`), for admins too.
+  - **Overview states:** a request still loading is **Loading** (a skeleton). Two-factor failing to load makes Sign-in **Status unknown**. Misconfigured single sign-on and an unreadable Telegram token need attention. Every channel off, or webhooks switched off by hand, are **Optional**.
+  - **Lists:** Paging and the alert channels tell loading, failed (**Try again**), empty and out of date apart (`useKeptList`).
+  - **Timelines:** the open timeline follows `?page=` both ways, and a slower, older answer can't replace a newer one. Page messages link to the ticket or monitor; Telegram adds a **Timeline** button.
+  - **Paging:** the default view is **Needs acknowledgement** (open or held, critical first), with **Load more**.
+  - **Account on phones:** the section menu is in a toolbar that stays in the header.
+  - **Redirects:** the role-dependent 302s send `Cache-Control: private, no-store`.
 
 ### Package 3: Home (reduced)
 
