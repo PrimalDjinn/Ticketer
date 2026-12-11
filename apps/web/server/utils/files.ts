@@ -3,6 +3,7 @@ import { blob } from 'hub:blob'
 import { db, schema } from 'hub:db'
 import { eq, type SQL } from 'drizzle-orm'
 import { ulid } from 'ulid'
+import type { z } from 'zod'
 
 type Owner = { ticketId: number } | { commentId: number } | { messageId: number } | { taskId: number } | { taskCommentId: number } | { conversationMessageId: number }
 
@@ -23,6 +24,17 @@ export async function readMultipart(event: H3Event, field = 'files') {
     return typeof value === 'string' ? value : undefined
   }
   return { files, text, form }
+}
+
+/**
+ * Validates the text fields read by `readMultipart`. An invalid value is the caller's mistake, so it answers 400 naming
+ * the field (a bare `shape.parse` would throw and answer 500).
+ */
+export function parseFormFields<T extends z.ZodType>(shape: T, value: unknown): z.output<T> {
+  const parsed = shape.safeParse(value)
+  if (parsed.success) return parsed.data
+  const issue = parsed.error.issues[0]
+  throw createError({ status: 400, message: `Invalid ${issue?.path.join('.') || 'input'}: ${issue?.message ?? 'check the fields'}` })
 }
 
 /**

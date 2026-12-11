@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   const { id } = await getValidatedRouterParams(event, taskParams.parse)
   const task = await loadTask(id)
   const { files, text, form } = await readMultipart(event)
-  const parsed = fields.safeParse({
+  const input = parseFormFields(fields, {
     body: text('body'),
     parentId: text('parentId') || undefined,
     mentions: form.getAll('mentions'),
@@ -27,11 +27,6 @@ export default defineEventHandler(async (event) => {
     ticketAs: text('ticketAs') || undefined,
     toConversation: text('toConversation') || undefined,
   })
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0]
-    throw createError({ status: 400, message: `Invalid ${issue?.path.join('.') || 'input'}: ${issue?.message ?? 'check the fields'}` })
-  }
-  const input = parsed.data
   if (!input.body && !files.length) throw createError({ status: 400, message: 'Write a comment or attach a document' })
   // A reply under an internal comment (a note from a ticket) stays internal, so it isn't pushed to GitHub either.
   let internal = false

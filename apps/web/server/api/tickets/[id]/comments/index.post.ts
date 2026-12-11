@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
   }
   await limitOutsidePosting(event, user, 'reply')
   const { files, text, form } = await readMultipart(event)
-  const input = fields.parse({
+  const input = parseFormFields(fields, {
     body: text('body'),
     parentId: text('parentId') || undefined,
     mentions: form.getAll('mentions'),
