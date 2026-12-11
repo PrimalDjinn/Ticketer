@@ -323,10 +323,10 @@ export async function postNtfy(
     body: JSON.stringify({ topic, ...message }),
   })
   if (response.ok) return
-  const text = (await response.text().catch(() => '')).slice(0, 200)
-  if (response.status === 401 || response.status === 403 || response.status === 404)
-    throw new GoneError(`${response.status} ${text}`.trim())
-  throw new Error(`${response.status} ${text}`.trim())
+  // Never the answer verbatim: it can echo the topic or a token.
+  const text = httpErrorText(response.status, response.statusText, (await response.text().catch(() => '')).slice(0, 500))
+  if (response.status === 401 || response.status === 403 || response.status === 404) throw new GoneError(text)
+  throw new Error(text)
 }
 
 async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, page: PageRow): Promise<string | null> {
@@ -336,7 +336,7 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
   const view = await viewFor(event, ctx, page, d.userId)
   if (!view) throw new GoneError('What the page is about was deleted')
   const m = d.kind === 'summary' ? pageMessage(view, 'summary') : await messageFor(page, view, d.kind)
-  const link = d.kind === 'summary' ? publicUrl(event, '/monitoring?tab=pages') : view.link
+  const link = d.kind === 'summary' ? publicUrl(event, '/paging') : view.link
   const text = pageMessageText(m, link)
   // Buttons only while there's something to do, and for people who may do it.
   const actions = m.actionable && person.canAct && (page.state === 'open' || page.state === 'acknowledged')
@@ -359,7 +359,12 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
           row.push({ text: 'Not urgent', data: pageButtonData('not-urgent', page.id) })
         buttons.push(row)
       }
-      if (telegramLinkButtonOk(link)) buttons.push([{ text: `Open ${ctx.appName}`, url: link }])
+      // The ticket or monitor first; then, for a page, its timeline in Paging (docs/use/paging.md).
+      const links: TelegramButton[] = []
+      if (telegramLinkButtonOk(link)) links.push({ text: `Open ${ctx.appName}`, url: link })
+      const timeline = d.kind === 'summary' ? null : publicUrl(event, `/paging?page=${encodeURIComponent(page.id)}`)
+      if (timeline && telegramLinkButtonOk(timeline)) links.push({ text: 'Timeline', url: timeline })
+      if (links.length) buttons.push(links)
       try {
         return await sendTelegramMessage(channel.externalChatId, text, buttons)
       } catch (error) {
@@ -419,7 +424,7 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
     case 'webpush': {
       const subs = await db.select().from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, d.userId))
       if (!subs.length) throw new GoneError('No browser has push turned on')
-      const path = new URL(link).pathname.replace(new RegExp(`^${basePath().replace(/\/$/, '')}`), '') || '/'
+      const path = appPathOf(link, basePath())
       const message = {
         title: `${ctx.appName}: ${m.title}`,
         body: [m.headline, ...m.details].join('\n').slice(0, 400),
@@ -450,7 +455,7 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
     case 'app': {
       const devices = await devicesOf(d.userId)
       if (!devices.length) throw new GoneError('No phone is registered')
-      const path = new URL(link).pathname.replace(new RegExp(`^${basePath().replace(/\/$/, '')}`), '') || '/'
+      const path = appPathOf(link, basePath())
       const content: PushContent = {
         title: `${ctx.appName}: ${m.title}`,
         body: m.headline.slice(0, 240),
@@ -504,7 +509,7 @@ async function attempt(event: H3Event, ctx: SendContext, d: PageDeliveryRow): Pr
         .where(eq(schema.userChannels.id, d.userChannelId))
     return { delivery: d, ok: true, gaveUp: false, error: null }
   } catch (error) {
-    const message = (error instanceof Error ? error.message : String(error)).slice(0, 300)
+    const message = deliveryErrorText(error)
     const retryAfter = error instanceof TelegramError && error.retryAfter ? now + error.retryAfter * 1000 : null
     const next = error instanceof GoneError ? null : (retryAfter ?? pageRetryAt(now, attempts))
     log.warn('page delivery failed', {
@@ -578,7 +583,7 @@ async function noticeGivenUp(event: H3Event, results: PageDeliveryResult[]) {
         {
           type: 'paging',
           message: `A page couldn’t reach ${person.name} on ${channel}: ${r.error}`,
-          link: `/monitoring?tab=pages&page=${r.delivery.pageId}`,
+          link: `/paging?page=${r.delivery.pageId}`,
         },
         { push: false },
       )
@@ -711,7 +716,7 @@ export async function sendPagingTest(
       .set({ lastSentAt: new Date(), lastError: null })
       .where(eq(schema.userChannels.id, c.id))
   } catch (error) {
-    const message = (error instanceof Error ? error.message : String(error)).slice(0, 300)
+    const message = deliveryErrorText(error)
     if ('channel' in target) {
       await db
         .update(schema.userChannels)

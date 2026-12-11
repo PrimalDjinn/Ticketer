@@ -52,7 +52,7 @@ in each browser and on each device where you want them.
 To turn them on, do one of the following:
 
 - In **Notifications**, select **Turn on** under **Get notified when Tenzi is closed**.
-- Open the user menu, select **Account**, and turn on **Push notifications on this device** under **Notifications**.
+- Open the user menu, select **Notification preferences**, and turn on **Push notifications on this device**.
 
 Then allow notifications when the browser asks.
 

@@ -35,7 +35,7 @@ ticket, or one past the limits, isn't paged: its ticket shows **Not paged** with
 
 ## Connect Telegram
 
-1. Open the user menu, select **Account**, and go to **Paging**.
+1. Open the user menu and select **Personal paging** (it opens **Account** > **Paging**).
 2. Select **Connect Telegram**, then **Open @…** (the bot's name).
 3. In Telegram, select **Start**. The bot answers "Connected to Tenzi as …", and **Account** > **Paging** shows
    the chat as **Connected**.
@@ -134,12 +134,12 @@ Turn on **Quiet hours**, and choose **From**, **To** and your **Time zone**, suc
 Acknowledging says "I have it". The first acknowledgement wins: reminders and the escalation stop, and everyone the page
 reached gets "Acknowledged by Sam (Telegram)".
 
-| Where        | How                                                                                             |
-| ------------ | ----------------------------------------------------------------------------------------------- |
-| Telegram     | Select **Acknowledge** under the page                                                           |
-| ntfy         | Select **Acknowledge** on the notification                                                      |
-| Browser push | Select **Acknowledge** on the notification                                                      |
-| Tenzi     | Select **Acknowledge** in the banner on the ticket or monitor, or on **Paging** in the sidebar |
+| Where        | How                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| Telegram     | Select **Acknowledge** under the page                                                          |
+| ntfy         | Select **Acknowledge** on the notification                                                     |
+| Browser push | Select **Acknowledge** on the notification                                                     |
+| Tenzi        | Select **Acknowledge** in the banner on the ticket or monitor, or on **Paging** in the sidebar |
 
 The same places offer:
 
@@ -178,9 +178,33 @@ someone acknowledged it. Select **Timeline** to see:
 - every delivery: who, which channel, when, and whether it was sent, held for quiet hours, retried or failed, and why;
 - reminders, the escalation, the acknowledgement and how it resolved.
 
-**Paging**, under **Operations** in the sidebar, lists pages that aren't resolved yet, or all of them. Its badge counts
-open pages nobody has acknowledged. (It opens **Monitoring** > **Pages**.) Pages and their timelines are kept 90
-days after they resolve.
+**Paging**, under **Operations** in the sidebar, lists pages. Choose which:
+
+| View                                    | Shows                                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| **Needs acknowledgement** (the default) | Open and held pages nobody has acknowledged, critical first, then newest |
+| **Not resolved**                        | Held, open and acknowledged pages, newest first                          |
+| **All, newest first**                   | Every page, including resolved ones                                      |
+
+Each view shows 50 pages; select **Load more** for older ones. The sidebar's badge counts open pages nobody has
+acknowledged; held and acknowledged pages don't count. If the list can't be loaded, Paging says so and offers **Try
+again**; it never shows an error as "no pages".
+
+Select **Timeline** on a page to open its timeline. The address changes to `/paging?page=…`, so you can share it, and
+**Back** closes it. Pages and their timelines are kept 90 days after they resolve.
+
+Where the links in a page's messages go:
+
+| Message                                                      | Opens                                                                                                                  |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Telegram                                                     | The ticket or monitor (**Open** and your workspace's name). A **Timeline** button opens the page's timeline in Paging. |
+| ntfy, browser push, the phone app                            | The ticket or monitor                                                                                                  |
+| The daily summary                                            | **Paging**                                                                                                             |
+| A notification in the app that a page couldn't reach someone | The page's timeline in Paging                                                                                          |
+
+At the bottom of **Paging**, **Where alerts go** lists the alert channels, read-only: their names, types, which
+tickets they take and whether the last delivery failed, not where they go. Admins change them under **Settings** >
+**Alert channels**.
 
 If a page can't reach you on a channel after every retry (1, 2, 5, 10 and 20 minutes later), you and the admins get a
 notification in the app.

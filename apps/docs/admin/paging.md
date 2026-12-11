@@ -20,7 +20,7 @@ ntfy, browser push and the phone app need no setup here.
 
 1. In Telegram, open [@BotFather](https://t.me/BotFather), send `/newbot`, and follow the steps. Copy the token it
    gives you, such as `123456789:AA…`.
-2. In Tenzi, select **Monitoring** > **Paging**.
+2. In Tenzi, go to **Settings** > **Paging settings**.
 3. Under **Telegram bot for personal pages**, paste the token in **Bot token**, and select **Connect**.
 
 Tenzi checks the token, registers a webhook at `/api/hooks/telegram/<random id>` with a random secret, and stores
@@ -52,7 +52,7 @@ public address, Telegram can't reach the webhook: **Connect** fails and says so.
 
 ## Reminders and escalation
 
-Under **Monitoring** > **Paging** > **Reminders and escalation**:
+Under **Settings** > **Paging settings** > **Reminders and escalation**:
 
 | Setting                                          | Default | Meaning                                                                                  |
 | ------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------- |
@@ -69,7 +69,7 @@ Reminders, escalations and retries run on the every-minute job, so they're preci
 
 ## Personal channels
 
-Under **Monitoring** > **Paging** > **Personal channels**:
+Under **Settings** > **Paging settings** > **Personal channels**:
 
 | Setting                                       | Default    | Meaning                                                                                                                                                                                                               |
 | --------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -91,7 +91,7 @@ ntfy topic addresses are checked like webhook addresses: no private or local add
 
 ## Linked accounts
 
-**Monitoring** > **Paging** > **Linked accounts** lists each person's Telegram chats and ntfy topics, with the
+**Settings** > **Paging settings** > **Linked accounts** lists each person's Telegram chats and ntfy topics, with the
 Telegram username or the topic's address. It never shows chat IDs or topic tokens. Select **Unlink** to remove one,
 for example after someone loses their phone; they're told in the app.
 

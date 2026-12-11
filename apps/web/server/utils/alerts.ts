@@ -84,7 +84,8 @@ async function send(event: H3Event, c: ChannelConfig, a: Alert) {
       if (problem) throw new Error(problem)
     }
     const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), ...init })
-    if (!response.ok) throw new Error(`${response.status} ${(await response.text().catch(() => '')).slice(0, 200)}`)
+    // Never the answer verbatim: it can echo the request (recipients, numbers, tokens).
+    if (!response.ok) throw new Error(httpErrorText(response.status, response.statusText, (await response.text().catch(() => '')).slice(0, 500)))
   }
   const json = (body: unknown) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   switch (c.type) {
@@ -224,7 +225,7 @@ async function attempt(event: H3Event, d: DeliveryRow, channel: ChannelRow): Pro
     await db.update(schema.alertChannels).set({ lastSentAt: new Date(now), lastError: null }).where(eq(schema.alertChannels.id, channel.id))
     return { id: channel.id, name: channel.name, ok: true, error: null, gaveUp: false }
   } catch (error) {
-    const message = (error instanceof Error ? error.message : String(error)).slice(0, 300)
+    const message = deliveryErrorText(error)
     const again = attempts < d.maxAttempts
     log.warn('alert failed', { channel: channel.id, type: channel.type, kind: d.kind, attempt: attempts, error: message })
     await db
@@ -278,7 +279,7 @@ export async function noticeChannelFailures(event: H3Event, results: AlertResult
     await notify(event, await adminIds(), {
       type: 'monitor',
       message: gaveUp ? `Alert channel “${r.name}” couldn’t send ${what} after ${ALERT_ATTEMPTS} tries: ${r.error}` : `Alert channel “${r.name}” couldn’t send ${what}; Tenzi will retry. ${r.error}`,
-      link: '/monitoring?tab=channels',
+      link: '/settings/alert-channels',
     })
   }
 }
@@ -429,16 +430,22 @@ export async function testChannel(event: H3Event, id: number, kind: 'monitor' | 
     await send(event, config, alert)
     await db.update(schema.alertChannels).set({ lastSentAt: new Date(), lastError: null }).where(eq(schema.alertChannels.id, id))
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    await db.update(schema.alertChannels).set({ lastError: message.slice(0, 300) }).where(eq(schema.alertChannels.id, id))
+    const message = deliveryErrorText(error)
+    await db.update(schema.alertChannels).set({ lastError: message }).where(eq(schema.alertChannels.id, id))
     throw createError({ status: 502, message: `The test failed: ${message}` })
   }
 }
 
-/** Channels for the admin page: what kind, where to, never keys or tokens. */
-export async function toChannelDTOs(rows: ChannelRow[]): Promise<AlertChannelDTO[]> {
+/**
+ * Channels as the team sees them. Admins (`full`): what kind, where to (a host, addresses or numbers) and why the last
+ * delivery failed, never keys or tokens. Everyone else on the team: the name, kind, whether it's on, which tickets it
+ * takes and whether the last delivery failed; the config isn't even decrypted for them.
+ */
+export async function toChannelDTOs(rows: ChannelRow[], { full }: { full: boolean }): Promise<AlertChannelDTO[]> {
   return Promise.all(
     rows.map(async (r) => {
+      const base = { id: r.id, name: r.name, type: r.type, enabled: r.enabled, tickets: r.tickets, contentLevel: r.contentLevel, lastSentAt: r.lastSentAt, failing: !!r.lastError }
+      if (!full) return { ...base, target: null, lastError: null }
       const c = await loadConfig(r)
       const target =
         !c ? '—'
@@ -446,7 +453,7 @@ export async function toChannelDTOs(rows: ChannelRow[]): Promise<AlertChannelDTO
         : c.type === 'telegram' ? `chat ${c.chatId}`
         : c.type === 'whatsapp' || c.type === 'twilio' ? c.to.join(', ')
         : new URL(c.url).host
-      return { id: r.id, name: r.name, type: r.type, enabled: r.enabled, tickets: r.tickets, contentLevel: r.contentLevel, target, lastSentAt: r.lastSentAt, lastError: r.lastError }
+      return { ...base, target, lastError: r.lastError }
     }),
   )
 }

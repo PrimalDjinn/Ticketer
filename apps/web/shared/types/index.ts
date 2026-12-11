@@ -691,10 +691,13 @@ export interface AlertChannelDTO {
   tickets: 'off' | 'emergency' | 'urgent'
   /** How much of a ticket it gets. */
   contentLevel: 'minimal' | 'standard'
-  /** Where it goes, without keys: a host, addresses or numbers. */
-  target: string
+  /** Where it goes, without keys: a host, addresses or numbers. Admins only (null for the rest of the team). */
+  target: string | null
   lastSentAt: string | number | Date | null
+  /** Why the last delivery failed, cleaned of anything private (shared/utils/delivery-errors.ts). Admins only. */
   lastError: string | null
+  /** The last delivery failed (everyone on the team sees this, without the reason). */
+  failing: boolean
 }
 
 /** Duplicates around a ticket (server/utils/ai-duplicates.ts), filtered to what the viewer may see. */

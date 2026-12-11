@@ -1,40 +1,43 @@
 <script setup lang="ts">
-/** Monitoring: whether services are up, their history, and where alerts go. See docs/admin/monitoring.md. */
-definePageMeta({ middleware: ['auth', 'internal'] })
+/**
+ * Monitoring: whether services are up, and their history. Pages are on /paging; alert channels and paging settings are
+ * in Settings. Links sent before they moved (`?tab=pages&page=…`, `?tab=channels`, `?tab=paging`) redirect.
+ * See docs/admin/monitoring.md.
+ */
+definePageMeta({
+  middleware: [
+    'auth',
+    'internal',
+    (to) => {
+      const tab = to.query.tab
+      if (tab === 'pages') {
+        // Pages moved for good, for everyone: a permanent redirect, keeping `page` (one page's timeline).
+        const { tab: _tab, ...query } = to.query
+        return navigateTo({ path: '/paging', query }, { redirectCode: 301 })
+      }
+      if (tab !== 'channels' && tab !== 'paging') return
+      // The others depend on who you are, so they're temporary and never stored: a browser or a shared cache mustn't
+      // keep one person's redirect for the next.
+      if (import.meta.server) useResponseHeader('cache-control').value = 'private, no-store'
+      const admin = !!useUserSession().user.value?.isAdmin
+      if (tab === 'channels') return navigateTo(admin ? '/settings/alert-channels' : { path: '/paging', hash: '#channels' }, { redirectCode: 302 })
+      if (tab === 'paging') return navigateTo(admin ? '/settings/paging' : '/paging', { redirectCode: 302 })
+    },
+  ],
+})
 useSeoMeta({ title: 'Monitoring' })
 
 type MonitorView = MonitorDTO & { days: MonitorDayDTO[] }
 const toast = useToast()
 const { admin, staff } = useAccess()
 const { data, refresh } = await useFetch<{ monitors: MonitorView[] }>('/api/monitors', { default: () => ({ monitors: [] }) })
-const { data: channels, refresh: refreshChannels } = await useFetch<AlertChannelDTO[]>('/api/alert-channels', { default: () => [] })
+// For the editor's channel picker and each monitor's "alerts" line (alert channels are managed in Settings).
+const { data: channels } = await useFetch<AlertChannelDTO[]>('/api/alert-channels', { key: 'alert-channels', default: () => [] })
 // Checks run every minute: keep the page current while it's open.
 const timer = ref<ReturnType<typeof setInterval>>()
 onMounted(() => (timer.value = setInterval(() => refresh(), 30_000)))
 onBeforeUnmount(() => clearInterval(timer.value))
 
-// The tab lives in the URL and only there: `?tab=pages` (the sidebar's Paging, and links in pages' messages, with
-// `&page=<id>` for one page), `?tab=channels` (notifications about a failing channel), `?tab=paging` (admins). No or an
-// unknown tab is Monitors. Choosing a tab replaces the URL, so Back leaves Monitoring instead of stepping through tabs.
-const route = useRoute()
-const router = useRouter()
-type Tab = 'monitors' | 'pages' | 'channels' | 'paging'
-const tabFrom = (t: unknown): Tab => (t === 'channels' || t === 'pages' || (t === 'paging' && admin.value) ? t : 'monitors')
-const tab = computed<Tab>({
-  get: () => tabFrom(route.query.tab),
-  set: (value) => {
-    if (value === tab.value) return
-    // `page` belongs to the Pages tab: it opens one page's timeline.
-    const { tab: _tab, page: _page, ...query } = route.query
-    router.replace({ query: value === 'monitors' ? query : { ...query, tab: value } })
-  },
-})
-const tabs = computed(() => [
-  { label: 'Monitors', value: 'monitors', icon: 'i-lucide-activity' },
-  { label: 'Pages', value: 'pages', icon: 'i-lucide-siren' },
-  { label: 'Alert channels', value: 'channels', icon: 'i-lucide-bell-ring' },
-  ...(admin.value ? [{ label: 'Paging', value: 'paging', icon: 'i-lucide-settings-2' }] : []),
-])
 const STATE = {
   up: { label: 'Up', dot: 'bg-success', text: 'text-success' },
   degraded: { label: 'Degraded', dot: 'bg-warning', text: 'text-warning' },
@@ -140,10 +143,7 @@ function openCreate() {
   formOpen.value = true
 }
 // New > Monitor in the sidebar opens Monitoring with ?new=1.
-useCreateIntent(() => {
-  tab.value = 'monitors'
-  openCreate()
-}, admin)
+useCreateIntent(openCreate, admin)
 function openEdit(m: MonitorDTO) {
   editing.value = m
   draft.value = { ...blank(), ...m, publicName: m.publicName ?? '', group: m.group ?? '', keyword: m.keyword ?? '', headersText: '' }
@@ -219,175 +219,9 @@ async function removeMonitor() {
   deleting.value = null
   await refresh()
 }
-const channelItems = computed(() => channels.value.map((c) => ({ value: c.id, label: `${c.name} (${CHANNEL_TYPES[c.type].label})${c.enabled ? '' : ' · off'}` })))
+const channelItems = computed(() => channels.value.map((c) => ({ value: c.id, label: `${c.name} (${alertChannelTypes[c.type].label})${c.enabled ? '' : ' · off'}` })))
 /** Nobody outside Tenzi hears about an outage when the monitor has no channel that's on. */
 const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.value.find((c) => c.id === id)?.enabled))
-
-// --- channels ---------------------------------------------------------------------------------------------------------
-type ChannelType = AlertChannelDTO['type']
-const CHANNEL_TYPES: Record<ChannelType, { label: string; icon: string; fields: { key: string; label: string; placeholder?: string; secret?: boolean; list?: boolean; textarea?: boolean; optional?: boolean }[] }> = {
-  slack: { label: 'Slack', icon: 'i-simple-icons-slack', fields: [{ key: 'url', label: 'Incoming webhook URL', placeholder: 'https://hooks.slack.com/services/…', secret: true }] },
-  mattermost: { label: 'Mattermost', icon: 'i-simple-icons-mattermost', fields: [{ key: 'url', label: 'Incoming webhook URL', placeholder: 'https://chat.example.com/hooks/…', secret: true }, { key: 'channel', label: 'Channel', optional: true }] },
-  discord: { label: 'Discord', icon: 'i-simple-icons-discord', fields: [{ key: 'url', label: 'Webhook URL', placeholder: 'https://discord.com/api/webhooks/…', secret: true }] },
-  teams: { label: 'Microsoft Teams', icon: 'i-lucide-users', fields: [{ key: 'url', label: 'Incoming webhook or workflow URL', secret: true }] },
-  telegram: { label: 'Telegram', icon: 'i-simple-icons-telegram', fields: [{ key: 'botToken', label: 'Bot token', secret: true }, { key: 'chatId', label: 'Chat ID' }] },
-  ntfy: { label: 'ntfy', icon: 'i-lucide-bell-ring', fields: [{ key: 'url', label: 'Topic URL', placeholder: 'https://ntfy.sh/your-topic' }, { key: 'token', label: 'Access token', secret: true, optional: true }] },
-  email: { label: 'Email', icon: 'i-lucide-mail', fields: [{ key: 'to', label: 'Addresses, one per line', list: true, textarea: true }] },
-  whatsapp: {
-    label: 'WhatsApp (Meta)',
-    icon: 'i-simple-icons-whatsapp',
-    fields: [
-      { key: 'phoneNumberId', label: 'Phone number ID' },
-      { key: 'accessToken', label: 'Access token', secret: true },
-      { key: 'to', label: 'Numbers, one per line', list: true, textarea: true, placeholder: '+254700000000' },
-      { key: 'template', label: 'Approved template name', optional: true },
-      { key: 'language', label: 'Template language', optional: true, placeholder: 'en' },
-    ],
-  },
-  twilio: {
-    label: 'WhatsApp or SMS (Twilio)',
-    icon: 'i-lucide-message-square-text',
-    fields: [
-      { key: 'accountSid', label: 'Account SID' },
-      { key: 'authToken', label: 'Auth token', secret: true },
-      { key: 'from', label: 'From', placeholder: 'whatsapp:+14155238886 or +15551234567' },
-      { key: 'to', label: 'To, one per line', list: true, textarea: true, placeholder: 'whatsapp:+254700000000' },
-    ],
-  },
-  apprise: {
-    label: 'Apprise (100+ services)',
-    icon: 'i-lucide-megaphone',
-    fields: [
-      { key: 'url', label: 'Apprise API address', placeholder: 'https://apprise.example.com' },
-      { key: 'urls', label: 'Apprise URLs', optional: true, secret: true, placeholder: 'pover://user@token, pagerduty://…' },
-      { key: 'key', label: 'Or a stored configuration key', optional: true },
-      { key: 'token', label: 'Bearer token', optional: true, secret: true },
-    ],
-  },
-  webhook: { label: 'Signed webhook', icon: 'i-lucide-webhook', fields: [{ key: 'url', label: 'URL' }] },
-  http: {
-    label: 'Custom HTTP request',
-    icon: 'i-lucide-send',
-    fields: [
-      { key: 'url', label: 'URL', placeholder: 'https://api.example.com/page?service={{monitor}}' },
-      { key: 'method', label: 'Method', placeholder: 'POST' },
-      { key: 'headers', label: 'Headers, one per line', textarea: true, optional: true, secret: true, placeholder: 'Content-Type: application/json\nAuthorization: Bearer …' },
-      { key: 'body', label: 'Body', textarea: true, optional: true, placeholder: '{ "text": "{{message}}", "service": "{{monitor}}", "status": "{{status}}" }' },
-    ],
-  },
-}
-const typeItems = Object.entries(CHANNEL_TYPES).map(([value, t]) => ({ value, label: t.label, icon: t.icon }))
-const channelOpen = ref(false)
-const ticketRuleItems = CHANNEL_TICKET_RULES.map((value) => ({ value, label: channelTicketRuleMeta[value].label }))
-const contentLevelItems = CHANNEL_CONTENT_LEVELS.map((value) => ({ value, label: channelContentLevelMeta[value].label, description: channelContentLevelMeta[value].description }))
-const channelDraft = ref<{ name: string; type: ChannelType; values: Record<string, string>; tickets: ChannelTicketRule; contentLevel: ChannelContentLevel }>({ name: '', type: 'slack', values: {}, tickets: 'off', contentLevel: 'minimal' })
-const channelSaving = ref(false)
-const shownSecret = ref<string | null>(null)
-function openChannel() {
-  channelDraft.value = { name: '', type: 'slack', values: {}, tickets: 'off', contentLevel: 'minimal' }
-  channelOpen.value = true
-}
-function channelConfig() {
-  const d = channelDraft.value
-  const config: Record<string, unknown> = { type: d.type }
-  for (const f of CHANNEL_TYPES[d.type].fields) {
-    const raw = (d.values[f.key] ?? '').trim()
-    if (!raw && f.optional) continue
-    if (f.list) config[f.key] = raw.split('\n').map((s) => s.trim()).filter(Boolean)
-    else if (d.type === 'http' && f.key === 'headers')
-      config.headers = Object.fromEntries(raw.split('\n').filter((l) => l.includes(':')).map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]))
-    else if (d.type === 'http' && f.key === 'method') config.method = (raw || 'POST').toUpperCase()
-    else config[f.key] = raw
-  }
-  return config
-}
-async function saveChannel() {
-  channelSaving.value = true
-  try {
-    const result = await $fetch<{ channel: AlertChannelDTO; secret: string | null }>('/api/alert-channels', {
-      method: 'POST',
-      body: { name: channelDraft.value.name, tickets: channelDraft.value.tickets, contentLevel: channelDraft.value.contentLevel, config: channelConfig() },
-    })
-    channelOpen.value = false
-    shownSecret.value = result.secret
-    await refreshChannels()
-    toast.add({ title: 'Channel added. Send a test to check it.', color: 'success' })
-  } catch (e) {
-    toast.add({ title: errorMessage(e), color: 'error' })
-  } finally {
-    channelSaving.value = false
-  }
-}
-const testing = ref<number | null>(null)
-async function testChannel(c: AlertChannelDTO, kind: 'monitor' | 'ticket') {
-  testing.value = c.id
-  try {
-    await $fetch(`/api/alert-channels/${c.id}/test`, { method: 'POST', body: { kind } })
-    toast.add({ title: kind === 'ticket' ? `Test ticket page sent to ${c.name}` : `Test alert sent to ${c.name}`, color: 'success' })
-  } catch (e) {
-    toast.add({ title: errorMessage(e), color: 'error' })
-  } finally {
-    testing.value = null
-    await refreshChannels()
-  }
-}
-const testItems = (c: AlertChannelDTO) => [
-  { label: 'Monitor alert', icon: 'i-lucide-activity', onSelect: () => testChannel(c, 'monitor') },
-  { label: 'Urgent ticket page', icon: 'i-lucide-siren', onSelect: () => testChannel(c, 'ticket') },
-]
-async function updateChannel(c: AlertChannelDTO, body: { enabled?: boolean; tickets?: ChannelTicketRule; contentLevel?: ChannelContentLevel }) {
-  await $fetch(`/api/alert-channels/${c.id}`, { method: 'PATCH', body }).catch((e) => toast.add({ title: errorMessage(e), color: 'error' }))
-  await refreshChannels()
-}
-// --- paging settings (admins) ------------------------------------------------------------------------------------------
-interface PagingSettings extends PagingCaps {
-  heartbeat: { host: string; method: 'GET' | 'POST' } | null
-  heartbeatStatus: { at: number; ok: boolean; error: string | null } | null
-}
-const paging = ref<PagingSettings | null>(null)
-const caps = ref<PagingCaps>({ ...DEFAULT_PAGING_CAPS })
-const heartbeatDraft = ref<{ url: string; method: 'GET' | 'POST' }>({ url: '', method: 'GET' })
-const pagingSaving = ref(false)
-const pinging = ref(false)
-async function loadPaging() {
-  paging.value = await $fetch<PagingSettings>('/api/settings/paging')
-  const { guestTickets, customerPerHour, customerPerDay, customersPerHour } = paging.value
-  caps.value = { guestTickets, customerPerHour, customerPerDay, customersPerHour }
-  heartbeatDraft.value = { url: '', method: paging.value.heartbeat?.method ?? 'GET' }
-}
-watch(tab, (t) => t === 'paging' && admin.value && !paging.value && loadPaging().catch((e) => toast.add({ title: errorMessage(e), color: 'error' })), { immediate: true })
-async function savePaging(body: Record<string, unknown>, done: string) {
-  pagingSaving.value = true
-  try {
-    paging.value = await $fetch<PagingSettings>('/api/settings/paging', { method: 'PATCH', body })
-    heartbeatDraft.value.url = ''
-    toast.add({ title: done, color: 'success' })
-  } catch (e) {
-    toast.add({ title: errorMessage(e), color: 'error' })
-  } finally {
-    pagingSaving.value = false
-  }
-}
-const saveCaps = () => savePaging({ ...caps.value }, 'Paging rules saved')
-const saveHeartbeat = () => savePaging({ heartbeat: { url: heartbeatDraft.value.url.trim() || undefined, method: heartbeatDraft.value.method } }, 'Heartbeat saved. It’s called after every run, each minute.')
-const removeHeartbeat = () => savePaging({ heartbeat: null }, 'Heartbeat removed')
-async function pingNow() {
-  pinging.value = true
-  try {
-    const result = await $fetch<{ ok: boolean; error: string | null }>('/api/settings/paging/heartbeat', { method: 'POST' })
-    toast.add({ title: result.ok ? 'Heartbeat sent' : `Heartbeat failed: ${result.error}`, color: result.ok ? 'success' : 'error' })
-    await loadPaging()
-  } catch (e) {
-    toast.add({ title: errorMessage(e), color: 'error' })
-  } finally {
-    pinging.value = false
-  }
-}
-
-async function removeChannel(c: AlertChannelDTO) {
-  await $fetch(`/api/alert-channels/${c.id}`, { method: 'DELETE' }).catch((e) => toast.add({ title: errorMessage(e), color: 'error' }))
-  await refreshChannels()
-}
 </script>
 
 <template>
@@ -395,24 +229,16 @@ async function removeChannel(c: AlertChannelDTO) {
     <template #header>
       <AppNavbar title="Monitoring">
         <template #right>
-          <UButton v-if="admin && tab === 'monitors'" icon="i-lucide-plus" aria-label="Add monitor" :ui="{ label: 'hidden sm:inline' }" label="Add monitor" @click="openCreate" />
-          <UButton v-if="admin && tab === 'channels'" icon="i-lucide-plus" aria-label="Add channel" :ui="{ label: 'hidden sm:inline' }" label="Add channel" @click="openChannel" />
+          <UButton to="/paging" icon="i-lucide-siren" label="Paging" color="neutral" variant="ghost" :ui="{ label: 'hidden md:inline' }" aria-label="Paging" class="max-sm:size-11 max-sm:justify-center" />
+          <UButton v-if="admin" to="/settings/alert-channels" icon="i-lucide-bell-ring" label="Alert channels" color="neutral" variant="outline" :ui="{ label: 'hidden md:inline' }" aria-label="Alert channels" class="max-sm:size-11 max-sm:justify-center" />
+          <UButton v-if="admin" icon="i-lucide-plus" label="Add monitor" aria-label="Add monitor" :ui="{ label: 'hidden min-[360px]:inline' }" class="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center" @click="openCreate" />
         </template>
       </AppNavbar>
-      <UDashboardToolbar>
-        <UTabs
-          v-model="tab"
-          :items="tabs"
-          variant="link"
-          :content="false"
-        />
-      </UDashboardToolbar>
     </template>
 
     <template #body>
       <div class="mx-auto w-full max-w-5xl space-y-4">
-        <template v-if="tab === 'monitors'">
-          <p v-if="data.monitors.length" class="text-sm text-muted">
+        <p v-if="data.monitors.length" class="text-sm text-muted">
             <span :class="counts.down ? 'font-medium text-error' : ''">{{ counts.down }} down</span> · {{ counts.up }} up · checked every minute or as set
           </p>
           <UEmpty
@@ -496,113 +322,6 @@ async function removeChannel(c: AlertChannelDTO) {
               </template>
             </div>
           </div>
-        </template>
-
-        <template v-else-if="tab === 'pages'">
-          <PagingPageList />
-        </template>
-
-        <template v-else-if="tab === 'channels'">
-          <p class="text-sm text-muted">
-            Where alerts go when a monitor goes down or comes back, and, if you choose, when a ticket is Urgent or Emergency. Each monitor chooses its channels; each channel chooses its tickets.
-          </p>
-          <UAlert v-if="shownSecret" color="warning" variant="subtle" icon="i-lucide-key-round" title="Signing secret, shown once" :description="shownSecret" :close="true" @update:open="shownSecret = null" />
-          <UEmpty v-if="!channels.length" icon="i-lucide-bell-ring" title="No alert channels yet" description="Add Slack, Mattermost, email, WhatsApp, ntfy, a webhook or any HTTP request." />
-          <div v-for="c in channels" :key="c.id" class="flex flex-wrap items-center gap-3 rounded-lg border border-default p-3">
-            <UIcon :name="CHANNEL_TYPES[c.type].icon" class="size-5 text-muted" />
-            <div class="min-w-0 flex-1">
-              <p class="font-medium text-highlighted">{{ c.name }} <span class="text-sm font-normal text-muted">· {{ CHANNEL_TYPES[c.type].label }} · {{ c.target }}</span></p>
-              <p v-if="c.lastError" class="text-sm text-error">Last attempt failed: {{ c.lastError }}</p>
-              <p v-else-if="c.lastSentAt" class="text-xs text-muted">Last sent <NuxtTime :datetime="c.lastSentAt" relative /></p>
-              <p v-if="!admin" class="text-xs text-muted">
-                Tickets: {{ channelTicketRuleMeta[c.tickets].label.toLowerCase() }}<template v-if="c.tickets !== 'off'"> · {{ channelContentLevelMeta[c.contentLevel].label }} content</template>
-              </p>
-            </div>
-            <div v-if="admin" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <USelect
-                :model-value="c.tickets"
-                :items="ticketRuleItems"
-                size="sm"
-                class="w-56"
-                :aria-label="`Tickets ${c.name} gets`"
-                @update:model-value="(v) => updateChannel(c, { tickets: v as ChannelTicketRule })"
-              />
-              <USelect
-                v-if="c.tickets !== 'off'"
-                :model-value="c.contentLevel"
-                :items="contentLevelItems"
-                size="sm"
-                class="w-32"
-                :aria-label="`How much of a ticket ${c.name} gets`"
-                @update:model-value="(v) => updateChannel(c, { contentLevel: v as ChannelContentLevel })"
-              />
-            </div>
-            <template v-if="admin">
-              <UDropdownMenu :items="testItems(c)">
-                <UButton size="sm" color="neutral" variant="outline" label="Send test" trailing-icon="i-lucide-chevron-down" :loading="testing === c.id" />
-              </UDropdownMenu>
-              <USwitch :model-value="c.enabled" :aria-label="`${c.name} on`" @update:model-value="(v: boolean) => updateChannel(c, { enabled: v })" />
-              <UButton size="sm" color="error" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Delete ${c.name}`" @click="removeChannel(c)" />
-            </template>
-          </div>
-        </template>
-
-        <template v-else-if="tab === 'paging' && admin">
-          <p v-if="!paging" class="text-sm text-muted">Loading…</p>
-          <template v-else>
-            <section class="space-y-4 rounded-lg border border-default p-4">
-              <div>
-                <h2 class="font-medium text-highlighted">Urgent tickets from people outside the team</h2>
-                <p class="text-sm text-muted">
-                  Choose which tickets page a channel under <strong>Alert channels</strong>. The team raising urgency always pages. Customers choose urgency themselves, so their pages are limited. Past a limit, the
-                  ticket waits in Tenzi and each channel gets one summary an hour.
-                </p>
-              </div>
-              <UCheckbox v-model="caps.guestTickets" label="Page for guests’ urgent tickets" description="Guests have no account, so anyone can open one. Off: their tickets reach the team in the app only." />
-              <div class="grid gap-4 sm:grid-cols-3">
-                <UFormField label="Per customer, an hour" help="A guest counts by network address"><UInputNumber v-model="caps.customerPerHour" :min="0" :max="100" class="w-full" /></UFormField>
-                <UFormField label="Per customer, a day"><UInputNumber v-model="caps.customerPerDay" :min="0" :max="1000" class="w-full" /></UFormField>
-                <UFormField label="All customers, an hour"><UInputNumber v-model="caps.customersPerHour" :min="0" :max="1000" class="w-full" /></UFormField>
-              </div>
-              <p class="text-xs text-muted">
-                Each ticket pages once per level: raising it from Urgent to Emergency pages again, lowering it never does. Each channel takes at most {{ CHANNEL_PAGE_LIMIT }} ticket pages in
-                {{ CHANNEL_WINDOW_MS / 60_000 }} minutes, then one summary.
-              </p>
-              <UButton label="Save" :loading="pagingSaving" @click="saveCaps" />
-            </section>
-
-            <section class="space-y-4 rounded-lg border border-default p-4">
-              <div>
-                <h2 class="font-medium text-highlighted">Heartbeat</h2>
-                <p class="text-sm text-muted">
-                  Tenzi can’t alert you when Tenzi itself is down. Give it a heartbeat or push URL from Healthchecks.io, Better Stack or Uptime Kuma: Tenzi calls it every minute after its checks
-                  run, and that service alerts you when the calls stop.
-                </p>
-              </div>
-              <p v-if="paging.heartbeat" class="text-sm">
-                Calling <strong>{{ paging.heartbeat.host }}</strong> ({{ paging.heartbeat.method }}).
-                <template v-if="paging.heartbeatStatus">
-                  <span v-if="paging.heartbeatStatus.ok" class="text-success">Last call answered <NuxtTime :datetime="paging.heartbeatStatus.at" relative />.</span>
-                  <span v-else class="text-error">Last call failed <NuxtTime :datetime="paging.heartbeatStatus.at" relative />: {{ paging.heartbeatStatus.error }}</span>
-                </template>
-                <span v-else class="text-muted">Not called yet.</span>
-              </p>
-              <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
-                <UFormField label="Heartbeat URL" :hint="paging.heartbeat ? 'Stored — leave empty to keep' : undefined">
-                  <UInput v-model="heartbeatDraft.url" type="url" autocomplete="off" placeholder="https://hc-ping.com/…" class="w-full" />
-                </UFormField>
-                <UFormField label="Method"><USelect v-model="heartbeatDraft.method" :items="['GET', 'POST']" class="w-full" /></UFormField>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <UButton label="Save" :loading="pagingSaving" :disabled="!paging.heartbeat && !heartbeatDraft.url.trim()" @click="saveHeartbeat" />
-                <UButton v-if="paging.heartbeat" label="Call it now" color="neutral" variant="outline" :loading="pinging" @click="pingNow" />
-                <UButton v-if="paging.heartbeat" label="Remove" color="error" variant="ghost" @click="removeHeartbeat" />
-              </div>
-            </section>
-
-            <PagingAdminSettings />
-          </template>
-        </template>
       </div>
 
       <PagingPageTeamModal v-if="pageMonitor" v-model:open="pageMonitorOpen" subject-type="monitor" :subject-id="pageMonitor.id" :label="pageMonitor.name" />
@@ -655,7 +374,7 @@ async function removeChannel(c: AlertChannelDTO) {
                 variant="subtle"
                 icon="i-lucide-triangle-alert"
                 title="No alert channel"
-                :description="`${channels.length ? 'Choose a channel that’s on' : 'Add an alert channel first, under Alert channels'}, so an outage reaches a shared place. Without one, only the in-app notification and people’s own pages (Account > Paging) go out.`"
+                :description="`${channels.length ? 'Choose a channel that’s on' : 'An admin adds alert channels in Settings › Alert channels'}, so an outage reaches a shared place. Without one, only the in-app notification and people’s own pages (Account > Paging) go out.`"
               />
               <UFormField label="Remind every (minutes) while down" hint="Optional"><UInputNumber v-model="draft.remindMinutes" :min="5" class="w-40" /></UFormField>
               <UFormField label="Severity" help="For people’s own pages: Critical goes through quiet hours, Urgent waits for them to end.">
@@ -698,39 +417,6 @@ async function removeChannel(c: AlertChannelDTO) {
           <div class="flex w-full justify-end gap-2">
             <UButton label="Cancel" color="neutral" variant="ghost" @click="deleting = null" />
             <UButton label="Delete" color="error" @click="removeMonitor" />
-          </div>
-        </template>
-      </UModal>
-
-      <!-- Channel editor -->
-      <UModal v-model:open="channelOpen" title="Add alert channel">
-        <template #body>
-          <form id="channel-form" class="space-y-4" @submit.prevent="saveChannel">
-            <UFormField label="Name" required><UInput v-model="channelDraft.name" placeholder="On-call Slack" required class="w-full" /></UFormField>
-            <UFormField label="Type">
-              <USelect v-model="channelDraft.type" :items="typeItems" class="w-full" @update:model-value="channelDraft.values = {}" />
-            </UFormField>
-            <UFormField v-for="f in CHANNEL_TYPES[channelDraft.type].fields" :key="`${channelDraft.type}-${f.key}`" :label="f.label" :hint="f.optional ? 'Optional' : undefined">
-              <UTextarea v-if="f.textarea" v-model="channelDraft.values[f.key]" :rows="3" :placeholder="f.placeholder" class="w-full font-mono text-xs" />
-              <UInput v-else v-model="channelDraft.values[f.key]" :type="f.secret ? 'password' : 'text'" autocomplete="off" :placeholder="f.placeholder" :required="!f.optional" class="w-full" />
-            </UFormField>
-            <p v-if="channelDraft.type === 'http'" class="text-xs text-muted">
-              Placeholders: <code v-pre>{{monitor}} {{status}} {{kind}} {{error}} {{url}} {{since}} {{downFor}} {{message}} {{link}}</code>, and for tickets
-              <code v-pre>{{ticket}} {{urgency}} {{title}} {{reporter}} {{excerpt}}</code>. With a JSON content type, values are escaped for JSON; in the URL, they’re URL-encoded.
-            </p>
-            <div class="grid gap-4 sm:grid-cols-2">
-              <UFormField label="Tickets" help="Also page this channel for these tickets"><USelect v-model="channelDraft.tickets" :items="ticketRuleItems" class="w-full" /></UFormField>
-              <UFormField v-if="channelDraft.tickets !== 'off'" label="Content" :help="channelContentLevelMeta[channelDraft.contentLevel].description">
-                <USelect v-model="channelDraft.contentLevel" :items="contentLevelItems" class="w-full" />
-              </UFormField>
-            </div>
-            <p v-if="channelDraft.type === 'apprise'" class="text-xs text-muted">Run <a href="https://github.com/caronc/apprise-api" target="_blank" rel="noopener noreferrer" class="underline">Apprise API</a> to reach PagerDuty, Opsgenie, Pushover, Signal, Matrix, SMS and more.</p>
-          </form>
-        </template>
-        <template #footer>
-          <div class="flex w-full justify-end gap-2">
-            <UButton label="Cancel" color="neutral" variant="ghost" @click="channelOpen = false" />
-            <UButton type="submit" form="channel-form" label="Add channel" :loading="channelSaving" />
           </div>
         </template>
       </UModal>

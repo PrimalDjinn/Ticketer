@@ -83,7 +83,16 @@ touches the server), and checks the `DESIGN.md` craft list.
   5. **Role boundaries:** tests now use a guest with a chat, search the team's content from outside it, check the first HTML and payload and the realtime events. Shared state (counts, notifications, projects, chats) is cleared when another account signs in without a reload.
   6. **Touch targets:** 44 px on phones; header actions are icon-only below 360 px (400 px for **Report an issue**).
 
-  Also done: **New task** in the palette's Create group, Notifications moved to Go to, **My tickets** and **Report an issue** for people outside the team, **Open chat** on tickets, **New** documented in `use/projects.md`, a label on the Paging badge, a neutral unread badge, and operations refreshed when the tab is visible again. The review's other suggestions (findings 7 and 8) are deferred to package 5, to be handled as those pages are touched.
+  Also done: **New task** in the palette's Create group, Notifications moved to Go to, **My tickets** and **Report an issue** for people outside the team, **Open chat** on tickets, **New** documented in `use/projects.md`, a label on the Paging badge, a neutral unread badge, and operations refreshed when the tab is visible again. The review's other suggestions (findings 7 and 8), each assigned to a package:
+
+  | Suggestion                                                                                                                                                         | Package                      |
+  | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+  | The palette loads the whole hosted usage summary only to decide whether to list **Plan**: use a cheap flag                                                         | 2 (Plan & usage moves there) |
+  | Debounce bursts of page updates before refreshing the Operations badges                                                                                            | 2 (with `/paging`)           |
+  | Settings menu driven by the shared destinations catalogue                                                                                                          | 2 (as agreed in decision 4)  |
+  | Playwright: create the accounts in a setup fixture instead of depending on the support journey, and make sure `testMatch` can't silently leave out a new spec file | 2 (it adds specs)            |
+  | The connection-trouble indicator shouldn't rely on a coloured dot and a tooltip alone                                                                              | 5                            |
+  | Bring back the inline `Ctrl K` hint on the search button where there's room                                                                                        | 5                            |
 
 ### Package 2: Settings, Paging and redirects, then Account
 
@@ -119,6 +128,24 @@ touches the server), and checks the `DESIGN.md` craft list.
   | Check the plan when managed  | 2                                 |
   | Set up personal paging       | 2 (account menu → Paging)         |
   | Old links from sent messages | Land correctly                    |
+
+- **As built** (the PR for package 2):
+  - **Redirects:** `?tab=pages[&page=…]` → `/paging` is a 301. `?tab=channels` and `?tab=paging` depend on the role, so they're 302s: a browser mustn't keep one person's redirect for the next. They're done in the Monitoring page's route middleware, so they apply on the server and in the browser.
+  - **Account:** the section index and the account-menu entries are in the same PR. It stayed small.
+  - **Alert channels:** deleting one now asks first (it didn't). The list is shared between Settings (editable) and Paging (read-only).
+  - **`/api/settings`:** returns `managed`. It's the cheap flag the sidebar and palette use for Plan.
+  - **Paging badge:** bursts of updates are debounced (500 ms).
+  - **Settings:** a new docs page, `admin/settings.md`, describes the groups, the search and the states.
+  - **Playwright:** a `setup` project creates the accounts (`e2e/auth.setup.ts`). Every `*.spec.ts` runs after it.
+  - **Plan when managed:** a separate Playwright project (`managed`, `e2e/serve-managed.mjs`) runs a second server in managed mode, on a database whose admin registered before the switch. It checks that Plan comes right after Overview, that an unverified plan needs attention, and that Usage is 2 clicks away.
+- **After the review of #105:**
+  - **Alert channels:** members and viewers get names, types, on/off, ticket rules and "the last delivery failed", nothing else. Their config isn't decrypted. Stored delivery errors are short and cleaned (`shared/utils/delivery-errors.ts`), for admins too.
+  - **Overview states:** a request still loading is **Loading** (a skeleton). Two-factor failing to load makes Sign-in **Status unknown**. Misconfigured single sign-on and an unreadable Telegram token need attention. Every channel off, or webhooks switched off by hand, are **Optional**.
+  - **Lists:** Paging and the alert channels tell loading, failed (**Try again**), empty and out of date apart (`useKeptList`).
+  - **Timelines:** the open timeline follows `?page=` both ways, and a slower, older answer can't replace a newer one. Page messages link to the ticket or monitor; Telegram adds a **Timeline** button.
+  - **Paging:** the default view is **Needs acknowledgement** (open or held, critical first), with **Load more**.
+  - **Account on phones:** the section menu is in a toolbar that stays in the header.
+  - **Redirects:** the role-dependent 302s send `Cache-Control: private, no-store`.
 
 ### Package 3: Home (reduced)
 

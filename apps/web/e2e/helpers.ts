@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import {
   expect,
   type APIRequestContext,
@@ -7,8 +8,11 @@ import {
   type Page,
 } from '@playwright/test'
 
-/** The first account on the fresh database (support-journey.spec.ts creates it); later journeys sign in as it. */
+/** The first account on the fresh database (e2e/auth.setup.ts creates it). */
 export const ADMIN = { email: 'e2e-admin@example.com', password: 'e2e-password-123' }
+
+/** The managed-mode server's admin (e2e/serve-managed.mjs registers it before switching to managed mode). */
+export const MANAGED_ADMIN = { email: 'e2e-owner@example.com', password: 'e2e-password-123' }
 
 export type Role = 'admin' | 'member' | 'viewer' | 'external'
 export const PEOPLE: Record<Exclude<Role, 'admin'>, { email: string; name: string; password: string }> = {
@@ -29,34 +33,16 @@ export async function call(
   return response
 }
 
-export async function signIn(context: BrowserContext, baseURL: string, email: string, password: string) {
-  const response = await call(context.request, baseURL, 'POST', '/api/auth/login', { email, password })
-  expect(response.ok(), `sign in as ${email}: ${response.status()}`).toBe(true)
+/** Where e2e/auth.setup.ts saves each role's sign-in. */
+export function authFile(role: Role) {
+  return fileURLToPath(new URL(`./.auth/${role}.json`, import.meta.url))
 }
 
-/**
- * Creates the member, the viewer and the person outside the team (once), by opening sign-up for each role in turn,
- * then puts sign-up back to invitation only. Returns a signed-in context per role.
- */
-export async function roleContexts(browser: Browser, baseURL: string): Promise<Record<Role, BrowserContext>> {
-  const admin = await browser.newContext()
-  await signIn(admin, baseURL, ADMIN.email, ADMIN.password)
-  const contexts = { admin } as Record<Role, BrowserContext>
-  for (const role of ['member', 'viewer', 'external'] as const) {
-    const person = PEOPLE[role]
-    const context = await browser.newContext()
-    const login = await call(context.request, baseURL, 'POST', '/api/auth/login', {
-      email: person.email,
-      password: person.password,
-    })
-    if (!login.ok()) {
-      expect((await call(admin.request, baseURL, 'PATCH', '/api/settings', { signup: role })).ok()).toBe(true)
-      const registered = await call(context.request, baseURL, 'POST', '/api/auth/register', person)
-      expect(registered.ok(), `register ${role}: ${registered.status()} ${await registered.text()}`).toBe(true)
-    }
-    contexts[role] = context
-  }
-  await call(admin.request, baseURL, 'PATCH', '/api/settings', { signup: 'invite' })
+/** A browser context per role, signed in as e2e/auth.setup.ts left them. */
+export async function roleContexts(browser: Browser): Promise<Record<Role, BrowserContext>> {
+  const contexts = {} as Record<Role, BrowserContext>
+  for (const role of ['admin', 'member', 'viewer', 'external'] as const)
+    contexts[role] = await browser.newContext({ storageState: authFile(role) })
   return contexts
 }
 

@@ -97,3 +97,12 @@ export function parseSiteUrl(
 export function absoluteSiteUrl(origin: string, base: string, path = '/'): string {
   return `${origin.replace(/\/+$/, '')}${joinBasePath(base, path)}`
 }
+
+/**
+ * An absolute link to this app as a path inside it, keeping its query and hash: what push messages carry
+ * (`https://example.com/acme/paging?page=pg_1` under `/acme` → `/paging?page=pg_1`).
+ */
+export function appPathOf(link: string, base: string): string {
+  const url = new URL(link)
+  return `${stripBasePath(base, url.pathname)}${url.search}${url.hash}`
+}

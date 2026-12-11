@@ -7,24 +7,37 @@ const toast = useToast()
 const { clear } = useUserSession()
 const { data, refresh } = await useFetch<AccountDTO & { emailChange: { blocker: string | null } }>('/api/account')
 
-// Links and the command palette open sections by anchor (/account#paging, #security, #devices…), and no anchor means
-// the top (#profile). The page scrolls inside its panel, which the router's own scrolling doesn't reach, and some
-// sections load after the page: look for the section for up to two seconds. A newer jump cancels an older lookup.
+// Links and the command palette open sections by anchor (/account#paging, #security, #devices…); no anchor is the top.
+const { scroll } = useScrollToHash('profile')
+
+// The section index: a side list on wide screens, a menu at the top on phones. Each entry is an anchor, so links
+// (Account › Paging in docs and messages) and the account menu land on the same places.
 const route = useRoute()
-let jump = 0
-async function scrollToSection() {
-  const mine = ++jump
-  const id = route.hash.slice(1) || 'profile'
-  for (let attempt = 0; attempt < 20; attempt++) {
-    // A newer jump started: let it scroll.
-    if (mine !== jump) return
-    const section = document.getElementById(id)
-    if (section) return section.scrollIntoView({ block: 'start' })
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
+// The anchor never reaches the server, so the first render (and hydration) is for Profile; the real one follows after
+// mounting. Read straight away, the icon would keep the server's (hydration doesn't fix attributes).
+const hash = ref('')
+onMounted(() => (hash.value = route.hash))
+watch(
+  () => route.hash,
+  (h) => (hash.value = h),
+)
+const sections = computed(() =>
+  [
+    { id: 'profile', label: 'Profile', icon: 'i-lucide-user' },
+    { id: 'notifications', label: 'Notifications', icon: 'i-lucide-bell' },
+    ...(data.value?.user.isInternal ? [{ id: 'paging', label: 'Paging', icon: 'i-lucide-siren' }] : []),
+    { id: 'security', label: 'Two-factor sign-in', icon: 'i-lucide-shield' },
+    { id: 'devices', label: 'Signed-in devices', icon: 'i-lucide-monitor-smartphone' },
+    ...(data.value?.user.isInternal ? [{ id: 'tokens', label: 'Access tokens', icon: 'i-lucide-key' }] : []),
+    { id: 'password', label: 'Password', icon: 'i-lucide-lock' },
+    { id: 'delete', label: 'Delete account', icon: 'i-lucide-user-x' },
+  ].map((x) => ({ ...x, to: `#${x.id}`, active: (hash.value.slice(1) || 'profile') === x.id })),
+)
+const current = computed(() => sections.value.find((x) => x.active) ?? sections.value[0]!)
+function jumpTo(id: string) {
+  if (route.hash === `#${id}`) scroll()
+  else navigateTo({ hash: `#${id}` })
 }
-onMounted(() => route.hash && scrollToSection())
-watch(() => route.hash, scrollToSection)
 
 const confirmOpen = ref(false)
 const deleteTickets = ref(false)
@@ -171,9 +184,24 @@ async function remove() {
   <UDashboardPanel id="account">
     <template #header>
       <AppNavbar title="Account" />
+      <!-- Phones and tablets: the section menu stays in the header, so it's there wherever you've scrolled to. -->
+      <UDashboardToolbar v-if="data" class="lg:hidden">
+        <USelect
+          :model-value="current.id"
+          :items="sections.map((x) => ({ label: x.label, value: x.id, icon: x.icon }))"
+          :icon="current.icon"
+          class="my-1.5 w-full max-sm:min-h-11 sm:w-72"
+          aria-label="Go to a section"
+          @update:model-value="(id) => jumpTo(String(id))"
+        />
+      </UDashboardToolbar>
     </template>
     <template #body>
-      <div v-if="data" class="mx-auto w-full max-w-2xl space-y-10">
+      <div v-if="data" class="mx-auto flex w-full max-w-4xl gap-10">
+        <nav class="sticky top-0 hidden w-48 shrink-0 self-start lg:block" aria-label="Account sections">
+          <UNavigationMenu :items="sections" orientation="vertical" highlight />
+        </nav>
+        <div class="min-w-0 max-w-2xl flex-1 space-y-10">
         <AccountProfile :account="data" @changed="refresh" />
 
         <section v-if="notif" id="notifications" class="scroll-mt-4 space-y-4">
@@ -258,7 +286,7 @@ async function remove() {
           </form>
         </section>
 
-        <section class="space-y-4 rounded-lg border border-error/40 p-4">
+        <section id="delete" class="scroll-mt-4 space-y-4 rounded-lg border border-error/40 p-4">
           <div>
             <h2 class="font-semibold text-highlighted">Delete account</h2>
             <p class="mt-1 text-sm text-muted">Permanently removes your account and the data that is only about you. This can't be undone.</p>
@@ -266,6 +294,7 @@ async function remove() {
           <UAlert v-if="data.deletion.blocker" color="warning" variant="subtle" icon="i-lucide-shield-alert" :title="data.deletion.blocker" />
           <UButton v-else color="error" variant="soft" icon="i-lucide-user-x" label="Delete my account…" @click="confirmOpen = true" />
         </section>
+        </div>
       </div>
 
       <UModal v-model:open="confirmOpen" title="Delete your account?" description="This permanently deletes your account. It can't be undone.">

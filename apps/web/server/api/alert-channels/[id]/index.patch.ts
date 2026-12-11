@@ -22,5 +22,5 @@ export default defineEventHandler(async (event) => {
   if (!row) throw createError({ status: 404, message: 'Channel not found' })
   const changes = auditChanges(before, { name: row.name, enabled: row.enabled, tickets: row.tickets, contentLevel: row.contentLevel })
   if (changes.changed?.length) await audit(event, 'alert_channel.updated', { type: 'alert_channel', id, name: row.name }, changes)
-  return (await toChannelDTOs([row]))[0]
+  return (await toChannelDTOs([row], { full: true }))[0]
 })

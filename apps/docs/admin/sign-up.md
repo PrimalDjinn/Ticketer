@@ -21,11 +21,11 @@ every ticket, including internal notes. Use **Anyone, as external** for a public
 
 ## Change the mode
 
-1. At the bottom of the sidebar, select **People**.
-2. Open the **Who can sign up** menu next to **Invite**.
-3. Choose a mode. The change applies immediately.
+1. Go to **Settings** > **Who can sign up** (under **People & access**). On **People**, the **Sign-up** button next
+   to **Invite** shows the current mode and opens it too.
+2. Choose a mode. The change applies immediately.
 
-**Settings** > **Overview** shows the current mode and links to **People**.
+**Settings** > **Overview** shows the current mode.
 
 ## How the mode interacts with other ways in
 

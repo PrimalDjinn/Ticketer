@@ -35,6 +35,7 @@ export default defineConfig({
         text: 'Administer',
         items: [
           { text: 'Create the first admin', link: '/admin/first-admin' },
+          { text: 'Find your way around Settings', link: '/admin/settings' },
           { text: 'Invite people and manage roles', link: '/admin/invite-people' },
           { text: "Manage people's accounts", link: '/admin/members' },
           { text: 'Control who can sign up', link: '/admin/sign-up' },

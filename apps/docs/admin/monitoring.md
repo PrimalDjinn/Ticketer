@@ -46,11 +46,16 @@ deleting removes its history.
 Everyone on the team can select **Follow** on a monitor: its outages then page them if their paging preferences say
 **Ones I follow**. Admins and members can select **Page the team** there. While a monitor's page is open, a banner
 shows who has it, with **Acknowledge**, **Resolve** and **Timeline**. When the monitor comes back up, its page
-resolves. **Paging** in the sidebar (**Monitoring** > **Pages**) lists every page that isn't resolved. See [Get paged](/use/paging).
+resolves. **Paging**, in the sidebar under **Operations**, lists every page that isn't resolved. See [Get paged](/use/paging).
 
 ## Add an alert channel
 
-Select **Monitoring** > **Alert channels** > **Add channel**, choose the **Type**, and enter what it needs:
+Alert channels are under **Settings** > **Alert channels** (they used to be a tab on **Monitoring**; old links still
+work). Members and viewers see the list, read-only, under **Paging** > **Where alerts go**: each channel's name, type,
+whether it's on, which tickets it takes, and whether its last delivery failed. They don't see where a channel goes
+(addresses, numbers, chat IDs or URLs) or why a delivery failed; only admins do.
+
+Go to **Settings** > **Alert channels** and select **Add channel**. Choose the **Type**, and enter what it needs:
 
 | Type | You enter |
 | --- | --- |
@@ -69,8 +74,12 @@ Keys and tokens are stored encrypted and never shown again. To change where a ch
 the old one.
 
 Select **Send test** to check a channel, then **Monitor alert** or **Urgent ticket page**. The ticket page is an
-example Emergency ticket at the channel's content level. A failed attempt shows under the channel with the reason. The
-switch turns a channel off without removing it.
+example Emergency ticket at the channel's content level. A failed attempt shows under the channel with a short reason:
+the HTTP status and a few words, with addresses, numbers, links and tokens left out. The switch turns a channel off
+without removing it.
+
+To delete a channel, select the bin icon, then **Delete channel**. The channel stops getting both monitor alerts and
+urgent-ticket alerts; monitors that used it keep their other channels.
 
 An alert says which monitor is down, since when, and why. When it's back up, the alert says for how long it was down.
 
@@ -103,7 +112,7 @@ who isn't looking at Tenzi.
 
 ### Choose which tickets a channel gets
 
-1. Select **Monitoring** > **Alert channels**.
+1. Go to **Settings** > **Alert channels**.
 2. On the channel, choose the tickets it gets:
 
    | Option | The channel gets |
@@ -139,7 +148,7 @@ The in-app notification to every admin and member goes out whatever the channels
 
 ### Limits
 
-Select **Monitoring** > **Paging** to change the limits for people outside the team. They apply to pages to people's
+Go to **Settings** > **Paging settings** to change the limits for people outside the team. They apply to pages to people's
 own channels too ([Set up paging](/admin/paging)):
 
 | Setting | Default | Meaning |
@@ -171,7 +180,7 @@ To set a heartbeat:
 
 1. In Healthchecks.io, Better Stack (a heartbeat), Uptime Kuma (a push monitor) or a similar service, create a check
    that expects a call every minute, with a grace period of a few minutes. Copy its URL.
-2. Select **Monitoring** > **Paging**, and paste it under **Heartbeat** > **Heartbeat URL**.
+2. Go to **Settings** > **Paging settings**, and paste it under **Heartbeat** > **Heartbeat URL**.
 3. Choose the **Method** the service expects: **GET** or **POST**.
 4. Select **Save**, then **Call it now** to check it.
 
@@ -189,8 +198,7 @@ are also paged on their own channels; see [Get paged](/use/paging). See
 
 If a channel fails to send a down alert, admins get one notification for that outage, with the channel's name and the
 error, however many retries follow. If a channel fails to send an urgent ticket page, admins get one notification an
-hour for that channel, and one more if it gives up after 5 tries. Select it to open **Monitoring** > **Alert
-channels**.
+hour for that channel, and one more if it gives up after 5 tries. Select it to open **Settings** > **Alert channels**.
 
 ## The public status page
 

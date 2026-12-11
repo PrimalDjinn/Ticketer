@@ -311,7 +311,7 @@ async function applyCheck(event: H3Event, m: MonitorRow, r: CheckResult) {
       await notify(event, await adminIds(), {
         type: 'monitor',
         message: `${failed.length === 1 ? 'Alert channel' : 'Alert channels'} ${names} couldn’t send that ${m.name} is down; Tenzi will retry.${failed.length === 1 ? ` ${failed[0]!.error}` : ''}`,
-        link: '/monitoring?tab=channels',
+        link: '/settings/alert-channels',
       })
     }
   }

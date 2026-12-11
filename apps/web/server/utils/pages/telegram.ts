@@ -44,7 +44,7 @@ export async function telegramConfig() {
   return { token, secret, hookId: s.hookId, username: s.username, botId: s.botId }
 }
 
-/** For Monitoring > Paging: whether it's set up, the bot's name and where its webhook points. Never the token. */
+/** For Settings > Paging settings: whether it's set up, the bot's name and where its webhook points. Never the token. */
 export async function telegramStatus() {
   const s = await getSetting('paging_telegram', stored)
   const config = s ? await telegramConfig() : null
