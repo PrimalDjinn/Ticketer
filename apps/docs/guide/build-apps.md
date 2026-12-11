@@ -52,10 +52,14 @@ To test against a local server, run it (`pnpm dev`, on `http://localhost:3000`),
 | `pnpm native:build`                            | This computer's installers: `.deb`, `.rpm`, `.AppImage` on Linux; `.dmg` and `.app` on macOS; `.exe` and `.msi` on Windows |
 | `pnpm --filter @tenzi/native android:build` | `gen/android/app/build/outputs/`: a signed APK and an AAB                                                                  |
 | `pnpm --filter @tenzi/native ios:build`     | An iOS build (macOS only; needs a signing team for devices)                                                                |
+| `pnpm --filter @tenzi/native tauri ios build --target aarch64-sim --debug --no-sign` | An unsigned `.app` for the iOS simulator on Apple silicon, under `src-tauri/gen/apple/build/` (macOS only; what CI builds) |
 
 `tauri.mjs` never rewrites tracked files. What a build needs (the version, the updater's public key, signing) goes in
 an overlay, `apps/native/.tauri/config.json`, passed with `--config`. The Android and iOS projects are generated into
 `src-tauri/gen/` on the first mobile build and aren't committed.
+
+Build the iOS app through the Tauri CLI, not with `xcodebuild` or Xcode alone: the Xcode project's **Build Rust Code**
+phase reads options that a running `tauri ios build` or `tauri ios dev` writes, and fails without them.
 
 Without signing material, local builds make throwaway keys in `apps/native/.tauri/` (ignored by git): an updater key,
 so the update path is exercised, and an Android keystore, so the APK installs. Throwaway-signed APKs can't update an

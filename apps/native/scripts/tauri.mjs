@@ -6,6 +6,7 @@
 //   node scripts/tauri.mjs dev                   run the desktop app
 //   node scripts/tauri.mjs android build --apk --aab
 //   node scripts/tauri.mjs ios build             (macOS only)
+//   node scripts/tauri.mjs ios build --target aarch64-sim --debug --no-sign   unsigned simulator .app (what CI builds)
 //
 // Environment (all optional locally; see apps/docs/guide/apps.md#building-the-apps):
 //   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD  updater signing key (`tauri signer generate`)
@@ -21,6 +22,7 @@
 // throwaway one is made: such APKs install, but can't update an install signed with another key.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { writeFirebaseResources } from './firebase.mjs'
@@ -47,8 +49,15 @@ function notice(title, message) {
   else console.log(`ℹ ${title}: ${message}`)
 }
 
+// The CLI's own Node entry, run with this Node: no shell and no `pnpm`/`tauri` shims, which on Windows are .cmd files
+// that spawn can't start without a shell. The CLI records this command for the Xcode and Gradle build phases.
+const require = createRequire(join(root, 'package.json'))
+const cliPackage = require.resolve('@tauri-apps/cli/package.json')
+const cliEntry = join(dirname(cliPackage), JSON.parse(readFileSync(cliPackage, 'utf8')).bin.tauri)
+
 function tauriCli(cliArgs, options = {}) {
-  const result = spawnSync('pnpm', ['exec', 'tauri', ...cliArgs], { cwd: root, stdio: 'inherit', env, ...options })
+  const result = spawnSync(process.execPath, [cliEntry, ...cliArgs], { cwd: root, stdio: 'inherit', env, ...options })
+  if (result.error) console.error(`Couldn't run the Tauri CLI (${cliEntry}): ${result.error.message}`)
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
@@ -103,8 +112,10 @@ if (process.env.TENZI_UPDATE_URL) env.TENZI_UPDATE_URL = process.env.TENZI_UPDAT
 // ---------------------------------------------------------------------------------------------------------------------
 const androidDir = join(srcTauri, 'gen', 'android')
 
+// keytool is a real executable (keytool.exe on Windows), so spawn needs no shell for it.
 function findKeytool() {
-  for (const candidate of [process.env.JAVA_HOME && join(process.env.JAVA_HOME, 'bin', 'keytool'), 'keytool'].filter(
+  const keytool = process.platform === 'win32' ? 'keytool.exe' : 'keytool'
+  for (const candidate of [process.env.JAVA_HOME && join(process.env.JAVA_HOME, 'bin', keytool), keytool].filter(
     Boolean,
   )) {
     if (spawnSync(candidate, ['-help'], { stdio: 'ignore' }).status === 0) return candidate
