@@ -56,6 +56,7 @@ touches the server), and checks the `DESIGN.md` craft list.
   - Phone primary actions visible (icon + label).
 - **Out**: settings moves, `/paging`, Home, the tickets list, bottom tabs, account restructuring.
 - **Routes**: none new. Sidebar **Paging** → `/monitoring?tab=pages`. **Status page** → `/issues`.
+- **As built** (the PR for package 1): one small team-only API, `GET /api/me/operations` (monitors down, open unacknowledged pages), for the Operations badges. The account sections got anchors (`#notifications`, `#security`, `#devices`, `#tokens`, `#password`; `#paging` already existed), so the palette can open them. Opening **New** > **Task**, **Monitor** or **Invite people** uses `?new=1` on the existing pages. The integration API's error texts that say "Members" are unchanged (an API contract).
 - **Docs**:
   - Notifications and chats: `use/notifications.md`, `use/support-inbox.md` (title "Answer chats").
   - People: `admin/members.md`, `admin/invite-people.md`, `admin/sign-up.md`, `reference/roles.md`.
@@ -141,7 +142,7 @@ touches the server), and checks the `DESIGN.md` craft list.
 ### Package 4: Tickets (reduced)
 
 - **Scope**:
-  - Search finds a guest's display label (in progress separately in #99; drop from this package once merged).
+  - ~~Search finds a guest's display label~~: done in #99.
   - Views: **Active**, **Mine**, **Unassigned**, **Public** and **All**, with the status filter including Resolved and Closed.
   - A visible summary of active filters, with **Clear**.
   - **Back** keeps query, scroll and selection; **Previous**/**Next** follow the filtered order.
@@ -153,7 +154,7 @@ touches the server), and checks the `DESIGN.md` craft list.
 - **Routes**: `/tickets` query parameters only; `/tickets/new` gains a **Requester** field for the team.
 - **Docs**: `use/tickets.md`, `use/projects.md`, `use/support-inbox.md`, `reference/roles.md` (who may set a requester).
 - **Tests**:
-  - API: search by guest label; requester set by staff only (external, guest and viewer get 403 on the field); the requester sees the ticket and its replies but not the internal creator.
+  - API: requester set by staff only (external, guest and viewer get 403 on the field); the requester sees the ticket and its replies but not the internal creator.
   - e2e: Back keeps `?status=Pending&assignee=none` and the scroll position; Previous/Next; the task marker links back to its ticket.
 - **Acceptance**:
 
