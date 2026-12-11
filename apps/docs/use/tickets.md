@@ -82,7 +82,7 @@ lists pages and actions, such as **New ticket**. Type at least two characters an
 
 | Who | Finds |
 | --- | --- |
-| Admins, members and viewers | **Tickets** (by reference, title, description or reporter), **Tasks** (by reference such as `WEB-12`, number or title) and **Conversations** (by customer name or email, subject or message text) |
+| Admins, members and viewers | **Tickets** (by reference, title, description or reporter, including a guest's label such as `Guest 4k9x2m`), **Tasks** (by reference such as `WEB-12`, number or title) and **Conversations** (by customer name or email, subject or message text) |
 | People outside the team | **My tickets** and **Public issues** (by reference, title or description) |
 
 Each group shows up to five results. Tickets show their reference and a status badge, tasks their reference and

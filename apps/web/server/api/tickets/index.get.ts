@@ -49,7 +49,7 @@ export default defineEventHandler(async (event) => {
       ? await db
           .select({ id: schema.users.id })
           .from(schema.users)
-          .where(or(likeText(schema.users.name, input.q), likeText(schema.users.displayName, input.q), likeText(schema.users.email, input.q)))
+          .where(personMatches(schema.users, input.q))
           .limit(200)
       : []
     where.push(

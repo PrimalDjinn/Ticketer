@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, eq, inArray, isNotNull } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import { db, schema } from 'hub:db'
 
@@ -24,6 +24,21 @@ export function toPublicUser(user: UserRow): PublicUser {
 export function displayName(user: { id: string; name: string | null; displayName?: string | null; isGuest?: boolean } | null | undefined) {
   if (!user) return 'Deleted user'
   return user.displayName || user.name || `Guest ${user.id.slice(-6).toLowerCase()}`
+}
+
+/**
+ * Matches people by what `displayName` shows for them, their username or their email (team-only searches). A guest
+ * with no name is found by their label: `Guest 4k9x2m`, a start of it (`guest 4k9`), or `guest` for every such guest.
+ */
+export function personMatches(u: typeof schema.users, q: string): SQL {
+  const guest = /^guest(?:\s+([0-9a-z]{1,6}))?$/i.exec(q.trim())
+  const unnamed = and(isNull(u.name), or(isNull(u.displayName), eq(u.displayName, '')))
+  return or(
+    likeText(u.name, q),
+    likeText(u.displayName, q),
+    likeText(u.email, q),
+    guest ? and(unnamed, guest[1] ? sql`substr(${u.id}, -6) like ${`${guest[1]}%`}` : undefined) : undefined,
+  )!
 }
 
 /**

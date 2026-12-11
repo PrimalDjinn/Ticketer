@@ -55,7 +55,7 @@ export default defineEventHandler(async (event): Promise<ConversationPage> => {
           db
             .select({ one: sql`1` })
             .from(u)
-            .where(and(eq(u.id, c.customerId), or(sql`${u.name} like ${term} escape '\\'`, sql`${u.email} like ${term} escape '\\'`))),
+            .where(and(eq(u.id, c.customerId), personMatches(u, input.q))),
         ),
         exists(
           db
