@@ -31,7 +31,7 @@ env:
   NUXT_APP_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
 
 jobs:
-  # Every run: lint, types, unit tests, both builds, the docs. The Node build is kept for the smoke, upgrade and
+  # Every run: lint, types, unit tests, both builds (of the app and of the push relay), the docs. The Node build is kept for the smoke, upgrade and
   # end-to-end tests.
   check:
     name: Lint, typecheck, test & build
@@ -72,6 +72,20 @@ jobs:
         run: pnpm exec wrangler deploy --dry-run --config apps/web/.output/server/wrangler.json
       - name: Migrations on D1 (local)
         run: pnpm exec wrangler d1 migrations apply DB --local --config apps/web/.output/server/wrangler.json
+      # The push relay (apps/push-relay): one Nitro app, built for Node and for Cloudflare. Both builds write to its
+      # .output, so the Node one is started before the Cloudflare one replaces it.
+      - name: Push relay (Node build answers its health check)
+        run: |
+          pnpm relay:build:node
+          PORT=8790 node apps/push-relay/.output/server/index.mjs > "$RUNNER_TEMP/relay.log" 2>&1 &
+          pid=$!
+          for _ in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8790/healthz 2>/dev/null && break; sleep 1; done
+          curl -fsS http://localhost:8790/healthz | grep -q '"service":"tenzi-push-relay"' || { cat "$RUNNER_TEMP/relay.log"; exit 1; }
+          kill "$pid"
+      - name: Push relay (Cloudflare build and deploy dry run)
+        run: |
+          pnpm relay:build:cloudflare
+          pnpm exec wrangler deploy --dry-run --config apps/push-relay/.output/server/wrangler.json
       - name: Documentation (fails on dead links)
         run: pnpm docs:build
 

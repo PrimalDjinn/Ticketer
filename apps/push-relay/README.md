@@ -15,7 +15,17 @@ It accepts two kinds of relay key:
   [Keys from the control plane](#keys-from-the-control-plane)).
 - **Keys you list** in `RELAY_KEYS`, for servers you give a key by hand.
 
-It runs as a Cloudflare Worker (`src/worker.ts`) or as a plain Node server (`src/node.ts`).
+It's a [Nitro](https://nitro.build) server: the same routes build into a Cloudflare Worker (`cloudflare-module`
+preset) or a Node server (`node-server` preset).
+
+| Path                    | What                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| `src/`                  | The relay itself (checking keys, the control plane, delivery), with no framework or runtime |
+| `server/routes/`        | The routes: `GET /` and `/healthz`, `POST /v1/send`, and `404` or `405` for anything else   |
+| `server/utils/relay.ts` | The relay for a request: settings from the Worker's environment or the process's            |
+| `server/node/plugin.ts` | Node only: APNs over HTTP/2, and usage reports on a timer and when the server stops         |
+| `nitro.config.ts`       | The Nitro configuration                                                                     |
+| `wrangler.jsonc`        | The Worker's name, variables and rate limiting, merged into the Cloudflare build            |
 
 ## What a server sends
 
@@ -135,17 +145,27 @@ plane's.
 
 From this folder:
 
-1. Sign in: `pnpm exec wrangler login`. Pass `--config wrangler.jsonc` to every `wrangler` command here: otherwise
-   Wrangler may pick up the web app's generated configuration in the repository root after a Cloudflare build.
+1. Sign in, and build the Worker:
+
+   ```bash
+   pnpm exec wrangler login
+   pnpm build:cloudflare
+   ```
+
+   The build writes the Worker to `.output/server/`, with its Wrangler configuration in
+   `.output/server/wrangler.json`: `wrangler.jsonc` here, plus the entry point. Pass
+   `--config .output/server/wrangler.json` to every `wrangler` command here: otherwise Wrangler may pick up the web
+   app's configuration in the repository root.
+
 2. Set the secrets:
 
    ```bash
-   pnpm exec wrangler secret put RELAY_KEY_SECRET --config wrangler.jsonc
-   pnpm exec wrangler secret put RELAY_KEYS --config wrangler.jsonc
-   pnpm exec wrangler secret put FCM_SERVICE_ACCOUNT --config wrangler.jsonc < service-account.json
-   pnpm exec wrangler secret put APNS_KEY_ID --config wrangler.jsonc
-   pnpm exec wrangler secret put APNS_TEAM_ID --config wrangler.jsonc
-   pnpm exec wrangler secret put APNS_PRIVATE_KEY --config wrangler.jsonc < AuthKey_ABC123DEFG.p8
+   pnpm exec wrangler secret put RELAY_KEY_SECRET --config .output/server/wrangler.json
+   pnpm exec wrangler secret put RELAY_KEYS --config .output/server/wrangler.json
+   pnpm exec wrangler secret put FCM_SERVICE_ACCOUNT --config .output/server/wrangler.json < service-account.json
+   pnpm exec wrangler secret put APNS_KEY_ID --config .output/server/wrangler.json
+   pnpm exec wrangler secret put APNS_TEAM_ID --config .output/server/wrangler.json
+   pnpm exec wrangler secret put APNS_PRIVATE_KEY --config .output/server/wrangler.json < AuthKey_ABC123DEFG.p8
    ```
 
    Skip `RELAY_KEY_SECRET` if you don't use the Tenzi control plane, and `RELAY_KEYS` if you only use its keys.
@@ -156,8 +176,9 @@ From this folder:
    pnpm run deploy --var CONTROL_PLANE_URL:https://tenzi.example.com
    ```
 
-   `wrangler deploy` replaces the Worker's variables with those in `wrangler.jsonc`, so pass `--var` on every
-   deploy, or keep `CONTROL_PLANE_URL` in the `vars` of your own copy of `wrangler.jsonc`. Wrangler prints the
+   `pnpm run deploy` builds the Worker again and runs `wrangler deploy` with the generated configuration.
+   `wrangler deploy` replaces the Worker's variables with those in `wrangler.jsonc`, so pass `--var` on every deploy,
+   or keep `CONTROL_PLANE_URL` in the `vars` of your own copy of `wrangler.jsonc`. Wrangler prints the
    address, for example `https://tenzi-push-relay.example.workers.dev`. Add a custom domain in the dashboard if you
    like.
 
@@ -171,19 +192,35 @@ From this folder:
 
 ## Run on Node
 
-Node 22.18 or later runs the TypeScript directly:
+Build the Node server, then start it:
 
 ```bash
 pnpm install
 cd apps/push-relay
-PORT=8787 node --env-file=relay.env src/node.ts
+pnpm build:node
+PORT=8787 node --env-file=relay.env .output/server/index.mjs
 ```
 
-`relay.env` holds the settings above (keep it out of the repository). The Node server talks HTTP/2 to APNs and keeps
-the control plane's denylist in memory. Put it behind a reverse proxy with https.
+`relay.env` holds the settings above (keep it out of the repository). `PORT` defaults to 3000 and `HOST` to every
+address. `.output/` holds everything the server needs, so you can copy it to another machine with Node 22 or later and
+start it there. The Node server talks HTTP/2 to APNs and keeps the control plane's denylist in memory. Put it behind a
+reverse proxy with https.
 
 ## Develop
 
-- `pnpm test` runs the tests, with FCM, APNs and the control plane mocked.
-- `pnpm dev` runs the Worker on `http://localhost:8787`. Point FCM and APNs at a mock with `FCM_OAUTH_URL`,
-  `FCM_API_URL` and `APNS_BASE_URL` in a `.dev.vars` file (ignored by git) or `--env-file`.
+| Command                 | What                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `pnpm test`             | The tests, with FCM, APNs and the control plane mocked                                          |
+| `pnpm typecheck`        | Types                                                                                           |
+| `pnpm dev`              | The Nitro development server on `http://localhost:8787`, with settings from `.env`              |
+| `pnpm dev:cloudflare`   | The Cloudflare build under `wrangler dev` on port 8787; add `--env-file .dev.vars` for settings |
+| `pnpm build:node`       | The Node server in `.output/` (start it with `pnpm start`)                                      |
+| `pnpm build:cloudflare` | The Worker in `.output/`, with `.output/server/wrangler.json`                                   |
+| `pnpm run deploy`       | The Cloudflare build, deployed with `wrangler deploy`                                           |
+
+Both builds write to `.output/`, so the second replaces the first. Point FCM and APNs at a mock with `FCM_OAUTH_URL`,
+`FCM_API_URL` and `APNS_BASE_URL` in `.env` (`pnpm dev`) or `.dev.vars` (`pnpm dev:cloudflare --env-file .dev.vars`),
+both ignored by git.
+
+The relay is a Nitro server like every Tenzi server: add a route in `server/routes/`, not a hand-written Worker or
+Node entry point. See [AGENTS.md](../../AGENTS.md#stack).

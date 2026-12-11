@@ -5,6 +5,19 @@ Instructions for AI coding agents (and people) changing this repository. `CLAUDE
 The repository is a pnpm + Turborepo workspace: the app is in `apps/web`, the docs in `apps/docs`, shared packages in
 `packages/`. Run `pnpm` commands from the root; they run in the right app.
 
+## Stack
+
+Use [Nitro](https://nitro.build) for servers and Vue/Nuxt with [Nuxt UI](https://ui.nuxt.com) for frontends; don't
+hand-write Worker entry points or use React.
+
+- **Servers**: Nuxt's Nitro server (`apps/web/server`), or a plain Nitro app for a server without pages
+  (`apps/push-relay`), with routes in `server/routes/` and Nitro's presets for Node and Cloudflare. Reach Worker
+  bindings through `event.context.cloudflare.env`. Test helpers and mock servers in tests are fine.
+- **Frontends**: the web app, and the desktop and mobile apps, whose pages are the web app's inside Tauri.
+
+When there's a good reason to do otherwise (a library or platform needs it, performance, something Nitro or Nuxt
+can't do), ask the owner first and explain why, rather than going ahead on your own.
+
 ## Keep the docs in step: required
 
 A change isn't done until the documentation matches it. In the **same** pull request, update every page the change
