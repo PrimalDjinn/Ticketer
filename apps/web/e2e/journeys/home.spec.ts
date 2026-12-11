@@ -630,11 +630,12 @@ test('native bearer requests without cookies use the device zone unless the acco
     })
     expect(exchanged.ok()).toBe(true)
     const { access_token } = await exchanged.json()
-    const headers = { authorization: `Bearer ${access_token}` }
-    expect((await native.storageState()).cookies).toHaveLength(0)
+    // Node fetch does not keep a cookie jar, even if the token exchange returned a Set-Cookie header.
+    const headers = { authorization: `Bearer ${access_token}`, origin: NATIVE_APP.origins[0] }
+    const queueUrl = (timeZone: string) => `${origin.origin}/api/me/queue?${new URLSearchParams({ timeZone })}`
     const get = async (timeZone: string) => {
-      const response = await native.get('/api/me/queue', { headers, params: { timeZone } })
-      expect(response.ok()).toBe(true)
+      const response = await fetch(queueUrl(timeZone), { headers })
+      expect(response.ok).toBe(true)
       return (await response.json()) as Queue
     }
     for (const zone of ['Africa/Nairobi', 'America/Los_Angeles']) {
@@ -649,8 +650,8 @@ test('native bearer requests without cookies use the device zone unless the acco
       ).ok(),
     ).toBe(true)
     expect((await get('America/Los_Angeles')).timeZone).toBe('Africa/Nairobi')
-    expect((await native.get('/api/me/queue', { headers, params: { timeZone: 'Invalid/Zone' } })).status()).toBe(400)
-    await native.post('/api/auth/logout', { headers })
+    expect((await fetch(queueUrl('Invalid/Zone'), { headers })).status).toBe(400)
+    await fetch(`${origin.origin}/api/auth/logout`, { method: 'POST', headers })
   } finally {
     await contexts.member.request.patch('/api/account', { headers: origin, data: { timeZone: null } })
     await native.dispose()
