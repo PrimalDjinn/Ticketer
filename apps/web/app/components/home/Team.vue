@@ -7,11 +7,83 @@ import { useDebounceFn, useIntervalFn } from '@vueuse/core'
  * One request (/api/me/queue), kept fresh over realtime and every minute while visible (monitors have no events).
  * Viewers see **For you**, read-only: no Take, no Acknowledge. J/K move, Enter opens, A takes.
  */
-const { staff, admin } = useAccess()
+const { staff, admin, user } = useAccess()
+const session = useUserSession()
 const toast = useToast()
-const fetched = useFetch<QueueDTO>('/api/me/queue', { key: 'home-queue', lazy: true })
-const { refresh } = fetched
-const { value: data, loading, failed, stale } = useKeptData(fetched)
+const identity = `${user.value?.id}:${user.value?.role}`
+const currentIdentity = () => `${user.value?.id}:${user.value?.role}`
+const key = `home-queue:${identity}`
+const request = useRequestFetch()
+const mentionPage = ref(1)
+const { cookiePath } = useSitePaths()
+const browserZone = useCookie<string | null>(HOME_ZONE_COOKIE, {
+  path: cookiePath,
+  sameSite: 'lax',
+  maxAge: 60 * 60 * 24 * 365,
+  encode: (value) => encodeURIComponent(value ?? ''),
+  decode: (value) => {
+    if (!value) return null
+    try {
+      return decodeURIComponent(value)
+    } catch {
+      return null
+    }
+  },
+})
+const lifetime = new AbortController()
+const app = useNuxtApp()
+const fetched = useAsyncData(
+  key,
+  async (_, { signal }) => {
+    const answer = await request<QueueDTO>('/api/me/queue', {
+      query: mentionPage.value === 1 ? undefined : { mentionPage: mentionPage.value },
+      signal: AbortSignal.any([signal, lifetime.signal]),
+    })
+    if (`${answer.owner.id}:${answer.owner.role}` !== identity || currentIdentity() !== identity) {
+      throw createError({ statusCode: 403, message: 'Account access changed' })
+    }
+    return answer
+  },
+  {
+    lazy: true,
+    watch: [mentionPage],
+    getCachedData: (key, app) => (app.isHydrating ? app.payload.data[key] : undefined),
+  },
+)
+const { value: data, loading, failed, stale, reset } = useKeptData(fetched)
+const refresh = () =>
+  !lifetime.signal.aborted && currentIdentity() === identity ? fetched.refresh({ dedupe: 'cancel' }) : Promise.resolve()
+watch(
+  () => fetched.error.value,
+  (e) => {
+    if (
+      e &&
+      [401, 403, 404].includes(e.status ?? e.statusCode ?? 0) &&
+      currentIdentity() === identity &&
+      import.meta.client
+    ) {
+      delete app.payload.data[key]
+      void session.fetch()
+    }
+  },
+)
+function discard() {
+  lifetime.abort()
+  reset()
+  fetched.clear()
+}
+watch(currentIdentity, discard, { flush: 'sync' })
+onBeforeUnmount(discard)
+onMounted(async () => {
+  const zone = homeTimeZone(null, Intl.DateTimeFormat().resolvedOptions().timeZone)
+  browserZone.value = zone
+  await nextTick()
+  // SSR has already used the hint (or UTC). A lazy client navigation uses the newly written cookie.
+  if (data.value?.followsBrowser && data.value.timeZone !== zone) void refresh()
+})
+const notifications = useNotifications()
+const readVersion = useState('notifications-read-version', () => 0)
+watch(readVersion, () => refresh())
 
 const refreshSoon = useDebounceFn(() => refresh(), 600)
 for (const type of [
@@ -57,7 +129,7 @@ const filters = computed(() =>
 )
 const needsItems = computed(() => {
   const items = sections.value?.needsYou ?? []
-  return kind.value === 'all' ? items : items.filter((x) => x.kind === kind.value)
+  return kind.value === 'all' ? items : (data.value?.byKind[kind.value] ?? [])
 })
 const needsMore = computed(() => {
   if (kind.value !== 'all') {
@@ -66,6 +138,16 @@ const needsMore = computed(() => {
   }
   return null
 })
+watch(kind, () => {
+  mentionPage.value = 1
+})
+const needsCapped = computed(() => kind.value === 'all' && needs.value.all > needsItems.value.length)
+watch(
+  () => needs.value.mention,
+  (n) => {
+    if (mentionPage.value > Math.max(1, Math.ceil(n / 25))) mentionPage.value = Math.max(1, Math.ceil(n / 25))
+  },
+)
 watch(filters, (list) => {
   if (kind.value !== 'all' && !list.some((f) => f.k === kind.value)) kind.value = 'all'
 })
@@ -86,6 +168,7 @@ const setupHidden = useCookie<'1' | null>('tenzi-home-setup-hidden', {
   maxAge: 60 * 60 * 24 * 365,
   sameSite: 'lax',
   default: () => null,
+  path: cookiePath,
 })
 const setup = computed(() => (admin.value ? (data.value?.setup ?? null) : null))
 // The checklist leads only on a first-run Home: nothing to do and nothing waiting.
@@ -93,10 +176,29 @@ const quiet = computed(
   () =>
     !!totals.value &&
     !totals.value.pages &&
+    !data.value?.servicesDown.length &&
+    !totals.value.waiting &&
+    !totals.value.comingUp &&
     !totals.value.needsYou.all &&
     !totals.value.unassignedChats &&
     !totals.value.unassignedTickets,
 )
+
+async function dismiss(item: QueueItem) {
+  if (!item.mentionId || lifetime.signal.aborted || currentIdentity() !== identity) return
+  try {
+    await $fetch(`/api/notifications/${item.mentionId}/read-mentions`, { method: 'POST' })
+    if (lifetime.signal.aborted || currentIdentity() !== identity) return
+    await Promise.all([refresh(), notifications.refresh()])
+  } catch (e) {
+    toast.add({ title: errorMessage(e), color: 'error' })
+  }
+}
+
+async function openItem(item: QueueItem) {
+  await dismiss(item)
+  if (item.to && !lifetime.signal.aborted && currentIdentity() === identity) await navigateTo(item.to)
+}
 
 // --- Take ----------------------------------------------------------------------------------------------------------
 const taking = ref<string | null>(null)
@@ -106,7 +208,10 @@ async function take(item: QueueItem) {
   try {
     await $fetch(`/api/${item.kind === 'chat' ? 'conversations' : 'tickets'}/${item.id}/take`, { method: 'POST' })
     // Open it only once it's yours.
-    await navigateTo(item.to)
+    if (!lifetime.signal.aborted && currentIdentity() === identity) {
+      await dismiss(item)
+      if (item.to && !lifetime.signal.aborted && currentIdentity() === identity) await navigateTo(item.to)
+    }
   } catch (e) {
     toast.add({ title: errorMessage(e), icon: 'i-lucide-hand', color: 'warning' })
     await refresh()
@@ -160,7 +265,14 @@ defineShortcuts({
       <div ref="root" class="mx-auto w-full max-w-6xl space-y-5">
         <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
           <p class="text-sm text-muted">
-            <NuxtTime :datetime="Date.now()" weekday="long" month="long" day="numeric" />
+            <NuxtTime
+              v-if="data"
+              :datetime="`${data.today}T00:00:00Z`"
+              time-zone="UTC"
+              weekday="long"
+              month="long"
+              day="numeric"
+            />
           </p>
           <p v-if="headline.length" class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted" data-headline>
             <NuxtLink v-for="h in headline" :key="h.label" :to="h.to" class="hover:text-highlighted">
@@ -233,8 +345,10 @@ defineShortcuts({
               "
               :loading="loading"
               @take="take"
+              @dismiss="dismiss"
+              @open="openItem"
             >
-              <template v-if="filters.length > 1" #filters>
+              <template v-if="filters.length > 1 || needsCapped" #filters>
                 <div
                   class="flex basis-full flex-wrap items-center gap-1 sm:ml-2 sm:basis-auto"
                   role="group"
@@ -263,6 +377,30 @@ defineShortcuts({
                   </UButton>
                 </div>
               </template>
+              <div v-if="needsCapped" class="px-4 py-2 text-xs text-muted">
+                Choose a kind to see more and its full list.
+              </div>
+              <div
+                v-if="kind === 'mention' && needs.mention > 25"
+                class="flex items-center justify-between gap-2 px-4 py-2"
+              >
+                <UButton
+                  label="Previous mentions"
+                  color="neutral"
+                  variant="ghost"
+                  :disabled="mentionPage === 1 || fetched.status.value === 'pending'"
+                  class="max-sm:min-h-11"
+                  @click="mentionPage--"
+                />
+                <UButton
+                  label="More mentions"
+                  color="neutral"
+                  variant="ghost"
+                  :disabled="mentionPage * 25 >= needs.mention || fetched.status.value === 'pending'"
+                  class="max-sm:min-h-11"
+                  @click="mentionPage++"
+                />
+              </div>
             </HomeQueueSection>
 
             <div class="min-w-0 space-y-5">
@@ -278,6 +416,8 @@ defineShortcuts({
                 :takeable="staff"
                 :taking="taking"
                 @take="take"
+                @dismiss="dismiss"
+                @open="openItem"
               />
               <HomeQueueSection
                 id="unassigned-tickets"
@@ -291,6 +431,8 @@ defineShortcuts({
                 :takeable="staff"
                 :taking="taking"
                 @take="take"
+                @dismiss="dismiss"
+                @open="openItem"
               />
             </div>
           </div>
@@ -307,6 +449,8 @@ defineShortcuts({
               :more="{ label: 'My tasks', to: '/my-tasks' }"
               empty="Nothing due in the next 7 days."
               :loading="loading"
+              @dismiss="dismiss"
+              @open="openItem"
             />
             <HomeQueueSection
               id="waiting"
@@ -317,8 +461,17 @@ defineShortcuts({
               :more="staff ? { label: 'Pending tickets', to: '/tickets?assignee=me&status=Pending' } : null"
               empty="Nothing is waiting on anyone else."
               :loading="loading"
+              @dismiss="dismiss"
+              @open="openItem"
               collapsible
-            />
+            >
+              <ULink
+                v-if="totals?.waiting && totals.waiting > (sections?.waiting.length ?? 0)"
+                to="/conversations?view=mine"
+                class="block px-4 py-2 text-xs text-muted max-sm:min-h-11"
+                >My chats →</ULink
+              >
+            </HomeQueueSection>
           </div>
         </template>
 

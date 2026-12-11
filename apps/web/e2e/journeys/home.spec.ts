@@ -8,7 +8,7 @@ import {
   type Browser,
   type Route,
 } from '@playwright/test'
-import { journey, roleContexts, sidebar, type Role } from '../helpers'
+import { ADMIN, PEOPLE, authFile, journey, roleContexts, sidebar, type Role } from '../helpers'
 
 /**
  * Package 3 of the UX overhaul (design/ux/decisions.md): Home. What qualifies for each list (docs/use/home.md), real
@@ -39,6 +39,9 @@ interface QueueLike {
     comingUp: number
     pages: number
   }
+  byKind: Record<string, Row[]>
+  today: string
+  timeZone: string
   setup: unknown[] | null
 }
 interface Row {
@@ -48,6 +51,8 @@ interface Row {
   title: string
   meta: string
   mentions?: number
+  mentionId?: number
+  to?: string | null
 }
 
 test.beforeAll(async ({ browser, baseURL }) => {
@@ -158,7 +163,7 @@ test('a chat needs you while its customer waits for the team; reading it or an i
   expect(keys((await queue(member)).sections.needsYou)).toContain(key)
 })
 
-test('an Open ticket needs you when it’s new or someone outside the team replied last; Pending waits on them', async () => {
+test('all assigned Open tickets need you, including a manually reopened ticket; Pending waits on them', async () => {
   const member = contexts.member.request
   // From the customer, so their comment is a reply from outside the team. (People outside the team may open 5 tickets
   // an hour; the other tests' tickets come from the team.)
@@ -166,7 +171,7 @@ test('an Open ticket needs you when it’s new or someone outside the team repli
   await assign('tickets', ticket, 'member')
   const key = `ticket:${ticket}`
   let q = await queue(member)
-  expect(q.sections.needsYou.find((r) => r.key === key)?.meta).toContain('new')
+  expect(q.sections.needsYou.find((r) => r.key === key)?.meta).toContain('Open: needs your attention')
   await comment(member, ticket, 'Which invoice number?')
   q = await queue(member)
   expect(keys(q.sections.needsYou)).not.toContain(key)
@@ -175,12 +180,29 @@ test('an Open ticket needs you when it’s new or someone outside the team repli
   // An internal note isn't a reply to them.
   await comment(member, ticket, 'Asked finance.', { internal: 'true' })
   q = await queue(member)
-  expect(q.sections.needsYou.find((r) => r.key === key)?.meta).toContain(`${names.external} replied`)
+  expect(q.sections.needsYou.find((r) => r.key === key)?.meta).toContain('Open: needs your attention')
   await contexts.admin.request.patch(`/api/tickets/${ticket}`, { data: { status: 'Pending' }, headers: origin })
   q = await queue(member)
   expect(keys(q.sections.needsYou)).not.toContain(key)
   expect(keys(q.sections.waiting)).toContain(key)
+  await comment(member, ticket, 'Team replied last')
   await contexts.admin.request.patch(`/api/tickets/${ticket}`, { data: { status: 'Open' }, headers: origin })
+  q = await queue(member)
+  expect(keys(q.sections.needsYou)).toContain(key)
+  expect(keys(q.sections.waiting)).not.toContain(key)
+})
+
+test('a copied chat with a team reply remains actionable as an Open ticket', async () => {
+  const chat = await startChat('Copied queue chat')
+  await assign('conversations', chat, 'member')
+  await say(contexts.member.request, chat, 'We need a ticket to investigate.')
+  const response = await contexts.member.request.post(`/api/conversations/${chat}/ticket`, {
+    data: { copyMessages: true },
+    headers: origin,
+  })
+  expect(response.ok()).toBe(true)
+  const { ticket } = await response.json()
+  expect(keys((await queue(contexts.member.request)).byKind.ticket!)).toContain(`ticket:${ticket.id}`)
 })
 
 test('a mention about a row already there marks it; others are one row per subject; totals count each once', async () => {
@@ -197,14 +219,44 @@ test('a mention about a row already there marks it; others are one row per subje
   const marked = q.sections.needsYou.find((r) => r.key === `ticket:${mine}`)!
   expect(marked.kind).toBe('ticket')
   expect(marked.mentions).toBe(1)
-  const mentionRows = q.sections.needsYou.filter((r) => r.key === `ticket:${other}`)
-  expect(mentionRows).toHaveLength(1)
-  expect(mentionRows[0]!.kind).toBe('mention')
-  expect(mentionRows[0]!.mentions).toBe(2)
+  expect(keys(q.sections.needsYou)).not.toContain(`ticket:${other}`)
+  const pooled = q.sections.unassignedTickets.find((r) => r.key === `ticket:${other}`)!
+  expect(pooled.mentions).toBe(2)
+  const page = pages.member
+  await page.goto('/')
+  const poolRow = row(page, 'unassigned-tickets', 'VAT on invoices')
+  await expect(poolRow).toContainText('mentioned you')
+  await poolRow.getByRole('button', { name: /^Dismiss mentions/ }).click()
+  await expect(poolRow).not.toContainText('mentioned you')
+  await expect
+    .poll(async () => (await queue(member)).sections.unassignedTickets.find((r) => r.id === other)?.mentions)
+    .toBeUndefined()
+  const mineRow = row(page, 'needs-you', 'Export to Excel drops accents')
+  await mineRow.getByRole('link').click()
+  await expect(page).toHaveURL(new RegExp(`/tickets/${mine}$`))
+  await expect
+    .poll(async () => (await queue(member)).byKind.ticket!.find((r) => r.id === mine)?.mentions)
+    .toBeUndefined()
   expect(new Set(keys(q.sections.needsYou)).size).toBe(q.sections.needsYou.length)
   expect(q.totals.needsYou.all).toBe(
     q.totals.needsYou.chat + q.totals.needsYou.ticket + q.totals.needsYou.task + q.totals.needsYou.mention,
   )
+})
+
+test('deleted-subject mentions offer dismissal instead of a dead link', async () => {
+  const ticket = await newTicket(contexts.admin.request, 'Deleted mention subject')
+  await comment(contexts.admin.request, ticket, 'Check this', { internal: 'true', mentions: ids.member })
+  expect((await contexts.admin.request.delete(`/api/tickets/${ticket}`, { headers: origin })).ok()).toBe(true)
+  const q = await queue(contexts.member.request)
+  const mention = q.byKind.mention!.find((r) => r.key === `ticket:${ticket}`)!
+  expect(mention.to).toBeNull()
+  const page = pages.member
+  await page.goto('/')
+  const item = page.locator(`[data-queue-row][data-key="ticket:${ticket}"]`)
+  await expect(item).toContainText('Item no longer available')
+  await expect(item.getByRole('link')).toHaveCount(0)
+  await item.getByRole('button', { name: /^Dismiss mentions/ }).click()
+  await expect(item).toHaveCount(0)
 })
 
 test('people outside the team and guests get no queue, pages or team data', async () => {
@@ -475,7 +527,8 @@ test('tasks: undated ones don’t crowd out due ones, Coming up is the next 7 da
   const admin = contexts.admin.request
   const created = await admin.post('/api/projects', { data: { name: 'Zeta queue', key: 'ZQ' }, headers: origin })
   expect(created.ok()).toBe(true)
-  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+  const today = (await queue(admin)).today
+  const day = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
   const task = async (title: string, dueDate?: string) => {
     const r = await admin.post('/api/projects/ZQ/tasks', {
       data: { title, assigneeId: ids.admin, ...(dueDate ? { dueDate } : {}) },
@@ -503,4 +556,93 @@ test('tasks: undated ones don’t crowd out due ones, Coming up is the next 7 da
   await pages.admin.goto('/')
   await expect(section(pages.admin, 'needs-you').getByLabel(`${q.totals.needsYou.all} in total`)).toBeVisible()
   expect(q.totals.needsYou.all).toBeGreaterThan(25)
+})
+
+test('kind filters keep a waiting chat visible even when older tasks fill the mixed excerpt', async () => {
+  const chat = await startChat('Filter independent chat')
+  await assign('conversations', chat, 'admin')
+  const page = pages.admin
+  await page.goto('/')
+  const needs = section(page, 'needs-you')
+  await expect(needs.getByRole('button', { name: /^Chats / })).toBeVisible()
+  await needs.getByRole('button', { name: /^Chats / }).click()
+  await expect(needs.locator(`[data-key="chat:${chat}"]`)).toBeVisible()
+  await expect(needs.getByRole('link', { name: 'All chats' })).toHaveAttribute('href', '/conversations?view=mine')
+  await contexts.admin.request.patch(`/api/conversations/${chat}`, { data: { status: 'closed' }, headers: origin })
+})
+
+test('account zone takes precedence over browser hint and invalid hints fall back', async () => {
+  const context = await browserRef.newContext({ storageState: authFile('member'), timezoneId: 'America/Los_Angeles' })
+  try {
+    const request = context.request
+    await context.addCookies([{ name: 'tenzi-home-zone', value: 'Invalid/Zone', url: origin.origin }])
+    expect((await queue(request)).timeZone).toBe('UTC')
+    const page = await context.newPage()
+    await page.goto('/')
+    await expect.poll(async () => (await queue(request)).timeZone).toBe('America/Los_Angeles')
+    expect((await request.patch('/api/account', { data: { timeZone: 'Africa/Nairobi' }, headers: origin })).ok()).toBe(
+      true,
+    )
+    expect((await queue(request)).timeZone).toBe('Africa/Nairobi')
+    await page.reload()
+    const q = await queue(request)
+    await expect(page.locator('time').first()).toHaveAttribute('datetime', new RegExp(`^${q.today}T00:00:00`))
+  } finally {
+    await context.request.patch('/api/account', { data: { timeZone: null }, headers: origin })
+    await context.close()
+  }
+})
+
+test('failed new-account request cannot retain the previous account queue; demotion clears it too', async () => {
+  const context = await browserRef.newContext()
+  expect((await context.request.post('/api/auth/login', { data: ADMIN, headers: origin })).ok()).toBe(true)
+  const page = await context.newPage()
+  try {
+    await page.goto('/')
+    await expect(section(page, 'needs-you')).toBeVisible()
+    const previousQueue = await (await context.request.get('/api/me/queue')).json()
+    await page.waitForLoadState('networkidle')
+    await page.getByRole('button', { name: /^Account menu/ }).click()
+    await page.getByRole('menuitem', { name: 'Sign out' }).click()
+    await expect(page).toHaveURL(/\/auth\/login/)
+    await page.route('**/api/me/queue', (r) => r.fulfill({ status: 500, json: { message: 'Unavailable' } }))
+    await page.getByLabel('Email').fill(PEOPLE.member.email)
+    await page.getByLabel('Password', { exact: true }).fill(PEOPLE.member.password)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(page.locator('[data-home-state="failed"]')).toBeVisible()
+    await expect(page.locator('[data-queue]')).toHaveCount(0)
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+    // A stale answer for the previous identity is also refused, even if its HTTP request succeeded.
+    await page.route('**/api/me/queue', (r) => r.fulfill({ json: previousQueue }))
+    const refreshedSession = page.waitForResponse((r) => r.url().includes('/api/_auth/session') && r.ok())
+    await page.locator('[data-home-state="failed"]').getByRole('button', { name: 'Try again' }).click()
+    await refreshedSession
+    await expect(page.locator('[data-home-state="failed"]')).toBeVisible()
+    await expect(page.locator('[data-queue]')).toHaveCount(0)
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+    await page.locator('[data-home-state="failed"]').getByRole('button', { name: 'Try again' }).click()
+    await expect(section(page, 'needs-you')).toHaveAttribute('data-queue-state', 'ready')
+    const admin = await browserRef.newContext()
+    try {
+      expect((await admin.request.post('/api/auth/login', { data: ADMIN, headers: origin })).ok()).toBe(true)
+      expect(
+        (await admin.request.patch(`/api/users/${ids.member}`, { data: { role: 'external' }, headers: origin })).ok(),
+      ).toBe(true)
+      // Trigger a browser-side queue refresh rather than a full reload. A read from the bell refreshes Home.
+      await page.getByRole('button', { name: /^Notifications/ }).click()
+      const clear = page.getByRole('button', { name: 'Mark all as read' })
+      await clear.click()
+      await expect(page.locator('[data-queue]')).toHaveCount(0)
+      await expect(page.getByRole('dialog', { name: 'Notifications' })).toContainText(
+        'Replies and updates on your tickets and chats',
+      )
+      await page.getByRole('dialog', { name: 'Notifications' }).getByRole('button', { name: 'Close' }).click()
+      await expect(page.getByRole('heading', { name: 'Your tickets' })).toBeVisible()
+    } finally {
+      await admin.request.patch(`/api/users/${ids.member}`, { data: { role: 'member' }, headers: origin })
+      await admin.close()
+    }
+  } finally {
+    await context.close()
+  }
 })

@@ -57,7 +57,7 @@ reason. Admins and members can. See [Page the team](/use/paging#page-the-team).
 
 **Home** shows people on the team what needs them now: a page waiting to be acknowledged, then **Needs you** beside
 **Unassigned chats** and **Unassigned tickets**, then **Coming up this week** and **Waiting on others**. A ticket
-assigned to you needs you while it's **Open** and new, or someone outside the team replied last. Select **Take** to
+assigned to you needs you while it's **Open**, including tickets you reopen by hand. Select **Take** to
 assign an unassigned ticket to yourself and open it. See [Find what needs you](/use/home).
 
 ## Find tickets

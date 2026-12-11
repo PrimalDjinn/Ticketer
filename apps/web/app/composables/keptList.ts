@@ -33,17 +33,19 @@ export function useKeptList<T>(result: { data: Ref<T[] | null | undefined>; stat
 export function useKeptData<T>(result: {
   data: Ref<T | null | undefined>
   status: Ref<AsyncDataRequestStatus>
+  error: Ref<{ status?: number; statusCode?: number } | null | undefined>
 }) {
-  const kept = shallowRef<T | null>(result.status.value === 'success' ? (result.data.value ?? null) : null)
+  const kept = shallowRef<T | null>(null)
   watch(
-    [result.data, result.status],
-    ([data, status]) => {
-      if (status === 'success' && data != null) kept.value = data
+    [result.data, result.status, result.error],
+    ([data, status, error]) => {
+      if (error && [401, 403, 404].includes(error.status ?? error.statusCode ?? 0)) kept.value = null
+      else if (status === 'success' && data != null) kept.value = data
     },
-    { immediate: true },
+    { immediate: true, flush: 'sync' },
   )
   const loading = computed(() => kept.value === null && result.status.value !== 'error')
   const failed = computed(() => kept.value === null && result.status.value === 'error')
   const stale = computed(() => kept.value !== null && result.status.value === 'error')
-  return { value: kept, loading, failed, stale }
+  return { value: kept, loading, failed, stale, reset: () => (kept.value = null) }
 }

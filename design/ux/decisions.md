@@ -179,18 +179,20 @@ touches the server), and checks the `DESIGN.md` craft list.
 - **As built** (the PR for package 3):
   - **Needs you**, one row per subject (`docs/use/home.md`):
     - a chat assigned to you, open, whose customer wrote last (reading it or an internal note isn't an answer);
-    - a ticket assigned to you, **Open**, new or with the last public comment from outside the team;
+    - a ticket assigned to you, **Open**, regardless of comment history;
     - a task assigned to you, not done, due today or overdue;
     - an unread mention; one about a listed subject marks that row instead.
-  - **Order**: Emergency, then Urgent tickets; then longest waiting (a chat since the customer's first unanswered message, a ticket since the outside reply or since it opened, a task since its due date, a mention since it was made); then by key. **Unassigned tickets** use the same urgency tiers, then oldest; **Unassigned chats** are oldest first.
-  - **Waiting on others**: Pending tickets, and Open tickets and chats where the team spoke last. So everything assigned to you is in one of the two.
-  - **Pages**: the alert shows every unacknowledged page (as the badge counts them): critical first, then those that paged you, then the oldest. Down monitors with a page of their own aren't repeated. Pages aren't rows in **Needs you**.
+  - **Order**: Emergency, then Urgent tickets; then longest waiting (a chat since the customer's first unanswered message, a ticket since its latest recorded activity or since it opened, a task since its due date, a mention since it was made); then by key. **Unassigned tickets** use the same urgency tiers, then oldest; **Unassigned chats** are oldest first.
+  - **Waiting on others**: Pending tickets and open chats where the team spoke last. So everything assigned to you is in one of the two.
+  - **Pages**: the alert shows every unacknowledged page (as the badge counts them): critical first, then personal channel status (sent, pending, held, failed), then the oldest. Down monitors with a page of their own aren't repeated. Pages aren't rows in **Needs you**.
   - **Take**: `POST /api/tickets/:id/take` and `/api/conversations/:id/take`, an update only while unassigned and open; the loser gets a 409 "Sam took it first". Taking your own again answers 200.
   - **Setup**: email and the team are needed; two-factor, a project and a monitor are optional. "Share your help page" is left out: Tenzi can't tell when it's done. Hidden per browser in a cookie, so the server renders it the same.
   - **Numbers**: one line of three links (open tickets, unassigned chats, unassigned tickets). Pending, unread chats and the median first reply went.
   - **Freshness**: realtime for tickets, comments, chats, tasks, pages and notifications, and a poll every minute while visible (monitors have no events).
   - **Customer Home**: unchanged, except that a failed request now says so instead of "No tickets yet".
   - **Playwright**: the e2e server trusts `X-Forwarded-For` (`NUXT_TRUST_PROXY=1`), so specs can act as many visitors without sharing one address's limits.
+  - **Review of #106:** SQL window counts and ordering precede the caps; each kind has an independent excerpt. Mentions fold across all sections, can be dismissed or cleared on open, and standalone mentions can be paged. The alert orders by severity and personal channel status before limiting; monitor deduplication covers all open pages. Home uses the account or browser time zone and clears retained data when identity or access changes. Setup only counts active teammates and team invitations, and follows operational work.
+  - **Follow-up (outside package 3):** demoting or suspending an assignee can leave work assigned to someone who can no longer act; reopening that work needs a consistent lifecycle rule. Take's conditional assignment is atomic, but its watcher insert, broadcast and agent-session side effects happen afterward; a retry after a partial failure may not repeat those side effects. Consider making the watcher insertion atomic with the claim in a later change.
 
 ### Package 4: Tickets (reduced)
 

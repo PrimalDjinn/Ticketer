@@ -729,7 +729,7 @@ export interface QueueItem {
   /** Short reference shown in mono: #ABC12345, WEB-12, Chat, @. */
   ref: string
   title: string
-  to: string
+  to: string | null
   /** One line of what's known: who, and why it's here. Never invented ("replied", "waiting 6 min"). */
   meta: string
   /** When it started waiting (see shared/utils/queue.ts); Home shows it relative. */
@@ -743,6 +743,7 @@ export interface QueueItem {
   unread?: number
   /** Unread mentions folded into this row (Home shows "mentioned you"); on a mention row, how many it stands for. */
   mentions?: number
+  mentionId?: number
 }
 
 /** An unacknowledged page, for Home's alert. */
@@ -752,10 +753,8 @@ export interface QueuePage {
   subject: { type: 'ticket' | 'monitor'; label: string; link: string }
   reason: string | null
   createdAt: string | number | Date
-  /** It was sent to this person (only known when a delivery exists). */
-  pagedYou: boolean
-  /** People it reached. */
-  people: number
+  /** Best known personal channel delivery, not in-app notification receipt. */
+  delivery: 'sent' | 'pending' | 'held' | 'failed' | null
 }
 
 /** One step of an admin's first setup (Home's setup row). */
@@ -771,7 +770,12 @@ export interface SetupStep {
 
 /** Home for the team: one request, kept fresh over realtime. People outside the team get a 404. */
 export interface QueueDTO {
-  /** Open pages nobody has acknowledged: critical first, then those that paged you, then oldest. */
+  owner: { id: string; role: UserRole }
+  today: string
+  timeZone: string
+  followsBrowser: boolean
+  byKind: Record<QueueItem['kind'], QueueItem[]>
+  /** Open pages nobody has acknowledged: critical first, then personal channel status, then oldest. */
   pages: QueuePage[]
   /** Monitors that are down without an unacknowledged page about them. */
   servicesDown: { id: number; name: string }[]

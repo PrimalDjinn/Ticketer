@@ -8,12 +8,12 @@ definePageMeta({
     },
   ],
 })
-const { internal, registered } = useAccess()
+const { internal, registered, user } = useAccess()
 useSeoMeta({ title: () => (!registered.value ? undefined : 'Home') })
 </script>
 
 <template>
   <HomePublic v-if="!registered" />
-  <HomeTeam v-else-if="internal" />
+  <HomeTeam v-else-if="internal" :key="`${user?.id}:${user?.role}`" />
   <HomeCustomer v-else />
 </template>

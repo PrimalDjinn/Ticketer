@@ -79,7 +79,7 @@ Tick each box. Note any extra click, wrong turn, or anything that reads wrong, w
 - [ ] Acknowledge a page in 1 click: **Acknowledge** in the alert at the top. The Paging badge drops.
 - [ ] **Needs you** is right: a chat whose customer wrote last is there; reply publicly and it moves to **Waiting on
       others** (open it: it starts closed). An internal note doesn't move it.
-- [ ] A ticket assigned to you is there while it's new or the customer replied last; an **Urgent** one comes first,
+- [ ] A ticket assigned to you is there while it's Open, even after manually reopening it; an **Urgent** one comes first,
       with the word **Urgent**.
 - [ ] A task due today or overdue is there, with its date; one due in 3 days is under **Coming up this week**; one
       without a date is on **My tasks** only.

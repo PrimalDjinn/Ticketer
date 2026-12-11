@@ -15,14 +15,14 @@ export function clearPersonalState() {
   useState<unknown[]>('direct-chats').value = []
   useState<string | null>('direct-chats-for').value = null
   useState<ConversationStats>('support-inbox-stats').value = { open: 0, unassigned: 0, mine: 0, unread: 0 }
-  clearNuxtData(['settings-plan'])
+  clearNuxtData((key) => key === 'settings-plan' || key.startsWith('home-queue'))
 }
 
 /** Call from the shell: clears the state when it belongs to another account than the one signed in now. */
 export function usePersonalStateOwner() {
   const { user } = useUserSession()
   const owner = useState<string | null>('personal-state-owner', () => null)
-  const id = () => user.value?.id ?? null
+  const id = () => (user.value ? `${user.value.id}:${user.value.role}` : null)
   function claim() {
     if (owner.value === id()) return false
     clearPersonalState()

@@ -21,7 +21,12 @@ const props = defineProps<{
   /** Starts closed; the header opens it (Waiting on others). */
   collapsible?: boolean
 }>()
-const emit = defineEmits<{ take: [item: QueueItem]; focus: [item: QueueItem] }>()
+const emit = defineEmits<{
+  take: [item: QueueItem]
+  focus: [item: QueueItem]
+  dismiss: [item: QueueItem]
+  open: [item: QueueItem]
+}>()
 defineSlots<{ filters?: () => unknown; default?: () => unknown }>()
 
 const expanded = ref(false)
@@ -32,6 +37,21 @@ const KIND = {
   task: { icon: 'i-lucide-square-check-big', label: 'Task' },
   mention: { icon: 'i-lucide-at-sign', label: 'Mention' },
 } as const
+function openMention(event: MouseEvent, item: QueueItem) {
+  if (
+    !item.to ||
+    !item.mentions ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.button !== 0
+  )
+    return
+  event.preventDefault()
+  emit('open', item)
+}
+const link = resolveComponent('NuxtLink')
 const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
 </script>
 
@@ -40,7 +60,7 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
     class="overflow-hidden rounded-[10px] border border-default bg-default"
     :aria-labelledby="`q-${id}`"
     :data-queue="id"
-    :data-queue-state="loading ? 'loading' : failed ? 'failed' : items.length ? 'ready' : 'empty'"
+    :data-queue-state="loading ? 'loading' : failed ? 'failed' : items.length || total ? 'ready' : 'empty'"
   >
     <header
       class="flex flex-wrap items-center gap-x-2 gap-y-1 border-default px-4 py-2.5"
@@ -88,7 +108,8 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
         <UIcon name="i-lucide-cloud-off" class="size-4" /> Couldn’t load this list.
       </p>
       <p v-else-if="!items.length" class="flex items-center gap-2 px-4 py-5 text-sm text-dimmed">
-        <UIcon name="i-lucide-check" class="size-4" /> {{ empty }}
+        <UIcon name="i-lucide-check" class="size-4" />
+        {{ total ? 'More items are available in the full list.' : empty }}
       </p>
       <ul v-else class="divide-y divide-default">
         <li
@@ -104,10 +125,12 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
             class="absolute inset-y-1.5 left-0 w-0.5 rounded-r bg-error"
             aria-hidden="true"
           />
-          <NuxtLink
-            :to="item.to"
+          <component
+            :is="item.to ? link : 'div'"
+            :to="item.to ?? undefined"
+            @click.capture="openMention($event, item)"
             class="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 pl-4 outline-none hover:bg-muted focus-visible:bg-muted max-sm:min-h-14"
-            data-queue-link
+            :data-queue-link="item.to ? '' : undefined"
             @focus="emit('focus', item)"
           >
             <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-elevated text-muted">
@@ -159,7 +182,17 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
             >
               <NuxtTime v-if="item.kind !== 'task'" :datetime="item.at" relative relative-style="narrow" />
             </span>
-          </NuxtLink>
+          </component>
+          <UButton
+            v-if="item.mentions"
+            icon="i-lucide-check"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            :aria-label="`Dismiss mentions on ${item.title}`"
+            class="max-sm:size-11"
+            @click="emit('dismiss', item)"
+          />
           <div v-if="takeable && (item.kind === 'chat' || item.kind === 'ticket')" class="shrink-0 pr-3">
             <UButton
               size="sm"

@@ -53,8 +53,10 @@ async function acknowledge() {
         <p class="text-error/90">
           {{ pageSeverityMeta[first.severity].label }} page,
           <NuxtTime :datetime="first.createdAt" relative />
-          <template v-if="first.pagedYou"> · it paged you</template>
-          <template v-else-if="first.people === 0"> · it reached nobody</template>
+          <template v-if="first.delivery === 'sent'"> · sent to your paging channel</template>
+          <template v-else-if="first.delivery === 'pending'"> · your delivery is pending</template>
+          <template v-else-if="first.delivery === 'held'"> · your delivery is held</template>
+          <template v-else-if="first.delivery === 'failed'"> · your delivery failed</template>
           <template v-if="first.reason"> · {{ first.reason }}</template>
           <template v-if="others"> · {{ others }} more {{ others === 1 ? 'page waits' : 'pages wait' }}</template>
           <template v-if="downText"> · Also: {{ downText }}</template>

@@ -79,6 +79,8 @@ You can't change your email here when:
    device you're using.
 2. Select **Save profile**.
 
+Home uses this time zone to decide which tasks are due today or coming up this week.
+
 ## Turn on two-factor sign-in
 
 With two-factor sign-in, a stolen password isn't enough to get into your account: after your password, Tenzi asks

@@ -31,38 +31,41 @@ Home updates by itself as things change, and checks for down services every minu
 
 **Needs you** lists one row per ticket, chat or task:
 
-| Item    | It needs you when                                                                                                                   | It leaves when                                                   |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Chat    | It's assigned to you, open, and the customer wrote last. Reading it, or an internal note, isn't an answer.                          | You or a teammate reply, or it's closed                          |
-| Ticket  | It's assigned to you, **Open**, and new (no public reply yet) or someone outside the team replied last. Internal notes don't count. | Someone on the team replies publicly, or it's no longer **Open** |
-| Task    | It's assigned to you, not done, and due today or overdue                                                                            | It's done, or its due date moves past today                      |
-| Mention | Someone @mentioned you and you haven't read the notification                                                                        | You read it                                                      |
+| Item    | It needs you when                                                                                          | It leaves when                              |
+| ------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Chat    | It's assigned to you, open, and the customer wrote last. Reading it, or an internal note, isn't an answer. | You or a teammate reply, or it's closed     |
+| Ticket  | It's assigned to you and **Open**, including a ticket reopened by hand.                                    | It's no longer **Open** or assigned to you  |
+| Task    | It's assigned to you, not done, and due today or overdue                                                   | It's done, or its due date moves past today |
+| Mention | Someone @mentioned you and you haven't read the notification                                               | You read it                                 |
 
-A mention about a ticket, chat or task that's already in the list marks that row with **mentioned you** instead of
-adding a row. Several mentions about the same other item make one row.
+A mention about a ticket, chat or task already in any Home list marks that row with **mentioned you** instead of
+adding a row. Several mentions about the same other item make one row. Open the row or select **Dismiss mentions**
+to mark its mentions as read. If the item was deleted, you can still dismiss the mention.
 
 The order:
 
 1. **Emergency** tickets, then **Urgent** tickets. Urgency shows as a flame with the word.
 2. Everything else, longest waiting first: a chat since the customer's first unanswered message, a ticket since the
-   reply from outside the team (or since it opened), a task since its due date, a mention since it was made.
+   latest recorded ticket activity (or since it opened), a task since its due date, a mention since it was made.
 
 A task's due date is shown in its row (**Overdue since** and the date, **Due today**). It's a separate signal from a
 ticket's urgency. Tasks without a due date aren't on Home; find them under **My tasks**.
 
 Select **Chats**, **Tickets**, **Tasks** or **Mentions** next to the title to see one kind. The count beside each is
-its total.
+its total. Each kind shows its own first 25 rows. Use the full-list link for chats, tickets or tasks,
+or **More mentions** and **Previous mentions** to browse mentions.
 
 ## The other lists
 
-| List                    | What's in it                                                                          | Order                                        |
-| ----------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Unassigned chats**    | Open chats nobody is assigned to                                                      | Oldest first                                 |
-| **Unassigned tickets**  | **Open** tickets nobody is assigned to                                                | **Emergency**, **Urgent**, then oldest first |
-| **Coming up this week** | Your tasks due in the next 7 days, after today                                        | By due date                                  |
-| **Waiting on others**   | Your **Pending** tickets, and your open tickets and chats where the team replied last | Longest waiting first                        |
+| List                    | What's in it                                                        | Order                                        |
+| ----------------------- | ------------------------------------------------------------------- | -------------------------------------------- |
+| **Unassigned chats**    | Open chats nobody is assigned to                                    | Oldest first                                 |
+| **Unassigned tickets**  | **Open** tickets nobody is assigned to                              | **Emergency**, **Urgent**, then oldest first |
+| **Coming up this week** | Your tasks due in the next 7 days, after today                      | By due date                                  |
+| **Waiting on others**   | Your **Pending** tickets and open chats where the team replied last | Longest waiting first                        |
 
-Days follow the server's calendar (UTC), as task reminders do.
+Today follows your time zone in **Account** > **Profile**, or your browser's zone when you follow the browser.
+Until your browser supplies its zone, Home uses UTC. Due dates remain calendar dates; they don't shift at daylight saving changes.
 
 ## Take a chat or ticket
 
@@ -79,8 +82,8 @@ With the keyboard, move to a row and press <kbd>A</kbd>.
 ## Acknowledge a page
 
 When a page is waiting, the alert at the top of Home shows the first one: critical pages first, then the ones that
-paged you, then the oldest. It says how long ago it opened, whether it paged you or reached nobody, and how many other
-pages wait. Services that are down without a page of their own are listed after it.
+have a personal channel delivery (sent, pending, held, then failed), then the oldest. It shows the known delivery
+status, how long ago it opened and how many other pages wait. In-app notifications are separate from channel delivery. Services that are down without a page of their own are listed after it.
 
 1. Select **Acknowledge**. The rest of the team sees that you have it, as from [any other place](/use/paging#acknowledge-a-page).
 
@@ -91,13 +94,13 @@ Viewers see the alert without **Acknowledge**.
 
 Admins see setup while email isn't set up or nobody else is on the team yet:
 
-| Step                           | Needed                                                  | Where                                |
-| ------------------------------ | ------------------------------------------------------- | ------------------------------------ |
-| **Set up email**               | Yes                                                     | **Settings** > **Email**             |
-| **Invite your team**           | Yes: someone else on the team, or an invitation waiting | **People**                           |
-| **Turn on two-factor sign-in** | Optional                                                | **Account** > **Two-factor sign-in** |
-| **Create a project**           | Optional                                                | **Projects**                         |
-| **Add a monitor**              | Optional                                                | **Monitoring**                       |
+| Step                           | Needed                                                        | Where                                |
+| ------------------------------ | ------------------------------------------------------------- | ------------------------------------ |
+| **Set up email**               | Yes                                                           | **Settings** > **Email**             |
+| **Invite your team**           | Yes: another active teammate, or an unexpired team invitation | **People**                           |
+| **Turn on two-factor sign-in** | Optional                                                      | **Account** > **Two-factor sign-in** |
+| **Create a project**           | Optional                                                      | **Projects**                         |
+| **Add a monitor**              | Optional                                                      | **Monitoring**                       |
 
 On a new workspace with nothing to do yet, setup comes first, as a checklist. Once there's work, it's one line below
 the lists, with the next step. Select **Hide** to hide it; it stays hidden for you on this browser. **Show setup**, at
@@ -106,7 +109,7 @@ the bottom of Home, brings it back. It disappears when the needed steps are done
 ## When Home can't load
 
 If Home can't load your work, it says **Couldn't load your work** with **Try again**, never "Nothing is waiting on
-you". If a later refresh fails, Home keeps what it showed and says **This may be out of date**.
+you". If a later refresh fails, Home keeps what it showed and says **This may be out of date**. If your account or access changes, Home clears the previous queue.
 
 ## Keyboard
 

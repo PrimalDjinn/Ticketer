@@ -30,15 +30,6 @@ export function reminderScheduleText(settings: ReminderSettings) {
   return `${String(settings.hour).padStart(2, '0')}:00 (${settings.timeZone})`
 }
 
-/** The calendar date (YYYY-MM-DD) and hour at `now` in a time zone. */
-export function zonedNow(now: Date, timeZone: string) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
-      .formatToParts(now)
-      .map((p) => [p.type, p.value]),
-  )
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) }
-}
 
 function addDays(date: string, days: number) {
   const d = new Date(`${date}T00:00:00Z`)
