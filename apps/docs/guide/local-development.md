@@ -6,6 +6,12 @@ deployment targets.
 The repository is a pnpm workspace: the app is in `apps/web` and these docs in `apps/docs`. Run the commands on this
 page from the repository root; they run in the right app.
 
+Use [Nitro](https://nitro.build) for servers and Vue/Nuxt with Nuxt UI for frontends; don't hand-write Worker entry
+points or use React. The app's server is Nuxt's Nitro server, and the push relay (`apps/push-relay`) is a plain Nitro
+app. When there's a good reason to do otherwise (a library or platform needs it, performance, something Nitro or Nuxt
+can't do), ask the owner first and explain why. See
+[Stack](https://github.com/ChibaLLC/tenzi/blob/main/AGENTS.md#stack) in `AGENTS.md`.
+
 ## Before you begin
 
 - Node.js 22 or later.
@@ -78,7 +84,7 @@ Both builds write to `apps/web/.output/`, so the second build replaces the first
 | `pnpm lint` | [oxlint](https://oxc.rs/docs/guide/usage/linter) on the code, `v-html` in Vue templates, and file naming (below) |
 | `pnpm format:check` | That files your branch adds are formatted with Prettier. `pnpm format` formats them. |
 | `pnpm typecheck` | Types, with `vue-tsc` |
-| `pnpm test` | Unit tests (Vitest, `*.test.ts` in `apps/web`) and the tests of the repository scripts |
+| `pnpm test` | Unit tests (Vitest, `*.test.ts` in `apps/web`, `apps/push-relay` and `packages/`) and the tests of the repository scripts |
 | `pnpm e2e` | The support journey in a real browser, against the Node build (below) |
 | `pnpm syncpack` | That every app asks for the same version of a shared dependency |
 
@@ -159,6 +165,21 @@ Set `SKIP_INSTALL_SIMPLE_GIT_HOOKS=1` before `pnpm install` to leave your hooks 
 to skip them for one commit.
 
 `pnpm knip` lists unused files and dependencies. It isn't part of CI; check what it finds before you remove anything.
+
+## Work on the push relay
+
+The push relay (`apps/push-relay`) sends pushes from Tenzi servers to FCM and APNs. It's a Nitro app with its routes in
+`apps/push-relay/server/routes/`, built for Cloudflare Workers or for Node from the same code:
+
+```bash
+pnpm --filter @tenzi/push-relay dev                # Nitro's development server on http://localhost:8787
+pnpm --filter @tenzi/push-relay test               # its tests, with FCM, APNs and the control plane mocked
+pnpm --filter @tenzi/push-relay build:node         # a Node server in apps/push-relay/.output/
+pnpm --filter @tenzi/push-relay build:cloudflare   # a Worker in apps/push-relay/.output/, with its wrangler.json
+```
+
+Its settings, and how to deploy it, are in
+[its README](https://github.com/ChibaLLC/tenzi/blob/main/apps/push-relay/README.md).
 
 ## Work on these docs
 
