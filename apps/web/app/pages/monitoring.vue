@@ -15,7 +15,10 @@ definePageMeta({
         const { tab: _tab, ...query } = to.query
         return navigateTo({ path: '/paging', query }, { redirectCode: 301 })
       }
-      // The others depend on who you are, so they're temporary: a browser mustn't keep one person's redirect.
+      if (tab !== 'channels' && tab !== 'paging') return
+      // The others depend on who you are, so they're temporary and never stored: a browser or a shared cache mustn't
+      // keep one person's redirect for the next.
+      if (import.meta.server) useResponseHeader('cache-control').value = 'private, no-store'
       const admin = !!useUserSession().user.value?.isAdmin
       if (tab === 'channels') return navigateTo(admin ? '/settings/alert-channels' : { path: '/paging', hash: '#channels' }, { redirectCode: 302 })
       if (tab === 'paging') return navigateTo(admin ? '/settings/paging' : '/paging', { redirectCode: 302 })

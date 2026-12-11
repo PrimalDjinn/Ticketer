@@ -1,7 +1,8 @@
 /**
  * Scrolls to the section the URL's anchor names (`#paging`), and to `fallback` (or nowhere) without one. Pages scroll
  * inside their dashboard panel, which the router's own scrolling doesn't reach, and some sections load after the page:
- * look for the section for up to two seconds. A newer jump cancels an older lookup.
+ * look for the section for up to two seconds. A newer jump cancels an older lookup. Returns `scroll`, for a jump to the
+ * section the anchor already names (the anchor doesn't change, so nothing else would scroll).
  */
 export function useScrollToHash(fallback?: string) {
   const route = useRoute()
@@ -20,4 +21,5 @@ export function useScrollToHash(fallback?: string) {
   }
   onMounted(() => route.hash && scroll())
   watch(() => route.hash, scroll)
+  return { scroll }
 }

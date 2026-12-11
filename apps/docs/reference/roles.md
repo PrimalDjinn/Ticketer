@@ -87,7 +87,7 @@ which task a reply was posted from.
 | Add, install, turn off and uninstall apps | Yes | No | No | No | No |
 | Add, change and turn off automations | Yes | No | No | No | No |
 | Set up and turn on AI | Yes | No | No | No | No |
-| See monitors and alert channels | Yes | Yes | Yes | No | No |
+| See monitors and alert channels (members and viewers: names, types and whether they work, not where they go) | Yes | Yes | Yes | No | No |
 | Add and change monitors and alert channels | Yes | No | No | No | No |
 | Choose which urgent tickets page alert channels, the paging limits and the heartbeat (**Settings** > **Paging settings**) | Yes | No | No | No | No |
 | Set up the Telegram bot, reminders, escalation and personal channel rules; see and unlink people's channels (**Settings** > **Paging settings**) | Yes | No | No | No | No |

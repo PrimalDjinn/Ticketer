@@ -51,7 +51,9 @@ resolves. **Paging**, in the sidebar under **Operations**, lists every page that
 ## Add an alert channel
 
 Alert channels are under **Settings** > **Alert channels** (they used to be a tab on **Monitoring**; old links still
-work). Admins, members and viewers see the list, read-only, under **Paging** > **Where alerts go**.
+work). Members and viewers see the list, read-only, under **Paging** > **Where alerts go**: each channel's name, type,
+whether it's on, which tickets it takes, and whether its last delivery failed. They don't see where a channel goes
+(addresses, numbers, chat IDs or URLs) or why a delivery failed; only admins do.
 
 Go to **Settings** > **Alert channels** and select **Add channel**. Choose the **Type**, and enter what it needs:
 
@@ -72,8 +74,12 @@ Keys and tokens are stored encrypted and never shown again. To change where a ch
 the old one.
 
 Select **Send test** to check a channel, then **Monitor alert** or **Urgent ticket page**. The ticket page is an
-example Emergency ticket at the channel's content level. A failed attempt shows under the channel with the reason. The
-switch turns a channel off without removing it.
+example Emergency ticket at the channel's content level. A failed attempt shows under the channel with a short reason:
+the HTTP status and a few words, with addresses, numbers, links and tokens left out. The switch turns a channel off
+without removing it.
+
+To delete a channel, select the bin icon, then **Delete channel**. The channel stops getting both monitor alerts and
+urgent-ticket alerts; monitors that used it keep their other channels.
 
 An alert says which monitor is down, since when, and why. When it's back up, the alert says for how long it was down.
 

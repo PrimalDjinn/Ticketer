@@ -23,13 +23,20 @@ interface Timeline {
 }
 const data = ref<Timeline | null>(null)
 const failed = ref('')
+// Each load has a number; only the latest one's answer counts, so a slow answer for an earlier page can't replace the
+// page someone opened since.
+let latest = 0
 async function load() {
-  if (!props.pageId) return
+  const id = props.pageId
+  if (!id) return
+  const n = ++latest
   failed.value = ''
+  if (data.value && data.value.page.id !== id) data.value = null
   try {
-    data.value = await $fetch<Timeline>(`/api/pages/${props.pageId}`)
+    const answer = await $fetch<Timeline>(`/api/pages/${id}`)
+    if (n === latest) data.value = answer
   } catch (e) {
-    failed.value = errorMessage(e)
+    if (n === latest) failed.value = errorMessage(e)
   }
 }
 watch(

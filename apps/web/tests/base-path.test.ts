@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'vitest'
 import {
   absoluteSiteUrl,
+  appPathOf,
   basePathLabel,
   cookiePathFor,
   joinBasePath,
@@ -168,4 +169,11 @@ test('builds the Content-Security-Policy', () => {
   assert.equal(parseCspMode(''), 'enforce')
   assert.equal(parseCspMode('Report-Only'), 'report-only')
   assert.equal(parseCspMode('off'), 'off')
+})
+
+test('push links keep their query and hash, without the base path', () => {
+  assert.equal(appPathOf('https://example.com/acme/paging?page=pg_1', '/acme'), '/paging?page=pg_1')
+  assert.equal(appPathOf('https://example.com/paging?page=pg_1#x', '/'), '/paging?page=pg_1#x')
+  assert.equal(appPathOf('https://example.com/acme', '/acme/'), '/')
+  assert.equal(appPathOf('https://example.com/acmex/tickets/1', '/acme'), '/acmex/tickets/1')
 })

@@ -11,6 +11,9 @@ import {
 /** The first account on the fresh database (e2e/auth.setup.ts creates it). */
 export const ADMIN = { email: 'e2e-admin@example.com', password: 'e2e-password-123' }
 
+/** The managed-mode server's admin (e2e/serve-managed.mjs registers it before switching to managed mode). */
+export const MANAGED_ADMIN = { email: 'e2e-owner@example.com', password: 'e2e-password-123' }
+
 export type Role = 'admin' | 'member' | 'viewer' | 'external'
 export const PEOPLE: Record<Exclude<Role, 'admin'>, { email: string; name: string; password: string }> = {
   member: { email: 'e2e-member@example.com', name: 'e2e_member', password: 'e2e-password-123' },

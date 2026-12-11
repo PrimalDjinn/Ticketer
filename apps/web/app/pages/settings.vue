@@ -55,7 +55,7 @@ const pickerItems = computed(() =>
           :model-value="String(current.to)"
           :items="pickerItems"
           :icon="current.icon as string"
-          class="my-1.5 w-full sm:w-72"
+          class="my-1.5 w-full max-sm:min-h-11 sm:w-72"
           aria-label="Settings section"
           @update:model-value="(to) => navigateTo(String(to))"
         />

@@ -8,11 +8,19 @@ const { clear } = useUserSession()
 const { data, refresh } = await useFetch<AccountDTO & { emailChange: { blocker: string | null } }>('/api/account')
 
 // Links and the command palette open sections by anchor (/account#paging, #security, #devices…); no anchor is the top.
-useScrollToHash('profile')
+const { scroll } = useScrollToHash('profile')
 
 // The section index: a side list on wide screens, a menu at the top on phones. Each entry is an anchor, so links
 // (Account › Paging in docs and messages) and the account menu land on the same places.
 const route = useRoute()
+// The anchor never reaches the server, so the first render (and hydration) is for Profile; the real one follows after
+// mounting. Read straight away, the icon would keep the server's (hydration doesn't fix attributes).
+const hash = ref('')
+onMounted(() => (hash.value = route.hash))
+watch(
+  () => route.hash,
+  (h) => (hash.value = h),
+)
 const sections = computed(() =>
   [
     { id: 'profile', label: 'Profile', icon: 'i-lucide-user' },
@@ -23,9 +31,13 @@ const sections = computed(() =>
     ...(data.value?.user.isInternal ? [{ id: 'tokens', label: 'Access tokens', icon: 'i-lucide-key' }] : []),
     { id: 'password', label: 'Password', icon: 'i-lucide-lock' },
     { id: 'delete', label: 'Delete account', icon: 'i-lucide-user-x' },
-  ].map((x) => ({ ...x, to: `#${x.id}`, active: (route.hash.slice(1) || 'profile') === x.id })),
+  ].map((x) => ({ ...x, to: `#${x.id}`, active: (hash.value.slice(1) || 'profile') === x.id })),
 )
 const current = computed(() => sections.value.find((x) => x.active) ?? sections.value[0]!)
+function jumpTo(id: string) {
+  if (route.hash === `#${id}`) scroll()
+  else navigateTo({ hash: `#${id}` })
+}
 
 const confirmOpen = ref(false)
 const deleteTickets = ref(false)
@@ -172,6 +184,17 @@ async function remove() {
   <UDashboardPanel id="account">
     <template #header>
       <AppNavbar title="Account" />
+      <!-- Phones and tablets: the section menu stays in the header, so it's there wherever you've scrolled to. -->
+      <UDashboardToolbar v-if="data" class="lg:hidden">
+        <USelect
+          :model-value="current.id"
+          :items="sections.map((x) => ({ label: x.label, value: x.id, icon: x.icon }))"
+          :icon="current.icon"
+          class="my-1.5 w-full max-sm:min-h-11 sm:w-72"
+          aria-label="Go to a section"
+          @update:model-value="(id) => jumpTo(String(id))"
+        />
+      </UDashboardToolbar>
     </template>
     <template #body>
       <div v-if="data" class="mx-auto flex w-full max-w-4xl gap-10">
@@ -179,15 +202,6 @@ async function remove() {
           <UNavigationMenu :items="sections" orientation="vertical" highlight />
         </nav>
         <div class="min-w-0 max-w-2xl flex-1 space-y-10">
-        <!-- Phones and tablets: jump to a section -->
-        <USelect
-          :model-value="current.id"
-          :items="sections.map((x) => ({ label: x.label, value: x.id, icon: x.icon }))"
-          :icon="current.icon"
-          class="w-full lg:hidden"
-          aria-label="Go to a section"
-          @update:model-value="(id) => navigateTo({ hash: `#${id}` })"
-        />
         <AccountProfile :account="data" @changed="refresh" />
 
         <section v-if="notif" id="notifications" class="scroll-mt-4 space-y-4">

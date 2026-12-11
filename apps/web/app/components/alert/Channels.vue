@@ -7,10 +7,10 @@
 const props = defineProps<{ editable?: boolean }>()
 
 const toast = useToast()
-const { data: channels, refresh } = await useFetch<AlertChannelDTO[]>('/api/alert-channels', {
-  key: 'alert-channels',
-  default: () => [],
-})
+const fetched = await useFetch<AlertChannelDTO[]>('/api/alert-channels', { key: 'alert-channels-view' })
+const { refresh } = fetched
+// Loading, failed, out of date after a failed refresh, or a real (maybe empty) list.
+const { items: channels, loading, failed, stale, empty } = useKeptList(fetched)
 
 const typeItems = Object.entries(alertChannelTypes).map(([value, t]) => ({ value, label: t.label, icon: t.icon }))
 const ticketRuleItems = CHANNEL_TICKET_RULES.map((value) => ({ value, label: channelTicketRuleMeta[value].label }))
@@ -160,8 +160,31 @@ useCreateIntent(openAdd, () => !!props.editable)
       :close="true"
       @update:open="shownSecret = null"
     />
+    <!-- Loading: the shape of the list, not an empty state. -->
+    <div v-if="loading" class="space-y-2" data-channels-state="loading" aria-busy="true">
+      <USkeleton v-for="n in 2" :key="n" class="h-14 w-full" />
+    </div>
+    <UAlert
+      v-else-if="failed"
+      data-channels-state="failed"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      title="Alert channels couldn’t be loaded"
+      description="This isn’t the same as having none. Try again in a moment."
+      :actions="[
+        {
+          label: 'Try again',
+          color: 'neutral',
+          variant: 'outline',
+          class: 'max-sm:min-h-11',
+          onClick: () => refresh(),
+        },
+      ]"
+    />
     <UEmpty
-      v-if="!channels.length"
+      v-else-if="empty"
+      data-channels-state="empty"
       variant="outline"
       icon="i-lucide-bell-ring"
       title="No alert channels yet"
@@ -170,76 +193,108 @@ useCreateIntent(openAdd, () => !!props.editable)
           ? 'Add Slack, Mattermost, email, WhatsApp, ntfy, a webhook or any HTTP request.'
           : 'An admin adds them under Settings > Alert channels.'
       "
-      :actions="editable ? [{ label: 'Add channel', icon: 'i-lucide-plus', class: 'max-sm:min-h-11', onClick: openAdd }] : []"
+      :actions="
+        editable ? [{ label: 'Add channel', icon: 'i-lucide-plus', class: 'max-sm:min-h-11', onClick: openAdd }] : []
+      "
     />
-    <ul v-else class="divide-y divide-default rounded-lg border border-default">
-      <li v-for="c in channels" :key="c.id" class="flex flex-wrap items-center gap-3 p-3">
-        <UIcon :name="alertChannelTypes[c.type].icon" class="size-5 text-muted" />
-        <div class="min-w-0 flex-1">
-          <p class="font-medium text-highlighted">
-            {{ c.name }}
-            <span class="text-sm font-normal text-muted">· {{ alertChannelTypes[c.type].label }} · {{ c.target }}</span>
-            <UBadge v-if="!c.enabled" label="Off" color="neutral" variant="subtle" size="sm" class="ml-1" />
-          </p>
-          <p v-if="c.lastError" class="flex items-center gap-1 text-sm text-error">
-            <UIcon name="i-lucide-circle-alert" class="size-4 shrink-0" />Last attempt failed: {{ c.lastError }}
-          </p>
-          <p v-else-if="c.lastSentAt" class="text-xs text-muted">
-            Last sent <NuxtTime :datetime="c.lastSentAt" relative />
-          </p>
-          <p v-if="!editable" class="text-xs text-muted">
-            Tickets: {{ channelTicketRuleMeta[c.tickets].label.toLowerCase()
-            }}<template v-if="c.tickets !== 'off'">
-              · {{ channelContentLevelMeta[c.contentLevel].label }} content</template
-            >
-          </p>
-        </div>
-        <!-- The controls get their own line, so the channel's name and address keep theirs. -->
-        <div v-if="editable" class="flex w-full flex-wrap items-center gap-2 pl-8">
-          <USelect
-            :model-value="c.tickets"
-            :items="ticketRuleItems"
-            size="sm"
-            class="w-56"
-            :aria-label="`Tickets ${c.name} gets`"
-            @update:model-value="(v) => update(c, { tickets: v as ChannelTicketRule })"
-          />
-          <USelect
-            v-if="c.tickets !== 'off'"
-            :model-value="c.contentLevel"
-            :items="contentLevelItems"
-            size="sm"
-            class="w-32"
-            :aria-label="`How much of a ticket ${c.name} gets`"
-            @update:model-value="(v) => update(c, { contentLevel: v as ChannelContentLevel })"
-          />
-          <UDropdownMenu :items="testItems(c)">
+    <template v-else>
+      <UAlert
+        v-if="stale"
+        data-channels-state="stale"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-refresh-cw-off"
+        title="This list may be out of date"
+        description="The last refresh failed, so these are the channels from before."
+        :actions="[
+          {
+            label: 'Try again',
+            color: 'neutral',
+            variant: 'outline',
+            class: 'max-sm:min-h-11',
+            onClick: () => refresh(),
+          },
+        ]"
+      />
+      <ul class="divide-y divide-default rounded-lg border border-default" data-channels-state="ready">
+        <li v-for="c in channels" :key="c.id" class="flex flex-wrap items-center gap-3 p-3" data-channel>
+          <UIcon :name="alertChannelTypes[c.type].icon" class="size-5 text-muted" />
+          <div class="min-w-0 flex-1">
+            <p class="font-medium text-highlighted">
+              {{ c.name }}
+              <span class="text-sm font-normal text-muted"
+                >· {{ alertChannelTypes[c.type].label }}<template v-if="c.target"> · {{ c.target }}</template></span
+              >
+              <UBadge v-if="!c.enabled" label="Off" color="neutral" variant="subtle" size="sm" class="ml-1" />
+            </p>
+            <!-- Admins see why (cleaned of anything private); the rest of the team only that it failed. -->
+            <p v-if="c.failing" class="flex items-center gap-1 text-sm text-error">
+              <UIcon name="i-lucide-circle-alert" class="size-4 shrink-0" />
+              <template v-if="c.lastError">Last attempt failed: {{ c.lastError }}</template>
+              <template v-else>The last delivery failed. An admin can see why.</template>
+            </p>
+            <p v-else-if="c.lastSentAt" class="text-xs text-muted">
+              Last sent <NuxtTime :datetime="c.lastSentAt" relative />
+            </p>
+            <p v-if="!editable" class="text-xs text-muted">
+              Tickets: {{ channelTicketRuleMeta[c.tickets].label.toLowerCase()
+              }}<template v-if="c.tickets !== 'off'">
+                · {{ channelContentLevelMeta[c.contentLevel].label }} content</template
+              >
+            </p>
+          </div>
+          <!-- The controls get their own line, so the channel's name and address keep theirs. 44 px on phones. -->
+          <div v-if="editable" class="flex w-full flex-wrap items-center gap-2 pl-8">
+            <USelect
+              :model-value="c.tickets"
+              :items="ticketRuleItems"
+              size="sm"
+              class="w-56 max-sm:min-h-11"
+              :aria-label="`Tickets ${c.name} gets`"
+              @update:model-value="(v) => update(c, { tickets: v as ChannelTicketRule })"
+            />
+            <USelect
+              v-if="c.tickets !== 'off'"
+              :model-value="c.contentLevel"
+              :items="contentLevelItems"
+              size="sm"
+              class="w-32 max-sm:min-h-11"
+              :aria-label="`How much of a ticket ${c.name} gets`"
+              @update:model-value="(v) => update(c, { contentLevel: v as ChannelContentLevel })"
+            />
+            <UDropdownMenu :items="testItems(c)">
+              <UButton
+                size="sm"
+                color="neutral"
+                variant="outline"
+                label="Send test"
+                trailing-icon="i-lucide-chevron-down"
+                class="max-sm:min-h-11"
+                :loading="testing === c.id"
+              />
+            </UDropdownMenu>
+            <!-- The switch is small; its label row is the 44 px target on phones. -->
+            <label class="flex items-center gap-2 text-sm text-muted max-sm:min-h-11">
+              <USwitch
+                :model-value="c.enabled"
+                :aria-label="`${c.name} on`"
+                @update:model-value="(v: boolean) => update(c, { enabled: v })"
+              />
+              <span aria-hidden="true">On</span>
+            </label>
             <UButton
               size="sm"
-              color="neutral"
-              variant="outline"
-              label="Send test"
-              trailing-icon="i-lucide-chevron-down"
-              :loading="testing === c.id"
+              color="error"
+              variant="ghost"
+              icon="i-lucide-trash-2"
+              :aria-label="`Delete ${c.name}…`"
+              class="ml-auto max-sm:size-11 max-sm:justify-center"
+              @click="deleting = c"
             />
-          </UDropdownMenu>
-          <USwitch
-            :model-value="c.enabled"
-            :aria-label="`${c.name} on`"
-            @update:model-value="(v: boolean) => update(c, { enabled: v })"
-          />
-          <UButton
-            size="sm"
-            color="error"
-            variant="ghost"
-            icon="i-lucide-trash-2"
-            :aria-label="`Delete ${c.name}…`"
-            class="ml-auto"
-            @click="deleting = c"
-          />
-        </div>
-      </li>
-    </ul>
+          </div>
+        </li>
+      </ul>
+    </template>
 
     <UModal v-if="editable" v-model:open="addOpen" title="Add alert channel">
       <template #body>
@@ -314,7 +369,11 @@ useCreateIntent(openAdd, () => !!props.editable)
       v-if="editable"
       v-model:open="deleteOpen"
       title="Delete alert channel?"
-      :description="deleting ? `Monitors stop alerting “${deleting.name}”.` : undefined"
+      :description="
+        deleting
+          ? `“${deleting.name}” stops getting both monitor alerts (down and back up) and urgent-ticket alerts. Monitors that used it keep their other channels.`
+          : undefined
+      "
     >
       <template #footer>
         <div class="flex w-full justify-end gap-2">
