@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Settings → Apps: software that works in Ticketer with its own account. See docs/admin/apps.md. */
+/** Settings → Apps: software that works in Tenzi with its own account. See docs/admin/apps.md. */
 definePageMeta({ middleware: ['auth', 'admin'] })
 
 interface AppView {
@@ -138,9 +138,9 @@ async function copy(text: string) {
       <div>
         <h1 class="text-lg font-semibold text-highlighted">Apps</h1>
         <p class="max-w-2xl text-sm text-muted">
-          Apps are other software (a Slack bridge, a sync with another tracker, your own tool) that work in Ticketer with their own account, within
+          Apps are other software (a Slack bridge, a sync with another tracker, your own tool) that work in Tenzi with their own account, within
           the access you give them. They show up in history under their own name.
-          <ULink to="https://chiballc.github.io/Ticketer/integrate/apps" target="_blank" class="text-primary">Build an app</ULink>
+          <ULink to="https://chiballc.github.io/tenzi/integrate/apps" target="_blank" class="text-primary">Build an app</ULink>
         </p>
       </div>
       <UButton icon="i-lucide-plus" label="Add app" @click="createOpen = true" />
@@ -215,7 +215,7 @@ async function copy(text: string) {
               </div>
             </fieldset>
             <UFormField label="Webhook address" help="Optional. Every event is sent here, signed with the app's secret.">
-              <UInput v-model="draft.webhookUrl" type="url" placeholder="https://bot.example.com/ticketer/events" class="w-full" />
+              <UInput v-model="draft.webhookUrl" type="url" placeholder="https://bot.example.com/tenzi/events" class="w-full" />
             </UFormField>
           </form>
           <form v-else-if="mode === 'manifest'" id="app-form" @submit.prevent="create">
@@ -224,8 +224,8 @@ async function copy(text: string) {
             </UFormField>
           </form>
           <form v-else id="app-form" @submit.prevent="create">
-            <UFormField label="Manifest address" help="The https:// address the app's developer gives you. Ticketer reads it now and checks it for changes.">
-              <UInput v-model="draft.manifestUrl" type="url" placeholder="https://app.example.com/ticketer/manifest.json" class="w-full" />
+            <UFormField label="Manifest address" help="The https:// address the app's developer gives you. Tenzi reads it now and checks it for changes.">
+              <UInput v-model="draft.manifestUrl" type="url" placeholder="https://app.example.com/tenzi/manifest.json" class="w-full" />
             </UFormField>
           </form>
         </div>

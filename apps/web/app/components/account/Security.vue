@@ -287,7 +287,7 @@ function removePasskey(item: PasskeyDTO) {
       variant="subtle"
       icon="i-lucide-shield-alert"
       title="Your team requires two-factor sign-in"
-      description="Set up an authenticator app or add a passkey to keep using Ticketer."
+      description="Set up an authenticator app or add a passkey to keep using Tenzi."
     />
 
     <div v-if="security.available" class="divide-y divide-default rounded-lg border border-default">

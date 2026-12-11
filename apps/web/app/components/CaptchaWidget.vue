@@ -23,13 +23,13 @@ declare global {
   interface Window {
     turnstile?: WidgetApi
     grecaptcha?: WidgetApi & { ready?(cb: () => void): void }
-    __ticketerCaptchaReady?: () => void
+    __tenziCaptchaReady?: () => void
   }
 }
 
 const SCRIPTS: Record<CaptchaProvider, string> = {
-  turnstile: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__ticketerCaptchaReady',
-  recaptcha: 'https://www.google.com/recaptcha/api.js?render=explicit&onload=__ticketerCaptchaReady',
+  turnstile: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__tenziCaptchaReady',
+  recaptcha: 'https://www.google.com/recaptcha/api.js?render=explicit&onload=__tenziCaptchaReady',
 }
 const loading = new Map<CaptchaProvider, Promise<WidgetApi>>()
 
@@ -43,7 +43,7 @@ function load(provider: CaptchaProvider): Promise<WidgetApi> {
     loading.set(
       provider,
       new Promise((resolve, reject) => {
-        window.__ticketerCaptchaReady = () => resolve(api(provider)!)
+        window.__tenziCaptchaReady = () => resolve(api(provider)!)
         const script = document.createElement('script')
         script.src = SCRIPTS[provider]
         script.async = true

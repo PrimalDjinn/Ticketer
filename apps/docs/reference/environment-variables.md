@@ -1,6 +1,6 @@
 # Environment variables
 
-This page lists every environment variable Ticketer reads, grouped by purpose. "Applies to" says whether a variable
+This page lists every environment variable Tenzi reads, grouped by purpose. "Applies to" says whether a variable
 works on Node (including Docker), on Cloudflare, or both.
 
 On Cloudflare, set runtime variables as Worker secrets (`wrangler secret put <NAME>`) or variables. On Docker, export
@@ -16,8 +16,8 @@ the environment variable wins and the field is locked there.
 ::: warning
 Changing `NUXT_APP_SECRET` signs everyone out and makes saved secrets unreadable: the SMTP password, the single sign-on
 client secret and integration signing secrets. Re-enter them and rotate integration credentials after a change.
-Ticketer replaces its Web Push key by itself, and each browser subscribes again the next time its person opens
-Ticketer; see
+Tenzi replaces its Web Push key by itself, and each browser subscribes again the next time its person opens
+Tenzi; see
 [Push notifications stopped working for everyone](/reference/troubleshooting#push-notifications-stopped-working-for-everyone).
 :::
 
@@ -37,7 +37,7 @@ See [Set up email](/admin/email).
 
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
-| `NUXT_MAIL_FROM` | None | Sender address, such as `Ticketer <support@example.com>`. Overrides **From address** in Settings. | Both |
+| `NUXT_MAIL_FROM` | None | Sender address, such as `Tenzi <support@example.com>`. Overrides **From address** in Settings. | Both |
 | `NUXT_MAIL_SMTP_URL` | None | SMTP connection URL, such as `smtps://user:password@smtp.example.com:465`. Overrides the **SMTP server** settings. | Node |
 
 On Cloudflare, mail uses the `EMAIL` binding instead of SMTP; see [Cloudflare build](#cloudflare-build).
@@ -56,7 +56,7 @@ Each variable pins one field in **Settings** > **Sign-in**. See [Set up single s
 | `NUXT_OIDC_SCOPES` | `openid email profile` | Scopes, separated by spaces or commas. `openid` is always added. | Both |
 | `NUXT_OIDC_DEFAULT_ROLE` | `external` | Role for new people: `external`, `viewer`, `member`, or `none` (only invited or group-mapped people). | Both |
 | `NUXT_OIDC_GROUPS_CLAIM` | `groups` | Claim that lists groups. Dotted paths work, such as `realm_access.roles`. | Both |
-| `NUXT_OIDC_ROLE_GROUPS` | None | Group-to-role mapping: `role:group` pairs separated by commas, such as `admin:ticketer-admins,member:staff`. | Both |
+| `NUXT_OIDC_ROLE_GROUPS` | None | Group-to-role mapping: `role:group` pairs separated by commas, such as `admin:tenzi-admins,member:staff`. | Both |
 | `NUXT_OIDC_ONLY` | `false` | `true` hides password sign-in (except for admins), sign-up and reset. | Both |
 | `NUXT_OIDC_ALLOW_PASSWORD` | `false` | Escape hatch: `true` keeps password sign-in, sign-up and reset working whatever `NUXT_OIDC_ONLY` or **Single sign-on only** says. Remove it once single sign-on works again. | Both |
 | `NUXT_OIDC_REDIRECT_URL` | `<origin>/auth/oidc/callback`, with `NUXT_APP_BASE_URL` before `auth/` when set | Full callback URL. Set it only when a proxy hides the public address. | Both |
@@ -65,18 +65,18 @@ Each variable pins one field in **Settings** > **Sign-in**. See [Set up single s
 
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
-| `NUXT_PUBLIC_APP_NAME` | The **Name** in Settings → Branding, else `Ticketer` | Name shown in the app, on the public pages, in page titles, push notifications and emails. Overrides **Name** in Settings. See [Brand your site](/admin/branding). | Both |
+| `NUXT_PUBLIC_APP_NAME` | The **Name** in Settings → Branding, else `Tenzi` | Name shown in the app, on the public pages, in page titles, push notifications and emails. Overrides **Name** in Settings. See [Brand your site](/admin/branding). | Both |
 
 ## Site address
 
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
-| `NUXT_SITE_URL` | The address of the request; for scheduled emails, the address the team last opened Ticketer at | Public origin, such as `https://tickets.example.com`. Every link Ticketer sends out starts with it: emails (invitations, password resets, notifications, reminders), the logo in emails, links given to other apps, GitHub issues and the GitHub App's addresses. Give the origin only. A path is accepted only if it equals `NUXT_APP_BASE_URL`; any other path is ignored, with a warning in the log. | Both |
-| `NUXT_APP_BASE_URL` | `/` | The path Ticketer is served at, such as `/support/`, when it shares a host with other sites. Every page, API route, file and the realtime connection then live under it, and `/` itself is not served. Set when the server starts; no rebuild needed. See [Serve Ticketer under a path](/guide/docker#serve-ticketer-under-a-path). | Both |
+| `NUXT_SITE_URL` | The address of the request; for scheduled emails, the address the team last opened Tenzi at | Public origin, such as `https://tickets.example.com`. Every link Tenzi sends out starts with it: emails (invitations, password resets, notifications, reminders), the logo in emails, links given to other apps, GitHub issues and the GitHub App's addresses. Give the origin only. A path is accepted only if it equals `NUXT_APP_BASE_URL`; any other path is ignored, with a warning in the log. | Both |
+| `NUXT_APP_BASE_URL` | `/` | The path Tenzi is served at, such as `/support/`, when it shares a host with other sites. Every page, API route, file and the realtime connection then live under it, and `/` itself is not served. Set when the server starts; no rebuild needed. See [Serve Tenzi under a path](/guide/docker#serve-tenzi-under-a-path). | Both |
 
 Links in emails are `NUXT_SITE_URL` (or the request's origin), then `NUXT_APP_BASE_URL`, then the page: with
 `NUXT_SITE_URL=https://example.com` and `NUXT_APP_BASE_URL=/support/`, a password reset link starts with
-`https://example.com/support/auth/reset/`. Discovery documents that clients fetch from Ticketer itself, such as
+`https://example.com/support/auth/reset/`. Discovery documents that clients fetch from Tenzi itself, such as
 `/.well-known/oauth-authorization-server`, and the single sign-on callback use the address of the request, so they
 always match the host the person or client is on.
 
@@ -85,7 +85,7 @@ always match the host the person or client is on.
 With `NUXT_APP_BASE_URL` set to a path such as `/support/`:
 
 - The sign-in cookie is named after the path (`nuxt-auth-session-support`) and limited to it (`Path=/support`), like
-  Ticketer's other cookies, so sites under other paths of the same host never see or replace it. Set
+  Tenzi's other cookies, so sites under other paths of the same host never see or replace it. Set
   `NUXT_SESSION_NAME` or `NUXT_SESSION_COOKIE_PATH` to choose other values.
 - Changing the path, or adding one to an existing site, signs everyone out once, because the cookie's name changes.
 - The light or dark mode choice is kept in the browser's local storage, which every path on the host shares.
@@ -94,7 +94,7 @@ With `NUXT_APP_BASE_URL` set to a path such as `/support/`:
 
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
-| `NUXT_CONTENT_SECURITY_POLICY` | Enforced | Every page carries a Content-Security-Policy: scripts only from this host (and the bot-protection provider), no plugins, and no framing by other sites. `report-only` only reports violations in the browser's console; `off` sends no policy. Use them if something you add in front of Ticketer, such as an analytics script injected by a proxy, stops working. | Both |
+| `NUXT_CONTENT_SECURITY_POLICY` | Enforced | Every page carries a Content-Security-Policy: scripts only from this host (and the bot-protection provider), no plugins, and no framing by other sites. `report-only` only reports violations in the browser's console; `off` sends no policy. Use them if something you add in front of Tenzi, such as an analytics script injected by a proxy, stops working. | Both |
 
 ## Bot protection
 
@@ -182,7 +182,7 @@ Read by `docker-compose.prod.yml` (and, for `TICKETER_PORT`, `docker-compose.yml
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `TICKETER_IMAGE` | `ghcr.io/chiballc/ticketer:latest` | Image to run, such as a `:sha-<commit>` tag or a fork's image. |
+| `TICKETER_IMAGE` | `ghcr.io/chiballc/tenzi:latest` | Image to run, such as a `:sha-<commit>` tag or a fork's image. |
 | `TICKETER_BIND` | `127.0.0.1` | Host interface the port is published on. |
 | `TICKETER_PORT` | `3000` | Host port. |
 | `CLOUDFLARE_TUNNEL_TOKEN` | None | Tunnel token. Required with `--profile tunnel`. |
@@ -221,7 +221,7 @@ The deploy job in `.github/workflows/ci.yml` reads repository secrets and variab
 ## Managed mode
 
 Only for operators of a hosted service that runs one workspace per team; self-hosted instances leave these unset. See
-[Run Ticketer as a hosted service](/guide/managed-mode).
+[Run Tenzi as a hosted service](/guide/managed-mode).
 
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
@@ -241,4 +241,4 @@ Only for operators of a hosted service that runs one workspace per team; self-ho
 - [Deploy to Cloudflare](/guide/deploy-cloudflare)
 - [Run with Docker](/guide/docker)
 - [Troubleshooting](/reference/troubleshooting)
-- [Run Ticketer as a hosted service](/guide/managed-mode)
+- [Run Tenzi as a hosted service](/guide/managed-mode)

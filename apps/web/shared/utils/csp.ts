@@ -1,5 +1,5 @@
 /**
- * The Content-Security-Policy of Ticketer's pages (applied by server/plugins/content-security-policy.ts).
+ * The Content-Security-Policy of Tenzi's pages (applied by server/plugins/content-security-policy.ts).
  *
  * Scripts: only files from this host and the few inline scripts Nuxt writes into each page, allowed one by one by
  * their SHA-256 hash, plus the bot-protection provider's widget. No `eval`, no other inline script, no plugins, no

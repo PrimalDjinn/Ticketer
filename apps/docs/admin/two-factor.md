@@ -7,7 +7,7 @@ lost their phone and their recovery codes. How people turn it on for themselves 
 ## Before you begin
 
 - You're an admin.
-- Your own account has two-factor sign-in on (**Account** > **Two-factor sign-in**). Ticketer won't let you require
+- Your own account has two-factor sign-in on (**Account** > **Two-factor sign-in**). Tenzi won't let you require
   it until you do, so you can't lock yourself out.
 - To reset someone's two-factor sign-in, email should be set up ([Set up email](/admin/email)) so they're told.
 
@@ -17,8 +17,8 @@ lost their phone and their recovery codes. How people turn it on for themselves 
 | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Signs in with a password (team or outside the team)                                                                              | Can turn it on under **Account**.                                                                                   |
 | Signs in with single sign-on only                                                                                                | Not offered: your identity provider's two-factor protects the account. Turn on two-factor at the provider.          |
-| Signed in by another app (login links, signed launch links)                                                                      | That app authenticated the person, so Ticketer doesn't ask again. These links only sign in people outside the team. |
-| The workspace owner, through the hosting service's sign-in link ([managed mode](/guide/managed-mode#create-the-workspace-owner)) | The hosting service authenticated the owner, so Ticketer doesn't ask again. The link works once, within 10 minutes. |
+| Signed in by another app (login links, signed launch links)                                                                      | That app authenticated the person, so Tenzi doesn't ask again. These links only sign in people outside the team. |
+| The workspace owner, through the hosting service's sign-in link ([managed mode](/guide/managed-mode#create-the-workspace-owner)) | The hosting service authenticated the owner, so Tenzi doesn't ask again. The link works once, within 10 minutes. |
 | Guests                                                                                                                           | Not offered.                                                                                                        |
 
 Access tokens and AI assistants connected with OAuth keep working with or without two-factor sign-in: they were created

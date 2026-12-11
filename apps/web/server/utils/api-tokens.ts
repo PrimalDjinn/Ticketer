@@ -87,7 +87,7 @@ export async function authenticateToken(event: H3Event) {
     throw apiError(401, 'invalid_token', 'Unknown or revoked token')
   }
   if (token.expiresAt && token.expiresAt.getTime() < Date.now()) throw apiError(401, 'token_expired', 'This token has expired. Create a new one under Account → Access tokens.')
-  if (!(await apiTokensEnabled())) throw apiError(403, 'tokens_disabled', 'An admin has turned off access tokens on this Ticketer')
+  if (!(await apiTokensEnabled())) throw apiError(403, 'tokens_disabled', 'An admin has turned off access tokens on this Tenzi')
   const owner = await db.query.users.findFirst({ where: eq(schema.users.id, token.userId) })
   if (!owner || owner.isGuest) throw apiError(401, 'invalid_token', 'The account behind this token no longer exists')
   if (owner.suspendedAt) throw apiError(403, 'account_suspended', 'The account behind this token is suspended')

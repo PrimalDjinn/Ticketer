@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Computes the canonical string and signature of a Ticketer signed launch link, so you can compare them with what
+// Computes the canonical string and signature of a Tenzi signed launch link, so you can compare them with what
 // your own code produces. Node.js 18 or later; no dependencies.
 //
 //   node check-signature.mjs
@@ -54,9 +54,9 @@ if (!args.length) {
 }
 
 const secretAt = args.indexOf('--secret')
-const secret = secretAt >= 0 ? args[secretAt + 1] : process.env.TICKETER_SIGNING_SECRET
+const secret = secretAt >= 0 ? args[secretAt + 1] : process.env.TENZI_SIGNING_SECRET || process.env.TICKETER_SIGNING_SECRET // the name from before the rename still works
 if (!secret) {
-  console.error('Pass --secret <secret> or set TICKETER_SIGNING_SECRET.')
+  console.error('Pass --secret <secret> or set TENZI_SIGNING_SECRET.')
   process.exit(2)
 }
 const params = {}

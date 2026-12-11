@@ -2,7 +2,7 @@
 @import "@nuxt/ui";
 
 /*
- * Ticketer's look ("quiet ink"): mostly monochrome, one accent for actions, focus and selection, colour otherwise only
+ * Tenzi's look ("quiet ink"): mostly monochrome, one accent for actions, focus and selection, colour otherwise only
  * for status. Fonts are self-hosted by @nuxt/fonts at build time (no requests to Google from visitors' browsers).
  */
 @theme {

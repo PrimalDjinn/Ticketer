@@ -5,10 +5,10 @@ import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
 /**
- * Apps (rfcs/0001-apps-platform.md, phase 4). An app is software outside Ticketer that:
+ * Apps (rfcs/0001-apps-platform.md, phase 4). An app is software outside Tenzi that:
  *  - acts through `/api/v1` and `/mcp` as its own bot account (role member, never admin), within approved scopes;
  *  - hears events through its webhook (a `webhooks` row with `appId`), signed with the app's secret;
- *  - can add actions and panels to Ticketer's pages (phase 5) and be assigned work as an agent (phase 6).
+ *  - can add actions and panels to Tenzi's pages (phase 5) and be assigned work as an agent (phase 6).
  * Custom apps are created in Settings → Apps; shared apps are installed with OAuth from their manifest URL.
  */
 const log = useLogger('apps')
@@ -19,7 +19,7 @@ const httpsUrl = z.string().trim().max(2000).url()
 
 export const EXTENSION_TYPES = ['ticket.action', 'task.action', 'conversation.action', 'ticket.panel', 'task.panel', 'conversation.panel'] as const
 
-/** The app manifest, version 1. Unknown fields are ignored, so apps can add fields later Ticketer versions understand. */
+/** The app manifest, version 1. Unknown fields are ignored, so apps can add fields later Tenzi versions understand. */
 export const appManifestShape = z.object({
   manifestVersion: z.literal(1),
   name: z.string().trim().min(1).max(60),

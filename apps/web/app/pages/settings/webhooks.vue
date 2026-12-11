@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Settings → Webhooks: addresses Ticketer sends signed events to. See docs/admin/webhooks.md. */
+/** Settings → Webhooks: addresses Tenzi sends signed events to. See docs/admin/webhooks.md. */
 definePageMeta({ middleware: ['auth', 'admin'] })
 
 interface WebhookView {
@@ -176,7 +176,7 @@ async function copy(text: string) {
       <div>
         <h1 class="text-lg font-semibold text-highlighted">Webhooks</h1>
         <p class="max-w-2xl text-sm text-muted">
-          Ticketer sends a signed request to these addresses when tickets, chats, projects or tasks change, so other tools (n8n, Zapier, your own code) can
+          Tenzi sends a signed request to these addresses when tickets, chats, projects or tasks change, so other tools (n8n, Zapier, your own code) can
           react. Requests follow the <ULink to="https://www.standardwebhooks.com" target="_blank" class="text-primary">Standard Webhooks</ULink> format.
         </p>
       </div>
@@ -190,7 +190,7 @@ async function copy(text: string) {
         <div class="min-w-0 flex-1">
           <p class="flex flex-wrap items-center gap-2 text-sm font-medium text-highlighted">
             {{ hook.name }}
-            <UBadge v-if="!hook.enabled" :label="hook.disabledReason ? 'Turned off by Ticketer' : 'Off'" color="neutral" variant="subtle" size="sm" />
+            <UBadge v-if="!hook.enabled" :label="hook.disabledReason ? 'Turned off by Tenzi' : 'Off'" color="neutral" variant="subtle" size="sm" />
             <UBadge v-else-if="hook.failingSince" label="Failing" color="error" variant="subtle" size="sm" />
             <UBadge v-if="hook.includeNotes" label="Internal notes" color="warning" variant="subtle" size="sm" icon="i-lucide-lock" />
             <UBadge v-if="hook.includeEmails" label="Email addresses" color="warning" variant="subtle" size="sm" />
@@ -227,8 +227,8 @@ async function copy(text: string) {
           <UFormField label="Name" required>
             <UInput v-model="draft.name" placeholder="n8n" required class="w-full" maxlength="80" />
           </UFormField>
-          <UFormField label="Address" required help="Ticketer sends a POST with a JSON body. It must answer 2xx within 10 seconds.">
-            <UInput v-model="draft.url" type="url" placeholder="https://n8n.example.com/webhook/ticketer" class="w-full" />
+          <UFormField label="Address" required help="Tenzi sends a POST with a JSON body. It must answer 2xx within 10 seconds.">
+            <UInput v-model="draft.url" type="url" placeholder="https://n8n.example.com/webhook/tenzi" class="w-full" />
           </UFormField>
           <!-- A fieldset, not UFormField: UFormField gives every checkbox inside it the same id and label. -->
           <fieldset class="space-y-1.5">
@@ -269,7 +269,7 @@ async function copy(text: string) {
       <template #body>
         <div class="space-y-3 text-sm">
           <p>
-            Copy the secret for <strong>{{ secret?.name }}</strong> into the receiving tool. It verifies that requests come from Ticketer. It won't be shown again.
+            Copy the secret for <strong>{{ secret?.name }}</strong> into the receiving tool. It verifies that requests come from Tenzi. It won't be shown again.
           </p>
           <div class="flex items-center gap-2 rounded-md border border-default bg-elevated/50 p-2">
             <code class="min-w-0 flex-1 font-mono text-xs break-all">{{ secret?.value }}</code>

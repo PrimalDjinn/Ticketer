@@ -10,7 +10,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
-/** Shows a push from Ticketer (title, body, link, server, tag) and opens the app at the link when tapped. */
+/** Shows a push from Tenzi (title, body, link, server, tag) and opens the app at the link when tapped. */
 internal object PushNotifications {
     const val CHANNEL = "tenzi.notifications"
     const val EXTRA_LINK = "llc.chiba.tenzi.push.LINK"

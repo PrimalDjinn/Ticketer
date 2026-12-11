@@ -17,10 +17,10 @@ keeps the conversation if they register later.
 ## Reply time shown to customers
 
 The public help page and the chat panel tell customers how quickly the team usually replies, for example "Usually
-replies in about 20 minutes". Ticketer measures it as the median time from the start of a support conversation to the
+replies in about 20 minutes". Tenzi measures it as the median time from the start of a support conversation to the
 team's first reply that isn't an internal note, over conversations started in the last 30 days that got a reply.
 
-With fewer than 5 such replies, Ticketer doesn't show a time. The help page then says "The team replies here as soon as
+With fewer than 5 such replies, Tenzi doesn't show a time. The help page then says "The team replies here as soon as
 they can", and the chat panel says "The team replies as soon as they can". The figure can be up to a minute old.
 
 Customers see their own conversations only. They see the team's replies, marked **Team**, but never internal notes.
@@ -33,7 +33,8 @@ The team finds all conversations under **Conversations** in the sidebar. The bad
 New conversations notify admins.
 
 The inbox has four tabs: **Open**, **Mine** (assigned to you), **Unassigned** and **Closed**. Use the search box to
-search by name, email, subject or message text. The command palette (`Ctrl+K` or `Cmd+K`) searches conversations the
+search by name, email, subject or message text. A guest who didn't give a name is found by the label you see, such as
+`Guest 4k9x2m`; type `guest` alone to match every such guest. The command palette (`Ctrl+K` or `Cmd+K`) searches conversations the
 same way, open and closed, from any page; see [Search from anywhere](/use/tickets#search-from-anywhere).
 
 Viewers can read conversations but can't reply, assign or close them.
@@ -79,7 +80,7 @@ Select **Close** when the conversation is done, and **Reopen** to open it again.
    Both start ticked.
 3. Select **Create ticket**.
 
-Ticketer:
+Tenzi:
 
 1. Opens a private ticket on the customer's behalf. Its title is the subject or the first message. The
    conversation's assignee becomes the ticket's assignee.

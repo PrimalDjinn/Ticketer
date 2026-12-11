@@ -18,7 +18,7 @@ import {
   type PushContent,
   type RelayMessage,
   type SendResult,
-} from '@ticketer/push'
+} from '@tenzi/push'
 import { db, schema } from 'hub:db'
 import { PUSH_CONTENT_MODES, pushContent, type PushContentMode, type PushNotice } from './payload'
 
@@ -168,7 +168,7 @@ export async function sendToDevices(event: H3Event, items: { device: DeviceRow; 
   if (viaRelay.length && relay) {
     try {
       const results = await sendViaRelay(
-        { ...relay, userAgent: 'Ticketer push' },
+        { ...relay, userAgent: 'Tenzi push' },
         viaRelay.map((v) => v.message),
       )
       viaRelay.forEach(({ item }, i) => outcomes.set(item.device.id, outcomeOf(results[i] ?? { status: 'failed' })))

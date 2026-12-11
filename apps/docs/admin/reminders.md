@@ -1,10 +1,10 @@
 # Set up due-date reminders
 
-This page explains when Ticketer reminds people about tasks that are due, and how to choose the time and time zone.
+This page explains when Tenzi reminds people about tasks that are due, and how to choose the time and time zone.
 
 ## How reminders work
 
-Once a day, Ticketer reminds people about open tasks:
+Once a day, Tenzi reminds people about open tasks:
 
 - **Due tomorrow**: one reminder the day before.
 - **Due today**: one reminder on the day, if the due date was set or moved after the previous day's reminders.
@@ -33,7 +33,7 @@ To stop all reminders, turn off **Send reminders** and select **Save**.
 
 ## Scheduling
 
-Ticketer checks for reminders every hour and sends them at the hour you chose.
+Tenzi checks for reminders every hour and sends them at the hour you chose.
 
 - **Docker and Node**: the server runs the check itself. Run a single instance, or several sharing one database;
   each reminder is still sent once.
@@ -43,7 +43,7 @@ Ticketer checks for reminders every hour and sends them at the hour you chose.
 - **Hosted (managed) workspaces on Workers for Platforms**: those Workers have no cron triggers; the hosting service
   runs the check through [`POST /api/managed/cron`](/guide/managed-mode#run-the-scheduled-jobs).
 
-Reminder emails link back to your site. Ticketer learns its address when someone in the team opens it; until then,
+Reminder emails link back to your site. Tenzi learns its address when someone in the team opens it; until then,
 **Settings → Reminders** shows a warning and reminders wait. To set the address yourself, set `NUXT_SITE_URL`. See
 [Environment variables](/reference/environment-variables#site-address).
 

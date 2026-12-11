@@ -102,7 +102,7 @@ pub fn servers_list(state: State<'_, AppState>) -> ServerList {
     state.servers.list()
 }
 
-/// Checks that a Ticketer server that supports the app answers at `address`.
+/// Checks that a Tenzi server that supports the app answers at `address`.
 #[tauri::command]
 pub async fn server_check(state: State<'_, AppState>, address: String) -> AppResult<CheckedServer> {
     let base = core::normalize_address(&address).map_err(AppError::invalid)?;
@@ -113,7 +113,7 @@ pub async fn server_check(state: State<'_, AppState>, address: String) -> AppRes
     let response = state
         .http
         .get(site_url)
-        // The server only answers the app's origin with CORS when it supports the app (Ticketer 2.1 and later).
+        // The server only answers the app's origin with CORS when it supports the app (Tenzi 2.1 and later).
         .header("origin", "tauri://localhost")
         .header("accept", "application/json")
         .send()
@@ -137,10 +137,10 @@ pub async fn server_check(state: State<'_, AppState>, address: String) -> AppRes
     let site: SiteInfo = response
         .json()
         .await
-        .map_err(|_| AppError::invalid(format!("{host} doesn't look like a Ticketer server.")))?;
+        .map_err(|_| AppError::invalid(format!("{host} doesn't look like a Tenzi server.")))?;
     if !cors {
         return Err(AppError::server(format!(
-            "{} runs a version of Ticketer the app can't use yet. Ask its admin to update it.",
+            "{} runs a version of Tenzi the app can't use yet. Ask its admin to update it.",
             site.name
         )));
     }
@@ -189,7 +189,7 @@ async fn discover(http: &reqwest::Client, base: &Url) -> AppResult<OAuthEndpoint
         });
     }
     Err(AppError::server(
-        "The server doesn't offer sign-in for apps. Ask its admin to update Ticketer.",
+        "The server doesn't offer sign-in for apps. Ask its admin to update Tenzi.",
     ))
 }
 

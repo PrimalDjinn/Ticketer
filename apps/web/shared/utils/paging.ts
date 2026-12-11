@@ -5,7 +5,7 @@
 export const CHANNEL_TICKET_RULES = ['off', 'emergency', 'urgent'] as const
 export type ChannelTicketRule = (typeof CHANNEL_TICKET_RULES)[number]
 
-/** How much of a ticket leaves Ticketer through a channel. */
+/** How much of a ticket leaves Tenzi through a channel. */
 export const CHANNEL_CONTENT_LEVELS = ['minimal', 'standard'] as const
 export type ChannelContentLevel = (typeof CHANNEL_CONTENT_LEVELS)[number]
 
@@ -221,7 +221,7 @@ function monitorText(a: MonitorAlert) {
     case 'up':
       return `🟢 ${a.monitor.name} is back up after ${a.downFor} min`
     case 'test':
-      return `✅ Test alert from Ticketer for ${a.monitor.name}`
+      return `✅ Test alert from Tenzi for ${a.monitor.name}`
   }
 }
 
@@ -254,7 +254,7 @@ export function alertMessage(a: Alert): AlertMessage {
     return {
       text,
       details,
-      title: `Ticketer: ${a.urgency} ticket`,
+      title: `Tenzi: ${a.urgency} ticket`,
       tone: a.urgency === 'Emergency' ? 'problem' : 'warning',
       webhookType: 'ticket.urgent',
       subject: `Ticket ${a.ticket.ref}`,
@@ -277,14 +277,14 @@ export function alertMessage(a: Alert): AlertMessage {
     const until = a.until ? new Date(a.until).toISOString().slice(11, 16) : null
     const text =
       a.reason === 'pause'
-        ? `🚨 ${n}: too many pages for this channel, so it's paused${until ? ` until ${until} UTC` : ''}. Open Ticketer to see them all.`
+        ? `🚨 ${n}: too many pages for this channel, so it's paused${until ? ` until ${until} UTC` : ''}. Open Tenzi to see them all.`
         : a.reason === 'release'
-          ? `🚨 ${n} came in while paging this channel was paused. Open Ticketer to see them.`
-          : `🚨 Urgent tickets from customers are waiting: they're past the paging limits, so they aren't paged one by one. Open Ticketer to see them.`
+          ? `🚨 ${n} came in while paging this channel was paused. Open Tenzi to see them.`
+          : `🚨 Urgent tickets from customers are waiting: they're past the paging limits, so they aren't paged one by one. Open Tenzi to see them.`
     return {
       text,
       details: a.link,
-      title: 'Ticketer: urgent tickets',
+      title: 'Tenzi: urgent tickets',
       tone: 'problem',
       webhookType: 'alert.summary',
       subject: 'Urgent tickets',
@@ -295,7 +295,7 @@ export function alertMessage(a: Alert): AlertMessage {
   return {
     text,
     details: [a.error && a.kind !== 'up' ? `Error: ${a.error}` : '', a.link].filter(Boolean).join('\n'),
-    title: `Ticketer: ${a.monitor.name}`,
+    title: `Tenzi: ${a.monitor.name}`,
     tone: a.kind === 'up' || a.kind === 'test' ? 'ok' : 'problem',
     webhookType: `monitor.${a.kind}`,
     subject: a.monitor.name,

@@ -1,6 +1,6 @@
 # Use the API
 
-This page shows you how to work with Ticketer from scripts and other tools through its REST API: read and change
+This page shows you how to work with Tenzi from scripts and other tools through its REST API: read and change
 tickets, support chats and tasks, and follow what happens. Calls act as you, through a personal access token.
 
 To put a "Report a problem" button in another product for its own users, use an [integration flow](/integrate/)
@@ -9,7 +9,7 @@ instead. To get changes pushed to you as they happen, see [Receive webhooks](/in
 ## Before you begin
 
 - You're on the team: an admin, member or viewer. People outside the team can't create tokens.
-- Access tokens are allowed on your Ticketer. An admin can turn them off; see [Control API access](/admin/api).
+- Access tokens are allowed on your Tenzi. An admin can turn them off; see [Control API access](/admin/api).
 
 ## Create a token
 
@@ -42,26 +42,26 @@ Role changes apply at once.
 
 ## Make a call
 
-Send the token in the `Authorization` header to `https://<your Ticketer>/api/v1/…`:
+Send the token in the `Authorization` header to `https://<your Tenzi>/api/v1/…`:
 
 ```bash
 curl https://tickets.example.com/api/v1/tickets?status=Open \
-  -H "Authorization: Bearer $TICKETER_TOKEN"
+  -H "Authorization: Bearer $TENZI_TOKEN"
 ```
 
 Open a ticket and reply to it, in Node.js 18 or later:
 
 ```js
-const TICKETER = 'https://tickets.example.com/api/v1'
-const headers = { authorization: `Bearer ${process.env.TICKETER_TOKEN}`, 'content-type': 'application/json' }
+const TENZI = 'https://tickets.example.com/api/v1'
+const headers = { authorization: `Bearer ${process.env.TENZI_TOKEN}`, 'content-type': 'application/json' }
 
-const ticket = await fetch(`${TICKETER}/tickets`, {
+const ticket = await fetch(`${TENZI}/tickets`, {
   method: 'POST',
   headers: { ...headers, 'idempotency-key': crypto.randomUUID() },
   body: JSON.stringify({ title: 'Disk almost full on db-2', info: 'Raised by the monitoring script.', urgency: 'Urgent' }),
 }).then((r) => r.json())
 
-await fetch(`${TICKETER}/tickets/${ticket.id}/comments`, {
+await fetch(`${TENZI}/tickets/${ticket.id}/comments`, {
   method: 'POST',
   headers,
   body: JSON.stringify({ body: 'Cleanup scheduled for tonight.', internal: true }),
@@ -75,20 +75,20 @@ import os
 
 import requests
 
-TICKETER = "https://tickets.example.com/api/v1"
+TENZI = "https://tickets.example.com/api/v1"
 session = requests.Session()
-session.headers["Authorization"] = f"Bearer {os.environ['TICKETER_TOKEN']}"
+session.headers["Authorization"] = f"Bearer {os.environ['TENZI_TOKEN']}"
 
-page = session.get(f"{TICKETER}/tickets", params={"status": "Open"}, timeout=10).json()
+page = session.get(f"{TENZI}/tickets", params={"status": "Open"}, timeout=10).json()
 for ticket in page["data"]:
     print(ticket["id"], ticket["title"])
 ```
 
-Replace `https://tickets.example.com` with your Ticketer address.
+Replace `https://tickets.example.com` with your Tenzi address.
 
 ## Endpoints
 
-The full description, with every field and limit, is OpenAPI 3.1 at `/api/v1/openapi.json` on your Ticketer. Tools
+The full description, with every field and limit, is OpenAPI 3.1 at `/api/v1/openapi.json` on your Tenzi. Tools
 such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 
 | Method | Path | Does | Scope |
@@ -112,7 +112,7 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `GET` | `/tasks/{id}` | Get a task with its comments, subtasks and activity, and `support`: the ticket it was made from and that ticket's support chat | `tasks:read` |
 | `PATCH` | `/tasks/{id}` | Change a task | `tasks:write` |
 | `DELETE` | `/tasks/{id}` | Delete a task and its subtasks | `tasks:write` |
-| `POST` | `/tasks/{id}/comments` | Comment on a task | `tasks:write` |
+| `POST` | `/tasks/{id}/comments` | Comment on a task. `toTicket: true` also posts it on the task's ticket, as an internal note (`ticketAs: "note"`, the default; needs `notes:write`) or a reply (`ticketAs: "reply"`); `toConversation: true` also posts a reply in the ticket's support chat (needs `conversations:write`). Needs `tickets:write` too. Not for replies inside a thread; an internal comment can only go as a note. | `tasks:write` |
 | `GET` | `/tickets/{id}/links` | Links on a ticket | `tickets:read` |
 | `POST` | `/tickets/{id}/links` | Add a link to a ticket, or update the one with the same URL | `tickets:write` |
 | `GET` | `/tasks/{id}/links` | Links on a task | `tasks:read` |
@@ -125,7 +125,7 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `GET` | `/labels` | Labels for tickets and tasks, with their descriptions | None |
 | `GET` | `/events` | What happened, oldest first | The area's read scope |
 
-Answers have the same shape as what Ticketer's own pages show, so a ticket from the API looks like a ticket on screen.
+Answers have the same shape as what Tenzi's own pages show, so a ticket from the API looks like a ticket on screen.
 
 People (`GET /me`, `GET /people`, board `members`) look like this:
 
@@ -136,7 +136,7 @@ People (`GET /me`, `GET /people`, board `members`) look like this:
 | `username` | string or `null` | Their unique handle. Write `@username` in a comment to mention them, and send their `id` in `mentions`. |
 | `email` | string or `null` | Only with `people:read`. |
 | `role`, `isAdmin`, `isGuest`, `isInternal` | | Their role. |
-| `avatarUrl` | string or `null` | Path of their profile picture, such as `/avatars/3f…9a.png`, relative to your Ticketer address. `null`: show initials. |
+| `avatarUrl` | string or `null` | Path of their profile picture, such as `/avatars/3f…9a.png`, relative to your Tenzi address. `null`: show initials. |
 | `suspended` | boolean | An admin suspended them. `/people` still lists them, so names on old work resolve, but they can't be assigned or mentioned. |
 
 Comments also carry `authorAvatarUrl`.
@@ -148,7 +148,7 @@ Comments also carry `authorAvatarUrl`.
 - **Lists** answer `{ "data": [...], "total": 120, "page": 1, "pageSize": 20, "nextPage": 2 }`. Ask for the next page
   with `?page=2`; `nextPage` is `null` on the last one. `pageSize` is at most 100.
 - **Retries.** Send an `Idempotency-Key` header (any unique text, such as a UUID) with a JSON `POST`. If you send the
-  same request with the same key again within 24 hours, Ticketer answers with the first result, marked
+  same request with the same key again within 24 hours, Tenzi answers with the first result, marked
   `Idempotent-Replayed: true`, instead of doing it twice. The same key with a different body is refused with `422`.
 - **Errors** are JSON: `{ "statusCode": 403, "message": "This token needs the \"notes:write\" scope", "data": { "code": "insufficient_scope" } }`.
   `message` says how to fix it; `data.code` is stable. Validation errors answer `400` with a list of problems in
@@ -183,7 +183,7 @@ Comments also carry `authorAvatarUrl`.
 
 ```bash
 curl "https://tickets.example.com/api/v1/events?after=evt_01m8c3…&types=ticket.created" \
-  -H "Authorization: Bearer $TICKETER_TOKEN"
+  -H "Authorization: Bearer $TENZI_TOKEN"
 ```
 
 Each event type needs the read scope of its area, such as `tickets:read` for `ticket.*`, and internal notes need

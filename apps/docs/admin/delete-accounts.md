@@ -1,6 +1,6 @@
 # Delete accounts and personal data
 
-This page explains the three ways to delete a Ticketer account, what each deletes and keeps, and how deletions are
+This page explains the three ways to delete a Tenzi account, what each deletes and keeps, and how deletions are
 recorded. Use it to handle a person's request to erase their data.
 
 | Who deletes | Where | Tickets option |
@@ -46,7 +46,7 @@ You can't delete your own account from **Members**; use the **Account** page.
 
 ## Delete an account from a connected app
 
-An app can delete the external people it brought to Ticketer, for example when someone asks your product to erase their
+An app can delete the external people it brought to Tenzi, for example when someone asks your product to erase their
 data. An admin must turn on **Can delete people** for the app first. See
 [Delete a person](/integrate/delete-people).
 

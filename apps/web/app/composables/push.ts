@@ -1,5 +1,5 @@
 /**
- * Web Push in this browser: notifications even when every Ticketer tab is closed. State is shared so the
+ * Web Push in this browser: notifications even when every Tenzi tab is closed. State is shared so the
  * notifications panel, the Account page and the live feed agree.
  */
 export function usePush() {

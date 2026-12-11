@@ -1,5 +1,5 @@
 /**
- * The Ticketer server's side of the relay protocol (relay.ts): signs each request with the relay key, sends at most
+ * The Tenzi server's side of the relay protocol (relay.ts): signs each request with the relay key, sends at most
  * `RELAY_BATCH` messages per request, and tries again after network errors, rate limits and server errors.
  */
 import {

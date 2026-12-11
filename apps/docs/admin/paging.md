@@ -20,10 +20,10 @@ ntfy, browser push and the phone app need no setup here.
 
 1. In Telegram, open [@BotFather](https://t.me/BotFather), send `/newbot`, and follow the steps. Copy the token it
    gives you, such as `123456789:AA…`.
-2. In Ticketer, select **Monitoring** > **Paging**.
+2. In Tenzi, select **Monitoring** > **Paging**.
 3. Under **Telegram bot for personal pages**, paste the token in **Bot token**, and select **Connect**.
 
-Ticketer checks the token, registers a webhook at `/api/hooks/telegram/<random id>` with a random secret, and stores
+Tenzi checks the token, registers a webhook at `/api/hooks/telegram/<random id>` with a random secret, and stores
 the token and the secret encrypted. The page then shows **Connected as @your_bot**. People can now select **Connect
 Telegram** under **Account** > **Paging**.
 
@@ -42,7 +42,7 @@ How the webhook is protected:
   header. Anything else is refused.
 - Each update is handled once, even if Telegram sends it again.
 - Telegram accounts are linked only through a one-time code: 128 random bits in the `t.me/<bot>?start=<code>` link,
-  valid 10 minutes, used once, and stored only as a hash. Ticketer keeps the Telegram user ID, not the username, which
+  valid 10 minutes, used once, and stored only as a hash. Tenzi keeps the Telegram user ID, not the username, which
   can change.
 - Buttons work only for the Telegram account linked to an admin or member. Viewers get pages without buttons.
 - Each Telegram account can press buttons at most 30 times a minute.
@@ -79,7 +79,7 @@ Under **Monitoring** > **Paging** > **Personal channels**:
 
 Pages to personal channels never contain email addresses, internal notes, attachments or linked tasks, at any level.
 Telegram, ntfy and the push services keep what they receive under their own terms, and text a customer typed can
-contain anything, so keep **Standard** off if that matters for your team. Deleting a customer's data in Ticketer can't
+contain anything, so keep **Standard** off if that matters for your team. Deleting a customer's data in Tenzi can't
 delete pages already delivered.
 
 Signed links act as the person the page was sent to, or as whoever is signed in. Each works once, for 24 hours, only

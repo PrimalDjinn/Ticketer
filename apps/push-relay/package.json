@@ -1,22 +1,27 @@
 {
-  "name": "@ticketer/push-relay",
+  "name": "@tenzi/push-relay",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The push relay: forwards pushes from Ticketer servers to FCM and APNs with the app publisher's credentials. A Cloudflare Worker, or a Node server where APNs needs HTTP/2.",
+  "description": "The push relay: forwards pushes from Tenzi servers to FCM and APNs with the app publisher's credentials. A Nitro server, built for Cloudflare Workers or for Node where APNs needs HTTP/2.",
   "scripts": {
-    "dev": "wrangler dev --config wrangler.jsonc",
-    "deploy": "wrangler deploy --config wrangler.jsonc",
-    "start:node": "node src/node.ts",
+    "dev": "nitro dev --port 8787",
+    "dev:cloudflare": "pnpm run build:cloudflare && wrangler dev --config .output/server/wrangler.json --port 8787",
+    "build:node": "nitro build --preset node-server",
+    "build:cloudflare": "nitro build --preset cloudflare-module",
+    "start": "node .output/server/index.mjs",
+    "deploy": "pnpm run build:cloudflare && wrangler deploy --config .output/server/wrangler.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ticketer/push": "workspace:*"
+    "@tenzi/push": "workspace:*",
+    "h3": "^1.15.11",
+    "nitropack": "^2.14.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "typescript": "^5.9.3",
+    "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "wrangler": "^4.171.1"
   }

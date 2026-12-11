@@ -173,6 +173,11 @@ export interface CommentDTO {
   attachments: AttachmentDTO[]
   /** Mirrored from elsewhere (a GitHub issue comment): `authorName` is the GitHub login. */
   external?: { source: 'github'; url: string | null } | null
+  /**
+   * Posted from the other end of a ticket ↔ task link: on a ticket, the task comment it came from (`ref` "WEB-12");
+   * on a task, the ticket comment (`ref` "#AB12CD34"). The team only: people outside it never receive this.
+   */
+  origin?: { type: 'task' | 'ticket'; ref: string; link: string } | null
 }
 
 export interface TicketDetailDTO extends TicketDTO {
@@ -341,7 +346,8 @@ export type RealtimeTransport = 'websocket' | 'sse' | 'poll'
 // Projects and tasks
 // ---------------------------------------------------------------------------------------------------------------------
 
-export type TaskPriority = (typeof TASK_PRIORITIES)[number]
+// Not `TaskPriority`: TypeScript 6's DOM types declare a global `TaskPriority` (the browser's task scheduling API).
+export type TaskPriorityLevel = (typeof TASK_PRIORITIES)[number]
 export type TaskRepeat = (typeof TASK_REPEATS)[number]
 export type FieldType = (typeof FIELD_TYPES)[number]
 export type RelationKind = (typeof RELATION_KINDS)[number]
@@ -407,7 +413,7 @@ export interface TaskDTO {
   number: number
   title: string
   statusId: number
-  priority: TaskPriority
+  priority: TaskPriorityLevel
   assigneeId: string | null
   parentId: number | null
   ticketId: number | null
@@ -505,7 +511,7 @@ export interface PublicOverview {
 
 /** GET /api/public/site: how this site presents itself, and what public forms need. Loaded once per visit. */
 export interface SiteInfo {
-  /** The organisation or product name shown everywhere ("Ticketer" until set). */
+  /** The organisation or product name shown everywhere ("Tenzi" until set). */
   name: string
   /** Public URL of the logo, or null for the name alone. */
   logoUrl: string | null
@@ -561,7 +567,7 @@ export type AutomationAction =
   | { type: 'ticket.comment'; body: string; internal: boolean }
   | { type: 'ticket.add_label'; labelId: number }
   | { type: 'task.assign'; userId: string | null }
-  | { type: 'task.set_priority'; priority: TaskPriority }
+  | { type: 'task.set_priority'; priority: TaskPriorityLevel }
   | { type: 'task.comment'; body: string }
   | { type: 'notify'; userId: string; message: string }
 export interface AutomationDTO {

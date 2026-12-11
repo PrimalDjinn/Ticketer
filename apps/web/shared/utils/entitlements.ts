@@ -25,7 +25,10 @@ export const ENTITLEMENTS_GRACE_SECONDS = 7 * 24 * 60 * 60
 /** Clock skew allowed for `iat` (and `nbf`-like checks) between the control plane and the workspace. */
 const CLOCK_SKEW_SECONDS = 5 * 60
 
-/** JWS `typ` header values: one per kind of signed document, so one can never be replayed as the other. */
+/**
+ * JWS `typ` header values: one per kind of signed document, so one can never be replayed as the other. They keep the
+ * project's former name ("ticketer") on purpose: control planes already sign with them.
+ */
 export const ENTITLEMENTS_TYP = 'ticketer-entitlements+jws'
 export const OWNER_BOOTSTRAP_TYP = 'ticketer-owner-bootstrap+jws'
 /** Short-lived calls from the control plane to `/api/managed/*` (usage, scheduled runs); `aud` says which. */

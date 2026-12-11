@@ -31,7 +31,7 @@ env:
   NUXT_APP_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
 
 jobs:
-  # Every run: lint, types, unit tests, both builds, the docs. The Node build is kept for the smoke, upgrade and
+  # Every run: lint, types, unit tests, both builds (of the app and of the push relay), the docs. The Node build is kept for the smoke, upgrade and
   # end-to-end tests.
   check:
     name: Lint, typecheck, test & build
@@ -72,6 +72,20 @@ jobs:
         run: pnpm exec wrangler deploy --dry-run --config apps/web/.output/server/wrangler.json
       - name: Migrations on D1 (local)
         run: pnpm exec wrangler d1 migrations apply DB --local --config apps/web/.output/server/wrangler.json
+      # The push relay (apps/push-relay): one Nitro app, built for Node and for Cloudflare. Both builds write to its
+      # .output, so the Node one is started before the Cloudflare one replaces it.
+      - name: Push relay (Node build answers its health check)
+        run: |
+          pnpm relay:build:node
+          PORT=8790 node apps/push-relay/.output/server/index.mjs > "$RUNNER_TEMP/relay.log" 2>&1 &
+          pid=$!
+          for _ in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8790/healthz 2>/dev/null && break; sleep 1; done
+          curl -fsS http://localhost:8790/healthz | grep -q '"service":"tenzi-push-relay"' || { cat "$RUNNER_TEMP/relay.log"; exit 1; }
+          kill "$pid"
+      - name: Push relay (Cloudflare build and deploy dry run)
+        run: |
+          pnpm relay:build:cloudflare
+          pnpm exec wrangler deploy --dry-run --config apps/push-relay/.output/server/wrangler.json
       - name: Documentation (fails on dead links)
         run: pnpm docs:build
 
@@ -117,13 +131,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       # The tests only need Playwright; the build comes from the check job.
-      - run: pnpm install --frozen-lockfile --ignore-scripts --filter @ticketer/web
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter @tenzi/web
       - uses: actions/download-artifact@v8
         with:
           name: node-build
           path: apps/web/.output
       - name: Install Chromium
-        run: pnpm --filter @ticketer/web exec playwright install --with-deps chromium
+        run: pnpm --filter @tenzi/web exec playwright install --with-deps chromium
       - name: End-to-end tests
         env:
           E2E_DB: ${{ runner.temp }}/e2e.db
@@ -202,19 +216,19 @@ jobs:
         with:
           context: .
           load: true
-          tags: ticketer:test
+          tags: tenzi:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Smoke test the container
         run: |
-          docker run -d --name ticketer -p 127.0.0.1:3000:3000 -e NUXT_APP_SECRET -e NUXT_TRUST_PROXY=none ticketer:test
-          node scripts/ci/smoke.mjs http://localhost:3000 || { docker logs ticketer; exit 1; }
+          docker run -d --name tenzi -p 127.0.0.1:3000:3000 -e NUXT_APP_SECRET -e NUXT_TRUST_PROXY=none tenzi:test
+          node scripts/ci/smoke.mjs http://localhost:3000 || { docker logs tenzi; exit 1; }
       - name: Image name
         if: github.event_name == 'push'
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository_owner }}/ticketer
+          images: ghcr.io/${{ github.repository_owner }}/tenzi
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
             type=raw,value=staging,enable=${{ github.ref == 'refs/heads/staging' }}

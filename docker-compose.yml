@@ -1,4 +1,5 @@
-# Local production-like run: builds the image from this checkout.
+# Local production-like run of Tenzi: builds the image from this checkout. The service `ticketer`, the volume
+# `ticketer_data` and TICKETER_PORT keep the project's former name so existing data stays in place.
 #   NUXT_APP_SECRET=$(openssl rand -base64 32) NUXT_TRUST_PROXY=none docker compose up --build
 services:
   ticketer:

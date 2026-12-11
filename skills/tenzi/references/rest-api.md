@@ -1,7 +1,7 @@
-# Ticketer REST API (`/api/v1`)
+# Tenzi REST API (`/api/v1`)
 
-For scripts and tools that act for someone on the team. Base URL: `<TICKETER_URL>/api/v1`. The full schema, with
-every field and limit, is OpenAPI 3.1 at `<TICKETER_URL>/api/v1/openapi.json` (no token needed).
+For scripts and tools that act for someone on the team. Base URL: `<TENZI_URL>/api/v1`. The full schema, with
+every field and limit, is OpenAPI 3.1 at `<TENZI_URL>/api/v1/openapi.json` (no token needed).
 
 ## Contents
 
@@ -13,7 +13,7 @@ every field and limit, is OpenAPI 3.1 at `<TICKETER_URL>/api/v1/openapi.json` (n
 
 ## Authentication and scopes
 
-`Authorization: Bearer tkp_<40 hex>` (personal), `tko_…` (granted by OAuth sign-in) or `tka_…` (an app's own account; see https://chiballc.github.io/Ticketer/integrate/apps). Someone on the team (admin, member or viewer) creates the token under
+`Authorization: Bearer tkp_<40 hex>` (personal), `tko_…` (granted by OAuth sign-in) or `tka_…` (an app's own account; see https://chiballc.github.io/tenzi/integrate/apps). Someone on the team (admin, member or viewer) creates the token under
 **Account > Access tokens**; it's shown once. Browser cookies are never accepted on `/api/v1`.
 
 A call needs the endpoint's scope **and** a role that allows the action: a viewer's token can't change anything.
@@ -49,10 +49,10 @@ A call needs the endpoint's scope **and** a role that allows the action: a viewe
 | `POST` | `/projects/{key}/tasks` | Create: `title`, plus optional `description`, `statusId`, `assigneeId`, `priority`, dates, `labelIds`… | `tasks:write` |
 | `GET` | `/tasks/search?q=` | Find tasks by reference (`WEB-12`) or title | `tasks:read` |
 | `GET` | `/tasks/mine` | Tasks assigned to the token's owner | `tasks:read` |
-| `GET` | `/tasks/{id}` | One task with comments (each with `internal`), subtasks, activity, and `support` (its ticket and conversation) | `tasks:read` |
+| `GET` | `/tasks/{id}` | One task with comments (each with `internal`, and `origin` `{type, ref, link}` when it came from a ticket comment), subtasks, activity, and `support` (its ticket and conversation) | `tasks:read` |
 | `PATCH` | `/tasks/{id}` | Change fields, e.g. `statusId`, `assigneeId`, `priority` (`urgent`, `high`, `medium`, `low`, `none`) | `tasks:write` |
 | `DELETE` | `/tasks/{id}` | Delete with subtasks | `tasks:write` |
-| `POST` | `/tasks/{id}/comments` | `body`, `parentId`, `mentions` | `tasks:write` |
+| `POST` | `/tasks/{id}/comments` | `body`, `parentId`, `mentions`, `toTicket` (also post on the task's ticket; needs `tickets:write`), `ticketAs` (`note`, the default, needs `notes:write`; or `reply`), `toConversation` (a reply also goes to the ticket's support chat; needs `conversations:write`). `toTicket` is refused with `parentId`, and `reply` for an internal comment | `tasks:write` |
 | `GET`/`POST` | `/tickets/{id}/links`, `/tasks/{id}/links` | Links to things elsewhere (`url`, `title`, `subtitle`, `status`, `iconUrl`); POST updates the link with the same `url` | `tickets:*` / `tasks:*` |
 | `DELETE` | `/links/{id}` | Remove a link | write scope of the subject |
 | `GET`/`PATCH` | `/agent-sessions/{id}` | An agent session (app tokens only, own sessions); PATCH `state` (`active`/`complete`) or `externalUrl` | None |

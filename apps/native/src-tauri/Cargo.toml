@@ -1,10 +1,10 @@
 [package]
 name = "tenzi"
 version = "2.0.0"
-description = "Tenzi: the desktop and mobile app for Ticketer"
+description = "Tenzi: the desktop and mobile app for Tenzi workspaces"
 authors = ["Chiba LLC"]
 license = "MIT"
-repository = "https://github.com/ChibaLLC/Ticketer"
+repository = "https://github.com/ChibaLLC/tenzi"
 edition = "2021"
 rust-version = "1.85"
 

@@ -1,6 +1,6 @@
 /**
- * Serving Ticketer under a path (NUXT_APP_BASE_URL, e.g. `/acme/`) and building links to it. Pure functions shared by
- * the server, the browser and the unit tests. With the default base `/` every function returns what Ticketer used before
+ * Serving Tenzi under a path (NUXT_APP_BASE_URL, e.g. `/acme/`) and building links to it. Pure functions shared by
+ * the server, the browser and the unit tests. With the default base `/` every function returns what Tenzi used before
  * base paths existed: same URLs, same cookie names, same cookie paths.
  */
 
@@ -40,7 +40,7 @@ export function stripBasePath(base: string, path: string): string {
 }
 
 /**
- * The `Path` attribute of Ticketer's cookies: `/` by default, else the base without its trailing slash (`/acme`), so
+ * The `Path` attribute of Tenzi's cookies: `/` by default, else the base without its trailing slash (`/acme`), so
  * the browser sends them to `/acme` and `/acme/…` and never to other paths on the same host.
  */
 export function cookiePathFor(base: string): string {
@@ -84,7 +84,7 @@ export function parseSiteUrl(
   if (path !== '/' && path !== normalizeBasePath(base)) {
     return {
       origin: url.origin,
-      problem: `NUXT_SITE_URL has the path ${url.pathname}, which is ignored: Ticketer is served at ${normalizeBasePath(base)} (NUXT_APP_BASE_URL)`,
+      problem: `NUXT_SITE_URL has the path ${url.pathname}, which is ignored: Tenzi is served at ${normalizeBasePath(base)} (NUXT_APP_BASE_URL)`,
     }
   }
   return { origin: url.origin, problem: null }

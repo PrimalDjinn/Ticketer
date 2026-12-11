@@ -60,7 +60,7 @@ export default defineNuxtConfig({
   // the same build runs at / and under a path. See server/base-path-env.ts and shared/utils/base-path.ts.
   app: {
     head: {
-      title: 'Ticketer',
+      title: 'Tenzi',
       htmlAttrs: { lang: 'en' },
       // The icon link is added by app/plugins/site.ts, with the base path.
     },
@@ -96,7 +96,7 @@ export default defineNuxtConfig({
       // receivers such as n8n on the same network. Off by default: it lets admins make the server call internal hosts.
       allowPrivateNetwork: false,
     },
-    // Public address (NUXT_SITE_URL), e.g. https://tickets.example.com: the origin of every link Ticketer sends out
+    // Public address (NUXT_SITE_URL), e.g. https://tickets.example.com: the origin of every link Tenzi sends out
     // (emails, push, links given to other apps, GitHub), followed by the base path (NUXT_APP_BASE_URL). Unset = the
     // address of the request, or for scheduled jobs the address the team last used. See server/utils/site.ts.
     siteUrl: '',
@@ -121,7 +121,7 @@ export default defineNuxtConfig({
       name: 'admin',
     },
     mail: {
-      // Sender for password reset mail (NUXT_MAIL_FROM), e.g. "Ticketer <noreply@your-domain>". On Cloudflare the
+      // Sender for password reset mail (NUXT_MAIL_FROM), e.g. "Tenzi <noreply@your-domain>". On Cloudflare the
       // domain must be onboarded to Email Sending. Unset = reset links are logged instead of mailed.
       from: '',
       // Node only: SMTP connection string, e.g. smtps://user:pass@smtp.gmail.com:465
@@ -156,14 +156,14 @@ export default defineNuxtConfig({
     // set here wins over Settings → Sign-in, where admins can configure the rest. Empty = not pinned. See the README.
     oidc: {
       enabled: '', // NUXT_OIDC_ENABLED: true/false; implied true when issuer and client id both come from env
-      issuer: '', // NUXT_OIDC_ISSUER, e.g. https://auth.example.com/application/o/ticketer/
+      issuer: '', // NUXT_OIDC_ISSUER, e.g. https://auth.example.com/application/o/tenzi/
       clientId: '',
       clientSecret: '',
       name: '', // button label; default "Single sign-on"
       scopes: '', // default "openid email profile"
       defaultRole: '', // role for brand-new people: external (default), viewer, member, or none
       groupsClaim: '', // default "groups"
-      roleGroups: '', // e.g. admin:ticketer-admins,member:staff,viewer:auditors,external:customers
+      roleGroups: '', // e.g. admin:tenzi-admins,member:staff,viewer:auditors,external:customers
       only: '', // true = hide the password form and password sign-up/reset
       // Escape hatch (NUXT_OIDC_ALLOW_PASSWORD=true): password sign-in, sign-up and reset work whatever the SSO-only
       // setting says. For when the identity provider is down and no admin can get in with a password.
@@ -200,7 +200,7 @@ export default defineNuxtConfig({
     managedOidcClientSecret: '',
     managedOidcName: '',
     public: {
-      // NUXT_PUBLIC_APP_NAME: the name shown everywhere. Empty = Settings → Branding ("Ticketer" until set there).
+      // NUXT_PUBLIC_APP_NAME: the name shown everywhere. Empty = Settings → Branding ("Tenzi" until set there).
       appName: '',
     },
   },

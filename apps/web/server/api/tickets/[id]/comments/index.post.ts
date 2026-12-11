@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
   }
   await limitOutsidePosting(event, user, 'reply')
   const { files, text, form } = await readMultipart(event)
-  const input = fields.parse({
+  const input = parseFormFields(fields, {
     body: text('body'),
     parentId: text('parentId') || undefined,
     mentions: form.getAll('mentions'),
@@ -64,58 +64,7 @@ export default defineEventHandler(async (event) => {
   // Replying follows the ticket (guests only ever reply on their own tickets, which they already follow).
   await watchTicket(id, user.id)
 
-  const outside = !isInternal(user)
-  if (!internal) {
-    // Replies move work along. The team answering an Open ticket makes it Pending (waiting on the reporter); someone
-    // outside the team answering a ticket that isn't Open, or the reporter answering a finished one, makes it Open
-    // again, so it shows up as needing the team instead of sitting in Pending or Resolved.
-    const finished = ticket.status === 'Resolved' || ticket.status === 'Closed'
-    const status: TicketStatus | null =
-      (outside && ticket.status !== 'Open') || (ticket.creatorId === user.id && finished) ? 'Open'
-      : staff && ticket.status === 'Open' ? 'Pending'
-      : null
-    const [updated] = await db
-      .update(schema.tickets)
-      .set(status ? { status, updatedAt: new Date(), resolvedAt: null } : { updatedAt: new Date() })
-      .where(eq(schema.tickets.id, id))
-      .returning()
-    await broadcastTicket(event, updated!, 'ticket.updated')
-  }
-  await broadcastComment(event, ticket, comment!)
-
-  // Mentions only reach people who can read this comment: the team for internal notes; for public replies also the
-  // reporter and followers who can see the ticket.
-  const followers = await ticketFollowers(ticket)
-  const readers = new Set(internal ? followers.internal : followers.all)
-  const team = await db
-    .select({ id: schema.users.id })
-    .from(schema.users)
-    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...INTERNAL_ROLES])))
-  for (const person of team) readers.add(person.id)
-  if (!internal && ticket.creatorId) readers.add(ticket.creatorId)
-  const mentioned = await withoutSuspended([...new Set(input.mentions)].filter((uid) => readers.has(uid) && uid !== user.id))
-
-  const link = ticketLink(ticket, comment!.id)
-  const title = quotedTitle(ticket)
-  // Everyone told below can read this comment (internal notes reach the team only), so phones may show its first line.
-  const firstLine = plainFirstLine(input.body)
-  await notify(event, mentioned, {
-    type: 'mention',
-    message: internal ? `${user.name} mentioned you in an internal note on ${title}` : `${user.name} mentioned you on ${title}`,
-    link,
-    firstLine,
-  })
-  const audience = (internal ? followers.internal : followers.all).filter((uid) => uid !== user.id && !mentioned.includes(uid))
-  const verb = internal ? 'added an internal note on' : 'replied on'
-  const yours = audience.filter((uid) => uid === ticket.creatorId)
-  await notify(event, yours, { type: 'comment', message: `${user.name} ${verb} your ticket ${title}`, link, firstLine })
-  await notify(event, audience.filter((uid) => uid !== ticket.creatorId), { type: 'comment', message: `${user.name} ${verb} ${title}`, link, firstLine })
-  // Nobody on the team may follow an unassigned ticket, so the reporter's reply goes to the whole team. Other people's
-  // replies on a public issue ("me too") reach its followers only.
-  if (outside && !ticket.assigneeId && ticket.creatorId === user.id) {
-    const told = new Set([user.id, ...mentioned, ...audience])
-    await notify(event, (await staffIds()).filter((uid) => !told.has(uid)), { type: 'comment', message: `${user.name} replied on unassigned ticket ${title}`, link, firstLine })
-  }
+  const { mentioned, audience } = await announceTicketComment(event, { ticket, comment: comment!, author: user, mentions: input.mentions })
 
   if (staff && (input.toConversation || input.toTasks)) {
     await mirrorTicketComment(event, { ticket, comment: comment!, author: user, toConversation: input.toConversation, toTasks: input.toTasks, notified: [...mentioned, ...audience] })

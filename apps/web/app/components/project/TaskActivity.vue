@@ -10,7 +10,7 @@ interface Part {
 const DATE_FIELDS: Record<string, string> = { startDate: 'start date', dueDate: 'due date' }
 
 function priority(value: string | null) {
-  return value && value in priorityMeta ? priorityMeta[value as TaskPriority].label : (value ?? '')
+  return value && value in priorityMeta ? priorityMeta[value as TaskPriorityLevel].label : (value ?? '')
 }
 
 /** Repeat rules are logged as the stored value ("weekly") or "every 3 days". */
@@ -40,7 +40,7 @@ function sentence(a: TaskActivityDTO): { icon: string; parts: Part[] } {
     case 'priority':
       if (!to || to === 'none') return { icon: 'i-lucide-minus', parts: [{ text: 'removed the priority' }] }
       return {
-        icon: priorityMeta[to as TaskPriority]?.icon ?? 'i-lucide-signal',
+        icon: priorityMeta[to as TaskPriorityLevel]?.icon ?? 'i-lucide-signal',
         parts:
           from && from !== 'none'
             ? [{ text: 'changed priority from ' }, { text: priority(from), strong: true }, { text: ' to ' }, { text: priority(to), strong: true }]

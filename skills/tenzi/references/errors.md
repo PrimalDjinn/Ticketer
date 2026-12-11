@@ -1,4 +1,4 @@
-# Ticketer integration errors
+# Tenzi integration errors
 
 ## API errors
 
@@ -37,7 +37,7 @@ JSON-encoded list of problems, each with a `path` and a `message`.
 
 ## Browser link errors
 
-Login links and signed launch links never show an error page. When something is wrong, Ticketer redirects to the
+Login links and signed launch links never show an error page. When something is wrong, Tenzi redirects to the
 sign-in page with an `error` parameter and shows an explanation, such as `/auth/login?error=launch_expired`.
 
 | Code | Shown as | Cause |
@@ -46,7 +46,7 @@ sign-in page with an `error` parameter and shows an explanation, such as `/auth/
 | `launch_used` | This sign-in link was already used | The login link was opened before. |
 | `launch_replayed` | This sign-in link was already used | The nonce of a signed link was used before. |
 | `launch_expired` | This sign-in link has expired | The login link is older than 5 minutes, or the signed link's `ts` is older than 5 minutes or more than 1 minute in the future. |
-| `launch_signature` | This link could not be verified | The signature doesn't match: wrong secret, a parameter changed after signing, or different encoding. Also when Ticketer can't decrypt the signing secret because `NUXT_APP_SECRET` changed; rotate the app's credentials. |
+| `launch_signature` | This link could not be verified | The signature doesn't match: wrong secret, a parameter changed after signing, or different encoding. Also when Tenzi can't decrypt the signing secret because `NUXT_APP_SECRET` changed; rotate the app's credentials. |
 | `launch_disabled` | This integration is turned off | An admin turned the app off. |
 | `launch_team` | You are on the team | The person is an admin, member or viewer, or has a pending team invitation. |
 | `launch_no_account` | You need an account first | No account uses the email, and the app may not create accounts. |

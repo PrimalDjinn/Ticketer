@@ -261,6 +261,8 @@ export const comments = sqliteTable(
     createdAt: createdAt(),
     /** Last time the author changed the text; null when never edited. */
     editedAt: integer('edited_at', { mode: 'timestamp_ms' }),
+    /** Posted from a task comment ("from task WEB-12", shown to the team only); never mirrored back to that task. */
+    sourceTaskCommentId: integer('source_task_comment_id').references((): AnySQLiteColumn => taskComments.id, { onDelete: 'set null' }),
   },
   (t) => [index('comments_ticket_idx').on(t.ticketId)],
 )
@@ -558,12 +560,14 @@ export const taskComments = sqliteTable(
     /** Internal notes brought over from a ticket or conversation: never pushed to GitHub or to apps without `notes:read`. */
     internal: integer('internal', { mode: 'boolean' }).notNull().default(false),
     createdAt: createdAt(),
-    /** Last time the text changed (in Ticketer by its author, or on GitHub for mirrored comments); null when never edited. */
+    /** Last time the text changed (in Tenzi by its author, or on GitHub for mirrored comments); null when never edited. */
     editedAt: integer('edited_at', { mode: 'timestamp_ms' }),
     /** Comments mirrored from GitHub: the GitHub comment, its author's login and link (`authorId` is null). */
     githubCommentId: integer('github_comment_id'),
     externalAuthor: text('external_author'),
     externalUrl: text('external_url'),
+    /** Carried over from a ticket comment ("from ticket #REF"); never posted back to that ticket. */
+    sourceCommentId: integer('source_comment_id').references((): AnySQLiteColumn => comments.id, { onDelete: 'set null' }),
   },
   (t) => [index('task_comments_task_idx').on(t.taskId), uniqueIndex('task_comments_github_idx').on(t.githubCommentId)],
 )
@@ -928,7 +932,7 @@ export const pushDevices = sqliteTable(
   (t) => [index('push_devices_user_idx').on(t.userId), index('push_devices_grant_idx').on(t.grantId)],
 )
 
-/** An address Ticketer sends signed events to (Standard Webhooks). */
+/** An address Tenzi sends signed events to (Standard Webhooks). */
 export const webhooks = sqliteTable('webhooks', {
   id: text('id').primaryKey(),
   /** The app this webhook belongs to (its manifest's `webhook`); managed with the app, not on its own. */
@@ -944,7 +948,7 @@ export const webhooks = sqliteTable('webhooks', {
   /** Email addresses are removed from payloads unless this is on. */
   includeEmails: integer('include_emails', { mode: 'boolean' }).notNull().default(false),
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
-  /** Why Ticketer turned it off, if it did. */
+  /** Why Tenzi turned it off, if it did. */
   disabledReason: text('disabled_reason'),
   /** First failure since the last success: after 3 days of failures the webhook is turned off. */
   failingSince: integer('failing_since', { mode: 'timestamp_ms' }),
@@ -995,8 +999,8 @@ export const idempotencyKeys = sqliteTable(
 )
 
 /**
- * Apps (rfcs/0001-apps-platform.md, phase 4): software outside Ticketer that acts through the API as its own bot
- * account, hears events through its webhook, and can add actions and panels to Ticketer's pages. `custom` apps are
+ * Apps (rfcs/0001-apps-platform.md, phase 4): software outside Tenzi that acts through the API as its own bot
+ * account, hears events through its webhook, and can add actions and panels to Tenzi's pages. `custom` apps are
  * created here by an admin; `shared` apps are installed from a manifest URL (which is also their OAuth client_id).
  */
 export const apps = sqliteTable('apps', {
@@ -1014,7 +1018,7 @@ export const apps = sqliteTable('apps', {
   /** Scopes a newer manifest asks for that an admin hasn't approved yet. */
   pendingScopes: text('pending_scopes', { mode: 'json' }).$type<string[]>(),
   botUserId: text('bot_user_id').references(() => users.id, { onDelete: 'set null' }),
-  /** Where Ticketer sends interaction requests (actions, panels). */
+  /** Where Tenzi sends interaction requests (actions, panels). */
   interactionsUrl: text('interactions_url'),
   /** `whsec_…`, encrypted: signs this app's webhook deliveries and interaction requests. */
   signingSecret: text('signing_secret').notNull(),
@@ -1523,7 +1527,7 @@ export const pages = sqliteTable(
     state: text('state', { enum: ['held', 'open', 'acknowledged', 'resolved'] }).notNull(),
     /** Why it opened or was held, for the timeline: `PageDecision` in shared/utils/pages.ts. Never message text. */
     decision: text('decision', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
-    /** Page the team: the reason the person gave (team text; leaves Ticketer at the Standard level only). */
+    /** Page the team: the reason the person gave (team text; leaves Tenzi at the Standard level only). */
     reason: text('reason'),
     /** 1: as routed; 2: escalated to every admin. */
     step: integer('step').notNull().default(1),

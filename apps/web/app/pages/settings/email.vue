@@ -153,7 +153,7 @@ async function sendTest() {
           name="from"
           :help="fromLocked ? 'Set by the NUXT_MAIL_FROM environment variable.' : onCloudflare ? 'Must use a domain onboarded to Cloudflare Email Sending.' : 'The address people see messages come from.'"
         >
-          <UInput v-model="state.from" placeholder="Ticketer <support@example.com>" class="w-full" :disabled="fromLocked" :trailing-icon="fromLocked ? 'i-lucide-lock' : undefined" />
+          <UInput v-model="state.from" placeholder="Tenzi <support@example.com>" class="w-full" :disabled="fromLocked" :trailing-icon="fromLocked ? 'i-lucide-lock' : undefined" />
         </UFormField>
       </section>
 

@@ -196,7 +196,7 @@ async function remove() {
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 class="text-lg font-semibold text-highlighted">Automations</h2>
-        <p class="text-sm text-muted">When something happens and the conditions hold, Ticketer does the actions by itself. History shows the automation’s name.</p>
+        <p class="text-sm text-muted">When something happens and the conditions hold, Tenzi does the actions by itself. History shows the automation’s name.</p>
       </div>
       <UButton icon="i-lucide-plus" label="Add automation" @click="openCreate" />
     </div>
@@ -273,7 +273,7 @@ async function remove() {
                 aria-label="Label"
                 @update:model-value="(v) => (a.labelId = Number(v))"
               />
-              <USelect v-if="a.type === 'task.set_priority'" v-model="(a.priority as TaskPriority)" :items="[...TASK_PRIORITIES]" class="w-full" aria-label="Priority" />
+              <USelect v-if="a.type === 'task.set_priority'" v-model="(a.priority as TaskPriorityLevel)" :items="[...TASK_PRIORITIES]" class="w-full" aria-label="Priority" />
               <USelect
                 v-if="a.type === 'ticket.assign' || a.type === 'task.assign'"
                 :model-value="(a.userId as string | null) ?? NOBODY"

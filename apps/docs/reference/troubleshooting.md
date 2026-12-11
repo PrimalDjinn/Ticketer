@@ -1,6 +1,6 @@
 # Troubleshooting
 
-This page lists problems you might run into when you deploy or run Ticketer, with the messages you see and how to fix
+This page lists problems you might run into when you deploy or run Tenzi, with the messages you see and how to fix
 them.
 
 Most fixes start in the server log. On Docker, run `docker compose -f docker-compose.prod.yml logs ticketer`. On
@@ -50,7 +50,7 @@ Either restore the previous value, or:
 2. In **Settings** > **Email**, enter the SMTP password again.
 3. In **Settings** > **Integrations**, rotate every app's credentials and update the apps. Their signed links fail
    with `launch_signature` until you do.
-4. Nothing to do for push notifications: Ticketer replaces its Web Push key, and browsers subscribe again by
+4. Nothing to do for push notifications: Tenzi replaces its Web Push key, and browsers subscribe again by
    themselves. See [Push notifications stopped working for everyone](#push-notifications-stopped-working-for-everyone).
 
 Adding or changing `NUXT_APP_BASE_URL` also signs everyone out once, because the sign-in cookie is named after the
@@ -58,10 +58,10 @@ path. Saved secrets aren't affected.
 
 ## Email isn't sent
 
-Until email is set up, Ticketer logs each message instead of sending it, including the full text with the link:
+Until email is set up, Tenzi logs each message instead of sending it, including the full text with the link:
 
 ```text
-[mail] no sender address configured; not sending { to: '…', subject: 'Reset your Ticketer password', text: '…' }
+[mail] no sender address configured; not sending { to: '…', subject: 'Reset your Tenzi password', text: '…' }
 [mail] no mail transport configured; not sending { … }
 ```
 
@@ -79,7 +79,7 @@ on screen, so you can send them by hand.
 
 ## Links point to the wrong address
 
-Ticketer builds the links it sends (invitations, password resets, notifications, integration login links) from
+Tenzi builds the links it sends (invitations, password resets, notifications, integration login links) from
 `NUXT_SITE_URL` when it's set, else from the request's `Host` header and the `X-Forwarded-Proto` header, followed by
 `NUXT_APP_BASE_URL`. Set `NUXT_SITE_URL` to your public origin, such as `https://tickets.example.com`. Without it,
 behind a reverse proxy, make the proxy pass the original `Host` header and set `X-Forwarded-Proto`.
@@ -87,12 +87,12 @@ behind a reverse proxy, make the proxy pass the original `Host` header and set `
 The single sign-on callback always uses the request's host, so people return to where they started. If the proxy
 changes the host, set `NUXT_OIDC_REDIRECT_URL` to the public callback URL.
 
-If links miss the path Ticketer is served at, set `NUXT_APP_BASE_URL`; see
-[Serve Ticketer under a path](/guide/docker#serve-ticketer-under-a-path).
+If links miss the path Tenzi is served at, set `NUXT_APP_BASE_URL`; see
+[Serve Tenzi under a path](/guide/docker#serve-tenzi-under-a-path).
 
 ## A script or widget added to the pages doesn't run
 
-Pages carry a Content-Security-Policy that only runs scripts from Ticketer's own host and the bot-protection
+Pages carry a Content-Security-Policy that only runs scripts from Tenzi's own host and the bot-protection
 provider. A script that something else adds to the pages, such as analytics injected by a proxy, is blocked, and the
 browser console shows `Refused to execute inline script` or `Refused to load the script`. Set
 `NUXT_CONTENT_SECURITY_POLICY=report-only` to only report these in the console, or `off` to send no policy. See
@@ -100,15 +100,15 @@ browser console shows `Refused to execute inline script` or `Refused to load the
 
 ## Push notifications stopped working for everyone
 
-Ticketer creates its Web Push key pair the first time someone turns push on, and stores the private key encrypted with
-a key derived from `NUXT_APP_SECRET`. If that secret changes, Ticketer can't read the old key. On the next push, it
+Tenzi creates its Web Push key pair the first time someone turns push on, and stores the private key encrypted with
+a key derived from `NUXT_APP_SECRET`. If that secret changes, Tenzi can't read the old key. On the next push, it
 creates a new key pair and deletes every push subscription, because they belonged to the old key. The log shows:
 
 ```text
-[push] the Web Push key could not be decrypted (NUXT_APP_SECRET changed?); creating a new one; browsers re-subscribe the next time they open Ticketer
+[push] the Web Push key could not be decrypted (NUXT_APP_SECRET changed?); creating a new one; browsers re-subscribe the next time they open Tenzi
 ```
 
-Nobody needs to do anything. The next time someone opens Ticketer while signed in, their browser notices the new key
+Nobody needs to do anything. The next time someone opens Tenzi while signed in, their browser notices the new key
 and subscribes again, as long as notifications are still allowed for the site. Notifications created before that
 aren't pushed to them, but they still appear in the app and, for people who want them, by email.
 
@@ -140,10 +140,10 @@ Common log messages behind `oidc_failed`:
 | `Could not reach …/.well-known/openid-configuration` or `… answered 404` | Check the issuer URL. Use **Test connection**. |
 | `The token endpoint answered 400: invalid_grant` or `invalid_client` | Check the client ID and secret, and that the redirect URI at the provider is exactly the **Callback URL**. |
 | `No key in the provider's key set matches the ID token` | The ID token's key isn't in the provider's published key set. Check the provider's signing key settings. |
-| `Unsupported ID token algorithm …` | Choose a signing algorithm Ticketer supports, such as RS256 or ES256. See [Set up single sign-on](/admin/single-sign-on). |
+| `Unsupported ID token algorithm …` | Choose a signing algorithm Tenzi supports, such as RS256 or ES256. See [Set up single sign-on](/admin/single-sign-on). |
 | `The ID token uses HS256 but no client secret is configured` | Enter the client secret, or configure an asymmetric signing key at the provider. |
-| `The ID token has expired` or `was issued in the future` | Fix the server clock. Ticketer allows 60 seconds of skew. |
-| `The ID token is meant for another client` | The client ID in Ticketer doesn't match the application at the provider. |
+| `The ID token has expired` or `was issued in the future` | Fix the server clock. Tenzi allows 60 seconds of skew. |
+| `The ID token is meant for another client` | The client ID in Tenzi doesn't match the application at the provider. |
 
 If the provider shows its own error page about the redirect URI, register the **Callback URL** from **Settings** >
 **Sign-in** exactly, including the scheme and any trailing path.
@@ -151,7 +151,7 @@ If the provider shows its own error page about the redirect URI, register the **
 ## "Too many attempts"
 
 A form shows **Too many attempts. Try again in N minutes.**, or a request gets `429` with a `Retry-After` header.
-Ticketer pauses sign-in, password reset, sign-up and similar forms after too many attempts; see
+Tenzi pauses sign-in, password reset, sign-up and similar forms after too many attempts; see
 [the limits](/admin/bot-protection#limits-on-sign-in-and-account-forms). Each pause ends by itself.
 
 - **Someone is locked out at the code step.** Their account had 5 wrong two-factor codes in 15 minutes. See
@@ -159,7 +159,7 @@ Ticketer pauses sign-in, password reset, sign-up and similar forms after too man
 - **One person is locked out of sign-in.** Their account had 10 wrong passwords in 15 minutes. They can wait, or
   select **Forgot password?**: resetting the password lifts the pause. The log has a `[auth] sign-in failed` line,
   with the address, for each wrong password.
-- **Everyone is locked out at once, on Node or Docker.** Ticketer is behind a proxy and counts everyone as the proxy's
+- **Everyone is locked out at once, on Node or Docker.** Tenzi is behind a proxy and counts everyone as the proxy's
   address, so a few people's mistakes add up. The log shows
   `requests come through a proxy but NUXT_TRUST_PROXY is not set`. Set `NUXT_TRUST_PROXY`; see
   [Run behind a reverse proxy](/guide/docker#run-behind-a-reverse-proxy).
@@ -171,7 +171,7 @@ Ticketer pauses sign-in, password reset, sign-up and similar forms after too man
 
 | Problem | What to do |
 | --- | --- |
-| **That code isn't right** | Check that the phone's time is set automatically: codes change every 30 seconds and Ticketer accepts one step either side. Make sure you use the entry for this site in the app. |
+| **That code isn't right** | Check that the phone's time is set automatically: codes change every 30 seconds and Tenzi accepts one step either side. Make sure you use the entry for this site in the app. |
 | **That code was already used. Wait for the next one.** | Each code works once. Wait for the app to show a new one. |
 | **This sign-in expired. Start again.** | The second step must be done within 10 minutes, and a password change or a reset by an admin cancels it. Sign in again. |
 | Lost your phone | Select **Use a recovery code** and enter one of the codes you saved. Then remove the old app and set up a new one on the **Account** page. |
@@ -213,7 +213,7 @@ shows `[migrations] failed` and requests wait or fail; the next request tries ag
 
 ### On Node: `URL_SCHEME_NOT_SUPPORTED`
 
-The SQLite driver can't open the database URL. Ticketer reads `LIBSQL_URL` first, then `DATABASE_URL`. A `DATABASE_URL`
+The SQLite driver can't open the database URL. Tenzi reads `LIBSQL_URL` first, then `DATABASE_URL`. A `DATABASE_URL`
 left over from another project, such as `postgres://…`, is ignored with this warning:
 
 ```text

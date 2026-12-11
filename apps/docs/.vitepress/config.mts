@@ -2,12 +2,12 @@ import { defineConfig } from 'vitepress'
 import llmstxt from 'vitepress-plugin-llms'
 
 export default defineConfig({
-  title: 'Ticketer',
+  title: 'Tenzi',
   description: 'Help desk, public issue tracker and project tracker. Runs on Cloudflare Workers or Docker.',
-  base: '/Ticketer/',
+  base: '/tenzi/',
   cleanUrls: true,
   lastUpdated: true,
-  head: [['link', { rel: 'icon', href: '/Ticketer/favicon.ico' }]],
+  head: [['link', { rel: 'icon', href: '/tenzi/favicon.ico' }]],
   // llms.txt and llms-full.txt, plus a .md copy of every page, for AI assistants.
   vite: { plugins: [llmstxt()] },
   themeConfig: {
@@ -61,7 +61,7 @@ export default defineConfig({
         ],
       },
       {
-        text: 'Use Ticketer',
+        text: 'Use Tenzi',
         items: [
           { text: 'Work with tickets', link: '/use/tickets' },
           { text: 'Publish an issue', link: '/use/public-issues' },
@@ -103,10 +103,10 @@ export default defineConfig({
         ],
       },
     ],
-    socialLinks: [{ icon: 'github', link: 'https://github.com/ChibaLLC/Ticketer' }],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/ChibaLLC/tenzi' }],
     search: { provider: 'local' },
     editLink: {
-      pattern: 'https://github.com/ChibaLLC/Ticketer/edit/main/apps/docs/:path',
+      pattern: 'https://github.com/ChibaLLC/tenzi/edit/main/apps/docs/:path',
       text: 'Edit this page on GitHub',
     },
     footer: {

@@ -9,7 +9,7 @@ don't see projects.
 ## Create a project
 
 1. Select **New project** on the **Projects** page, or from the command palette (`Ctrl+K` or `Cmd+K`).
-2. Enter a **Name**. Ticketer suggests a **Key** from it; you can change it. The key is 2 to 10 letters or digits,
+2. Enter a **Name**. Tenzi suggests a **Key** from it; you can change it. The key is 2 to 10 letters or digits,
    starting with a letter, and prefixes task numbers, such as `WEB-12`.
 3. Optional: add a **Description** and pick a **Colour**.
 4. Select **Create project**.
@@ -119,7 +119,7 @@ by title or key, such as `WEB-12`. The relation shows on both tasks.
 ### Repeat a task
 
 Choose a repeat rule in the task's properties: **Daily**, **Weekly**, **Monthly**, **Yearly** or **Every N days**.
-When a repeating task moves to a done column, Ticketer creates the next occurrence in the project's first open column.
+When a repeating task moves to a done column, Tenzi creates the next occurrence in the project's first open column.
 The next task keeps the title, description, priority, assignee, labels and custom field values, and its dates move
 forward by the interval. A task without dates gets a due date counted from today.
 
@@ -152,15 +152,42 @@ A task made from a ticket shows **Support** with links back:
 Comments on the ticket can also be posted to its tasks. See
 [Post a comment to the conversation and tasks too](/use/tickets#post-a-comment-to-the-conversation-and-tasks-too).
 
+### Post a task comment to the ticket
+
+When a task was made from a ticket, admins and members see **Also post to ticket #**… under the task's comment box.
+Use it to tell support what engineering found without writing it twice.
+
+1. Write your comment on the task.
+2. Leave **Also post to ticket #**… ticked, or untick it to keep the comment on the task only.
+3. Choose how it arrives on the ticket:
+
+   | Choice | What it does |
+   | --- | --- |
+   | **as an internal note** | Adds it to the ticket as an internal note. Only the team sees it. This is the starting choice for every comment. |
+   | **as a reply** | Adds it to the ticket as a reply that the reporter and other people who can see the ticket read. An Open ticket becomes Pending, as with any team reply. |
+
+4. With **as a reply**, if the ticket came from a support conversation, **and to the conversation with** *name* also
+   posts the reply in that chat. Untick it to reply on the ticket only.
+5. Select **Comment**.
+
+The comment's files go along. On the ticket, the comment shows **from task** *WEB-12* for the team, linking back to the
+task; people outside the team never see which task it came from. A comment posted to the ticket from a task isn't
+posted back to the task, and a ticket comment posted to a task isn't posted back to the ticket.
+
+Both boxes remember whether you ticked them for the next comment. **as a reply** doesn't: each comment starts as an
+internal note, so nothing reaches the customer by habit. Replies inside a thread stay on the task. An internal comment
+(see below) can only go to the ticket as an internal note.
+
 ### Internal comments on a task
 
-Internal notes copied or posted from a ticket are marked **Internal** on the task, in amber. Everyone on the team can
+Internal notes copied or posted from a ticket are marked **Internal** on the task, in amber. Comments copied or posted
+from a ticket show **from ticket #**… with a link to the ticket comment. Everyone on the team can
 read them, as with any task comment. Replies under an internal comment are internal too. Internal comments are never
 sent to GitHub, and apps only receive them with the `notes:read` scope.
 
 ### Close the support side when a task is done
 
-When a task made from a ticket moves to a done column, on the board, in the list or on the task, Ticketer asks whether
+When a task made from a ticket moves to a done column, on the board, in the list or on the task, Tenzi asks whether
 to close the support side too, if the ticket or its conversation is still open:
 
 | Option | What it does |

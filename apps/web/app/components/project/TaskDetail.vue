@@ -53,6 +53,11 @@ function onRelationsChanged(relations: TaskRelationDTO[]) {
 }
 
 const commentsEndpoint = computed(() => `/api/tasks/${task.value?.id}/comments`)
+/** The ticket a comment can also go to (admins and members write on tickets; everyone who can comment here is one). */
+const composerTicket = computed(() => {
+  const support = task.value?.support
+  return support && canEdit.value ? { reference: support.ticket.reference, conversation: support.conversation?.customerName ?? null } : undefined
+})
 
 // Fields that change outside TaskDTO (activity, files, subtasks, description) are re-read in one go after changes.
 const syncExtras = useDebounceFn(async () => {
@@ -671,7 +676,7 @@ function openInPlace(event: MouseEvent, id: number) {
               @deleted="removeComment"
             />
           </div>
-          <CommentComposer v-if="canEdit" :endpoint="commentsEndpoint" :people="mentionable" @posted="addComment" />
+          <CommentComposer v-if="canEdit" :endpoint="commentsEndpoint" :people="mentionable" :ticket="composerTicket" @posted="addComment" />
         </template>
         <ProjectTaskActivity v-else :activity="task.activity" />
       </section>

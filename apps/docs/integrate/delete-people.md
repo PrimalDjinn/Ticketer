@@ -1,14 +1,14 @@
 # Delete a person
 
-This page shows you how your backend deletes a person's Ticketer account and data when they ask your product to erase
+This page shows you how your backend deletes a person's Tenzi account and data when they ask your product to erase
 it. For what a deletion removes and keeps, see
 [Delete accounts and personal data](/admin/delete-accounts#what-is-deleted-and-what-is-kept).
 
-An app can only delete external people who came to Ticketer through it: people it created, people it linked by
+An app can only delete external people who came to Tenzi through it: people it created, people it linked by
 external ID, and people it issued a login link for. It can never delete someone on the team.
 
 ::: tip
-Ticketer keeps login link records for about a day after they expire. If your app signs in existing accounts, send
+Tenzi keeps login link records for about a day after they expire. If your app signs in existing accounts, send
 `externalId` (or `external_id`) with every request that signs someone in, so the person stays linked to your app and you can delete them later.
 :::
 
@@ -25,10 +25,10 @@ Call `DELETE /api/integrations/v1/users` with the key in `Authorization: Bearer 
 
 ```bash
 curl -X DELETE "https://tickets.example.com/api/integrations/v1/users?email=jane%40example.com&tickets=keep" \
-  -H "Authorization: Bearer $TICKETER_API_KEY"
+  -H "Authorization: Bearer $TENZI_API_KEY"
 ```
 
-Replace `https://tickets.example.com` with your Ticketer address.
+Replace `https://tickets.example.com` with your Tenzi address.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -56,17 +56,17 @@ Because an unknown email returns `204`, you can safely repeat the call, for exam
 ## Node.js example
 
 ```js
-const TICKETER_URL = 'https://tickets.example.com'
+const TENZI_URL = 'https://tickets.example.com'
 
-export async function deleteFromTicketer(email, { deleteTickets = false } = {}) {
+export async function deleteFromTenzi(email, { deleteTickets = false } = {}) {
   const params = new URLSearchParams({ email, tickets: deleteTickets ? 'delete' : 'keep' })
-  const response = await fetch(`${TICKETER_URL}/api/integrations/v1/users?${params}`, {
+  const response = await fetch(`${TENZI_URL}/api/integrations/v1/users?${params}`, {
     method: 'DELETE',
-    headers: { authorization: `Bearer ${process.env.TICKETER_API_KEY}` },
+    headers: { authorization: `Bearer ${process.env.TENZI_API_KEY}` },
   })
   if (response.status === 204) return null // No account with this email
   const body = await response.json()
-  if (!response.ok) throw new Error(`Ticketer ${response.status}: ${body.message}`)
+  if (!response.ok) throw new Error(`Tenzi ${response.status}: ${body.message}`)
   return body.summary
 }
 ```

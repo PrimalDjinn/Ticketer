@@ -30,6 +30,7 @@ export function newConfirmCode() {
 /** The stored form of a link or confirmation code: only the hash is kept. */
 export async function hashLinkCode(code: string) {
   const digest = new Uint8Array(
+    // The prefix keeps the project's former name: changing it would change the stored hashes.
     await crypto.subtle.digest('SHA-256', encoder.encode(`ticketer-channel-link:${code.trim()}`)),
   )
   return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')
@@ -43,7 +44,7 @@ export function telegramStartCode(text: string | undefined | null) {
 
 /**
  * Whether a Telegram webhook request is genuine: its path carries the random hook id and its
- * `X-Telegram-Bot-Api-Secret-Token` header the secret Ticketer registered. Both compared in constant time.
+ * `X-Telegram-Bot-Api-Secret-Token` header the secret Tenzi registered. Both compared in constant time.
  */
 export function telegramRequestOk(
   expected: { hookId: string; secret: string } | null,

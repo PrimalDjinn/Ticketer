@@ -110,7 +110,7 @@ async function unlink(l: Linked) {
       <div>
         <h2 class="font-medium text-highlighted">Telegram bot for personal pages</h2>
         <p class="text-sm text-muted">
-          Create a bot with @BotFather in Telegram and paste its token. Ticketer registers a webhook for it, so people
+          Create a bot with @BotFather in Telegram and paste its token. Tenzi registers a webhook for it, so people
           can connect their own Telegram under Account > Paging and acknowledge pages with a button. Telegram needs this
           site at a public https:// address.
         </p>

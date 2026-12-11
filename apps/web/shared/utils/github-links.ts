@@ -7,8 +7,8 @@ export interface SyncedLink {
 }
 
 /** Translate destinations only; code samples and unknown mappings remain untouched. */
-export function translateSyncedLinks(text: string, siteUrl: string, mappings: SyncedLink[], direction: 'github' | 'ticketer') {
-  // The site's address: an origin, or an origin with the base path Ticketer is served at (`https://x.example/acme/`).
+export function translateSyncedLinks(text: string, siteUrl: string, mappings: SyncedLink[], direction: 'github' | 'tenzi') {
+  // The site's address: an origin, or an origin with the base path Tenzi is served at (`https://x.example/acme/`).
   const site = new URL(siteUrl)
   if (!site.pathname.endsWith('/')) site.pathname += '/'
   function destination(raw: string) {

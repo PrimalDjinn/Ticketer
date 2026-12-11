@@ -10,7 +10,7 @@ const fields = z.object({
 export default defineEventHandler(async (event) => {
   const user = await requireInternal(event)
   const { files, text } = await readMultipart(event)
-  const input = fields.parse({ to: text('to'), body: text('body') })
+  const input = parseFormFields(fields, { to: text('to'), body: text('body') })
   if (!input.body && !files.length) throw createError({ status: 400, message: 'Write a message or attach a file' })
   if (input.to === user.id) throw createError({ status: 400, message: 'You cannot message yourself' })
 

@@ -1,12 +1,12 @@
 {
-  "name": "@ticketer/native",
+  "name": "@tenzi/native",
   "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Tenzi for Windows, macOS, Linux, Android and iOS: a Tauri shell around the web app",
   "scripts": {
     "tauri": "node scripts/tauri.mjs",
-    "frontend": "pnpm --filter @ticketer/web run generate:native",
+    "frontend": "pnpm --filter @tenzi/web run generate:native",
     "dev": "node scripts/tauri.mjs dev",
     "build": "node scripts/tauri.mjs build",
     "android:dev": "node scripts/tauri.mjs android dev",

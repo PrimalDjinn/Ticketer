@@ -21,7 +21,7 @@ Each row shows the person's picture, display name, `@username` when it differs, 
 
 | Column | Shows |
 | --- | --- |
-| **Last active** | When the person last used Ticketer in a browser. **Not recorded** if they haven't since devices were recorded, or for 90 days. API tokens don't count. |
+| **Last active** | When the person last used Tenzi in a browser. **Not recorded** if they haven't since devices were recorded, or for 90 days. API tokens don't count. |
 | **Joined** | When the account was created. |
 | **Role** | Their role. See [Invite people and manage roles](/admin/invite-people#change-someone-s-role). |
 
@@ -40,7 +40,7 @@ You can't change someone else's username, email address or password: they do tha
 
 1. In the person's row, select **…** > **Send password reset link**.
 
-Ticketer emails a reset link to the person's own address. It works once, for one hour; you never see it.
+Tenzi emails a reset link to the person's own address. It works once, for one hour; you never see it.
 
 | Message | Cause |
 | --- | --- |

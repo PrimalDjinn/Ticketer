@@ -1,6 +1,6 @@
 # Create the first admin
 
-Every Ticketer deployment needs at least one admin to invite people and change settings. This page shows the three
+Every Tenzi deployment needs at least one admin to invite people and change settings. This page shows the three
 ways to create the first one.
 
 | Method | Works on | When to use it |
@@ -15,7 +15,7 @@ While no registered account exists, anyone can create an account, even when sign
 first account becomes an admin. This also applies to the first person who signs in with single sign-on, unless a
 group mapping or an invitation gives them another role.
 
-1. Open your Ticketer site.
+1. Open your Tenzi site.
 2. Select **Create an account**.
 3. Enter an email, a username (3 to 30 letters, numbers or underscores) and a password of at least 8 characters.
 4. Select **Create account**.
@@ -24,7 +24,7 @@ Guests who only opened a ticket or a chat don't count as accounts.
 
 ## Set the admin with environment variables
 
-When `NUXT_ADMIN_EMAIL` and `NUXT_ADMIN_PASSWORD` are set, Ticketer creates that admin on the first request after it
+When `NUXT_ADMIN_EMAIL` and `NUXT_ADMIN_PASSWORD` are set, Tenzi creates that admin on the first request after it
 starts, if no account uses that email yet. An existing account is never changed, so changing the variables later
 doesn't reset a password.
 
@@ -69,7 +69,7 @@ pass `--password` or `--reset-password`. For all options, see [Command-line tool
 ## On a hosted service
 
 If a hosting service runs your workspace, it creates the owner account for you, and the first person to register
-isn't made an admin. See [Run Ticketer as a hosted service](/guide/managed-mode).
+isn't made an admin. See [Run Tenzi as a hosted service](/guide/managed-mode).
 
 ## What's next
 

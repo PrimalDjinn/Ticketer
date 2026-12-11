@@ -22,6 +22,7 @@ const keys = new Map<string, Promise<Uint8Array>>()
 function derivedKey(purpose: string) {
   let key = keys.get(purpose)
   if (!key) {
+    // The label keeps the project's former name: changing it would change the derived key.
     key = deriveSecret(`ticketer:${purpose}`).then(
       (hex) => new Uint8Array(hex.match(/../g)!.map((byte) => parseInt(byte, 16))),
     )

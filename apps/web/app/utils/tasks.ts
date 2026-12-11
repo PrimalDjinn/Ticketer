@@ -24,7 +24,7 @@ export function color(name: string | null | undefined) {
   return colorClasses[name ?? 'neutral'] ?? colorClasses.neutral!
 }
 
-export const priorityMeta: Record<TaskPriority, { label: string; icon: string; class: string; rank: number }> = {
+export const priorityMeta: Record<TaskPriorityLevel, { label: string; icon: string; class: string; rank: number }> = {
   urgent: { label: 'Urgent', icon: 'i-lucide-siren', class: 'text-error', rank: 4 },
   high: { label: 'High', icon: 'i-lucide-signal-high', class: 'text-warning', rank: 3 },
   medium: { label: 'Medium', icon: 'i-lucide-signal-medium', class: 'text-info', rank: 2 },

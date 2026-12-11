@@ -10,6 +10,10 @@
  *
  * `mirror` lists where a ticket comment can also go (its support conversation, its tasks); the boxes start ticked and
  * remember the last choice.
+ *
+ * Tasks: `ticket` offers posting the comment on the task's ticket too, as an internal note (always the starting choice)
+ * or as a reply, and a reply on to the ticket's conversation. Both boxes start ticked and remember the last choice. An
+ * internal task comment (`ticket.internalOnly`) can only go as a note.
  */
 const props = defineProps<{
   endpoint: string
@@ -27,6 +31,8 @@ const props = defineProps<{
   aiTicketId?: number
   /** A ticket's other places: its support conversation (customer's name) and its tasks (references, e.g. WEB-12). */
   mirror?: { conversation: string | null; tasks: string[] }
+  /** A task's ticket (its reference) and the customer's name in that ticket's conversation, if there is one. */
+  ticket?: { reference: string; conversation: string | null; internalOnly?: boolean }
 }>()
 const emit = defineEmits<{ posted: [comment: CommentDTO]; cancel: [] }>()
 
@@ -42,9 +48,28 @@ const chips = useTemplateRef<{ add: (list: FileList | null) => void }>('chips')
 const { mode, mirror: mirrorPrefs } = useCommentPrefs()
 const canMirrorConversation = computed(() => !!props.mirror?.conversation && !props.parentId)
 const canMirrorTasks = computed(() => !!props.mirror?.tasks.length && !props.parentId)
-function setMirror(key: 'conversation' | 'tasks', value: boolean | 'indeterminate') {
+function setMirror(key: 'conversation' | 'tasks' | 'ticket' | 'ticketConversation', value: boolean | 'indeterminate') {
   mirrorPrefs.value = { ...mirrorPrefs.value, [key]: value === true }
 }
+
+// --- a task comment on its ticket ---
+const canPostToTicket = computed(() => !!props.ticket && !props.parentId)
+const toTicket = computed(() => canPostToTicket.value && mirrorPrefs.value.ticket !== false)
+/** Not remembered: every comment starts as an internal note, so nothing reaches the customer by habit. */
+const ticketAs = ref<'note' | 'reply'>('note')
+const ticketRef = computed(() => (props.ticket ? `#${shortRef(props.ticket.reference)}` : ''))
+const ticketAsItems = computed(() => [
+  { label: 'as an internal note', value: 'note' },
+  { label: 'as a reply', value: 'reply', disabled: !!props.ticket?.internalOnly },
+])
+watch(
+  () => props.ticket?.internalOnly,
+  (only) => {
+    if (only) ticketAs.value = 'note'
+  },
+  { immediate: true },
+)
+const canTicketConversation = computed(() => toTicket.value && ticketAs.value === 'reply' && !!props.ticket?.conversation)
 
 // --- AI writing help (staff, when on) ---
 const { staff } = useAccess()
@@ -153,6 +178,11 @@ async function submit() {
     if (internal.value) form.set('internal', 'true')
     if (canMirrorConversation.value && mirrorPrefs.value.conversation) form.set('toConversation', 'true')
     if (canMirrorTasks.value && mirrorPrefs.value.tasks) form.set('toTasks', 'true')
+    if (toTicket.value) {
+      form.set('toTicket', 'true')
+      form.set('ticketAs', ticketAs.value)
+      if (canTicketConversation.value && mirrorPrefs.value.ticketConversation !== false) form.set('toConversation', 'true')
+    }
     // Only people whose @username is still in the text count as mentioned.
     for (const person of mentioned.value.values()) {
       if (internal.value && !person.isInternal) continue
@@ -270,6 +300,42 @@ function onPaste(event: ClipboardEvent) {
         :label="mirror!.tasks.length === 1 ? `Task ${mirror!.tasks[0]}` : `Tasks ${mirror!.tasks.join(', ')}`"
         @update:model-value="(v) => setMirror('tasks', v)"
       />
+    </div>
+
+    <div v-if="canPostToTicket" class="space-y-1 px-3 pb-2 text-xs text-muted">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <UCheckbox
+          :model-value="toTicket"
+          size="sm"
+          :label="`Also post to ticket ${ticketRef}`"
+          @update:model-value="(v) => setMirror('ticket', v)"
+        />
+        <URadioGroup
+          v-if="toTicket"
+          v-model="ticketAs"
+          :items="ticketAsItems"
+          orientation="horizontal"
+          size="xs"
+          aria-label="Post to the ticket"
+        />
+      </div>
+      <p v-if="toTicket && ticket!.internalOnly" class="flex items-center gap-1 text-amber-800 dark:text-amber-300">
+        <UIcon name="i-lucide-lock" class="size-3.5 shrink-0" />
+        This comment is internal, so it can only go to the ticket as an internal note.
+      </p>
+      <div v-else-if="toTicket && ticketAs === 'reply'" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p class="flex items-center gap-1">
+          <UIcon name="i-lucide-eye" class="size-3.5 shrink-0" />
+          The reply is visible to the people outside the team who can see the ticket.
+        </p>
+        <UCheckbox
+          v-if="canTicketConversation"
+          :model-value="mirrorPrefs.ticketConversation !== false"
+          size="sm"
+          :label="`and to the conversation with ${ticket!.conversation}`"
+          @update:model-value="(v) => setMirror('ticketConversation', v)"
+        />
+      </div>
     </div>
 
     <div class="flex items-center gap-2 border-t px-2 py-1.5" :class="internal ? 'border-amber-200 dark:border-amber-900' : 'border-default'">

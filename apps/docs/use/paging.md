@@ -1,10 +1,10 @@
 # Get paged
 
-This page shows people on the team how to get paged outside Ticketer for urgent tickets and outages: connecting
+This page shows people on the team how to get paged outside Tenzi for urgent tickets and outages: connecting
 Telegram or ntfy, choosing what pages you, quiet hours, and acknowledging a page so the rest of the team knows you have
 it.
 
-A **notification** is what Ticketer sends for everything that happens: in the app, and as push or email if you turned
+A **notification** is what Tenzi sends for everything that happens: in the app, and as push or email if you turned
 those on (see [Get notifications](/use/notifications)). A **page** is for the few things that need a person now. It
 has a severity, **Urgent** or **Critical**, it repeats until someone acknowledges it, and if nobody does, it goes to
 every admin.
@@ -37,21 +37,21 @@ ticket, or one past the limits, isn't paged: its ticket shows **Not paged** with
 
 1. Open the user menu, select **Account**, and go to **Paging**.
 2. Select **Connect Telegram**, then **Open @…** (the bot's name).
-3. In Telegram, select **Start**. The bot answers "Connected to Ticketer as …", and **Account** > **Paging** shows
+3. In Telegram, select **Start**. The bot answers "Connected to Tenzi as …", and **Account** > **Paging** shows
    the chat as **Connected**.
 4. Select **Test** next to it to get a sample page.
 
 The link works once, for 10 minutes. If it expired, select **Connect Telegram** again. Connecting another Telegram
 account replaces the first one. Send `/stop` to the bot to disconnect, or select the bin next to the chat.
 
-If you block the bot, Ticketer marks the chat **Disconnected** and tells you in the app. Connect it again to get pages
+If you block the bot, Tenzi marks the chat **Disconnected** and tells you in the app. Connect it again to get pages
 there.
 
 ## Add an ntfy topic
 
 1. In the ntfy app, subscribe to a topic with a name that's hard to guess, such as `jane-pages-x7k2`. Anyone who knows
    an unprotected topic's name can read it.
-2. In Ticketer, under **Account** > **Paging**, select **Add ntfy topic**.
+2. In Tenzi, under **Account** > **Paging**, select **Add ntfy topic**.
 3. Enter the **Topic URL**, such as `https://ntfy.sh/jane-pages-x7k2`, and an **Access token** if the topic is
    protected. Select **Send code**.
 4. Enter the six digits that arrive in the ntfy app, and select **Confirm**.
@@ -139,12 +139,12 @@ reached gets "Acknowledged by Sam (Telegram)".
 | Telegram     | Select **Acknowledge** under the page                                                           |
 | ntfy         | Select **Acknowledge** on the notification                                                      |
 | Browser push | Select **Acknowledge** on the notification                                                      |
-| Ticketer     | Select **Acknowledge** in the banner on the ticket or monitor, or on **Monitoring** > **Pages** |
+| Tenzi     | Select **Acknowledge** in the banner on the ticket or monitor, or on **Monitoring** > **Pages** |
 
 The same places offer:
 
 - **Resolve**: ends the page now, and tells the others. The ticket itself stays as it is.
-- **Not urgent** (tickets, in Telegram and in Ticketer): lowers the ticket's urgency to **Default** and resolves the
+- **Not urgent** (tickets, in Telegram and in Tenzi): lowers the ticket's urgency to **Default** and resolves the
   page.
 
 In ntfy and browser push, the buttons use a link that works once, for 24 hours, and only for that page. Opening the
@@ -167,7 +167,7 @@ When something needs people now and nothing paged them, page them yourself. Admi
 4. Select **Page the team**.
 
 The page doesn't come back to you unless you're the only one it would reach. If the ticket or monitor has a page open
-already at that severity, Ticketer says so instead of paging twice.
+already at that severity, Tenzi says so instead of paging twice.
 
 ## See pages and their timelines
 

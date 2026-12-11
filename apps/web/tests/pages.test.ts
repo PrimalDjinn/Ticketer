@@ -296,7 +296,7 @@ test('link codes: 128 random bits that fit a Telegram start parameter; only a ha
   assert.match(await hashLinkCode(code), /^[0-9a-f]{64}$/)
   assert.match(newConfirmCode(), /^\d{6}$/)
   assert.equal(telegramStartCode(`/start ${code}`), code)
-  assert.equal(telegramStartCode(`/start@TicketerBot ${code}`), code)
+  assert.equal(telegramStartCode(`/start@TenziBot ${code}`), code)
   assert.equal(telegramStartCode('/start'), null)
   assert.equal(telegramStartCode('/start short'), null)
   assert.equal(telegramStartCode(`/start ${code} extra`), null)

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Smoke test against a running Ticketer, used by CI on the Node build and the Docker image.
+ * Smoke test against a running Tenzi, used by CI on the Node build and the Docker image.
  *
  *   node scripts/ci/smoke.mjs <base-url> [--seed] [--state <file>]
  *
- * <base-url> is where Ticketer is served, with its base path if it has one: http://localhost:3000 or
+ * <base-url> is where Tenzi is served, with its base path if it has one: http://localhost:3000 or
  * http://localhost:3000/acme (NUXT_APP_BASE_URL=/acme/).
  *
  * --seed   Only the long-standing basics (sign up, a support chat, a ticket, a reply), so it also runs against the
@@ -162,6 +162,39 @@ await check('a reply on the ticket also reaches the chat and the task', async ()
   assert(chat.data.messages.some((m) => m.body === `Fixed ${stamp}`), 'the reply did not reach the chat')
   const task = await admin.call('GET', `/api/tasks/${taskId}`)
   assert(task.data.comments.some((c) => c.body === `Fixed ${stamp}`), 'the reply did not reach the task')
+})
+
+await check('a task comment reaches the ticket and the chat as a reply, without echoes or task references for the guest', async () => {
+  const body = `Shipped ${stamp}`
+  await admin.call('POST', `/api/tasks/${taskId}/comments`, { body, toTicket: 'true', ticketAs: 'reply', toConversation: 'true' }, { form: true })
+  const ticket = await admin.call('GET', `/api/tickets/${ticketId}`)
+  const posted = ticket.data.comments.filter((c) => c.body === body)
+  assert(posted.length === 1 && !posted[0].internal && posted[0].origin?.type === 'task', 'the task comment did not reach the ticket once, as a reply from the task')
+  assert(ticket.data.comments.filter((c) => c.body === `Fixed ${stamp}`).length === 1, 'the ticket reply came back from the task')
+  const seen = await guest.call('GET', `/api/tickets/${ticketId}`)
+  assert(seen.data.comments.some((c) => c.body === body && !c.origin), 'the guest did not get the reply, or learned which task it came from')
+  const chat = await guest.call('GET', `/api/conversations/${conversationId}`)
+  assert(chat.data.messages.some((m) => m.body === body), 'the reply did not reach the chat')
+  const task = await admin.call('GET', `/api/tasks/${taskId}`)
+  assert(task.data.comments.filter((c) => c.body === body).length === 1, 'the task comment came back to the task')
+})
+
+await check('the team finds a nameless guest by the label they see', async () => {
+  const ticket = await admin.call('GET', `/api/tickets/${ticketId}`)
+  const label = ticket.data.creatorName ?? ticket.data.ticket?.creatorName
+  assert(/^Guest [0-9a-z]{6}$/.test(label ?? ''), `expected a guest label, got ${label}`)
+  const tickets = await admin.call('GET', `/api/tickets?q=${encodeURIComponent(label)}`)
+  const rows = tickets.data.tickets ?? tickets.data.items ?? tickets.data
+  assert(JSON.stringify(rows).includes(`"id":${ticketId}`), `searching "${label}" did not find ticket ${ticketId}`)
+  const chats = await admin.call('GET', `/api/conversations?q=${encodeURIComponent(label)}&status=all`)
+  assert(JSON.stringify(chats.data).includes(`"id":${conversationId}`), `searching "${label}" did not find conversation ${conversationId}`)
+})
+
+await check('invalid form values answer 400, not 500', async () => {
+  const comment = await admin.call('POST', `/api/tickets/${ticketId}/comments`, { body: 'x', internal: 'maybe' }, { form: true, expect: [400] })
+  assert(String(comment.data?.message ?? '').includes('internal'), `the error should name the field: ${JSON.stringify(comment.data)}`)
+  assert(comment.data?.statusMessage === 'Validation Error', `the error should be a Validation Error: ${JSON.stringify(comment.data)}`)
+  await admin.call('POST', '/api/tickets', { title: `Bad urgency ${stamp}`, info: 'x', urgency: 'whenever' }, { form: true, expect: [400] })
 })
 
 await check('search, the audit log and the main pages answer', async () => {

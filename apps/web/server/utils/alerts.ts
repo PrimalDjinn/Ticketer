@@ -53,7 +53,7 @@ export const channelConfig = z.discriminatedUnion('type', [
   }),
   /** Apprise API server (https://github.com/caronc/apprise-api): `urls` are Apprise URLs, or a `key` stored there. */
   z.object({ type: z.literal('apprise'), url: httpsUrl, urls: z.string().max(4000).optional(), key: z.string().max(100).optional(), token: z.string().max(500).optional() }),
-  /** A Standard Webhooks–signed JSON POST, like Ticketer's own webhooks. */
+  /** A Standard Webhooks–signed JSON POST, like Tenzi's own webhooks. */
   z.object({ type: z.literal('webhook'), url: httpsUrl, secret: z.string().optional() }),
   /** Any request: method, headers and a body template with {{placeholders}}. */
   z.object({
@@ -277,7 +277,7 @@ export async function noticeChannelFailures(event: H3Event, results: AlertResult
     if (!allowed) continue
     await notify(event, await adminIds(), {
       type: 'monitor',
-      message: gaveUp ? `Alert channel “${r.name}” couldn’t send ${what} after ${ALERT_ATTEMPTS} tries: ${r.error}` : `Alert channel “${r.name}” couldn’t send ${what}; Ticketer will retry. ${r.error}`,
+      message: gaveUp ? `Alert channel “${r.name}” couldn’t send ${what} after ${ALERT_ATTEMPTS} tries: ${r.error}` : `Alert channel “${r.name}” couldn’t send ${what}; Tenzi will retry. ${r.error}`,
       link: '/monitoring?tab=channels',
     })
   }

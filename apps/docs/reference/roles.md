@@ -1,6 +1,6 @@
 # Roles and permissions
 
-This page lists what each role can do in Ticketer. Admins change roles on **Members**; see
+This page lists what each role can do in Tenzi. Admins change roles on **Members**; see
 [Invite people and manage roles](/admin/invite-people).
 
 ## Roles
@@ -11,7 +11,7 @@ This page lists what each role can do in Ticketer. Admins change roles on **Memb
 | Member | Yes | Works on projects, tasks, tickets and support chats. |
 | Viewer | Yes | Reads everything the team sees, changes nothing. |
 | External | No | A customer, partner or anyone else outside the team. |
-| Guest | No | Someone without an account who opened a ticket or a chat. Ticketer gives them a guest session; registering turns it into an account and keeps their history. |
+| Guest | No | Someone without an account who opened a ticket or a chat. Tenzi gives them a guest session; registering turns it into an account and keeps their history. |
 
 Visitors without any session can read public issues, open a ticket and start a chat; doing either gives them a guest
 session.
@@ -33,13 +33,15 @@ A role change applies immediately, without the person signing out.
 | Be assigned | Yes | Yes | No | No | No |
 | Create a task from a ticket | Yes | Yes | No | No | No |
 | Post a ticket comment to its conversation and tasks too | Yes | Yes | No | No | No |
+| Post a task comment to its ticket (and, as a reply, its conversation) | Yes | Yes | No | No | No |
 | Edit own comment | Yes | Yes | No | Own and public | Own |
 | Edit someone else's comment | No | No | No | No | No |
 | Delete own comment | Yes | Yes | Yes | Yes | Yes |
 | Delete any comment | Yes | No | No | No | No |
 | Delete a ticket | Yes | No | No | No | No |
 
-People outside the team never receive internal notes, other people's user IDs, or tasks linked to a ticket.
+People outside the team never receive internal notes, other people's user IDs, or tasks linked to a ticket, including
+which task a reply was posted from.
 
 ## Support chats
 
@@ -90,7 +92,7 @@ People outside the team never receive internal notes, other people's user IDs, o
 | Choose which urgent tickets page alert channels, the paging limits and the heartbeat (**Monitoring** > **Paging**) | Yes | No | No | No | No |
 | Set up the Telegram bot, reminders, escalation and personal channel rules; see and unlink people's channels (**Monitoring** > **Paging**) | Yes | No | No | No | No |
 | See pages and their timelines (**Monitoring** > **Pages**, banners on tickets and monitors) | Yes | Yes | Yes | No | No |
-| Acknowledge, resolve, or mark a page not urgent (in Ticketer, Telegram, or a signed link) | Yes | Yes | No | No | No |
+| Acknowledge, resolve, or mark a page not urgent (in Tenzi, Telegram, or a signed link) | Yes | Yes | No | No | No |
 | **Page the team** about a ticket or monitor | Yes | Yes | No | No | No |
 | Follow a monitor | Yes | Yes | Yes | No | No |
 | See AI suggestions and summaries on tickets | Yes | Yes | Yes | No | No |
@@ -148,6 +150,7 @@ copies are on by default for external accounts and off for the team. See [Get no
 | Task assigned | The new assignee |
 | Comment on a task, task moved, completed or reassigned | The task's followers |
 | Ticket comment also posted to a task | The task's followers who weren't already notified about the ticket comment |
+| Task comment also posted to a ticket | The ticket's followers who can read it (the team only for an internal note) and weren't already notified about the task comment |
 | Task due tomorrow or today | The assignee, or the followers when nobody is assigned, unless they turned reminders off |
 | Monitored service goes down or comes back up | Admins and members |
 | An alert channel fails to send a down alert | Admins |
@@ -156,7 +159,7 @@ copies are on by default for external accounts and off for the team. See [Get no
 | A page isn't acknowledged in time and goes to every admin | Admins |
 | A page can't reach someone on one of their channels after every retry | That person and the admins, at most once an hour per channel |
 | Your Telegram chat stops taking pages (bot blocked), or an admin unlinks your channel | You |
-| Issue made public | Everyone with Ticketer open sees a message in the corner; the dashboards update by themselves |
+| Issue made public | Everyone with Tenzi open sees a message in the corner; the dashboards update by themselves |
 
 ## What's next
 

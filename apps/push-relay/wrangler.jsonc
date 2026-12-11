@@ -1,10 +1,11 @@
-// The push relay as a Cloudflare Worker. Secrets (wrangler secret put): RELAY_KEY_SECRET, RELAY_KEYS,
+// The push relay's Worker. Nitro merges this file into the build's .output/server/wrangler.json (`pnpm
+// build:cloudflare`), adding the entry point; deploy with that one. It also stops Nitro from picking up the web app's
+// wrangler.jsonc at the repository root. Secrets (wrangler secret put): RELAY_KEY_SECRET, RELAY_KEYS,
 // FCM_SERVICE_ACCOUNT, APNS_KEY_ID, APNS_TEAM_ID, APNS_PRIVATE_KEY. CONTROL_PLANE_URL (the Tenzi control plane's
 // address) is set per deployment, not here. See README.md.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "ticketer-push-relay",
-  "main": "src/worker.ts",
+  "name": "tenzi-push-relay",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   "vars": {

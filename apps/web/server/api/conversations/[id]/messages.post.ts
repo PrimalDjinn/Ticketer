@@ -18,7 +18,7 @@ export default defineEventHandler(async (event): Promise<ConversationMessageDTO>
   const { id } = await getValidatedRouterParams(event, idParams.parse)
   const { row, asCustomer } = await loadConversationToAct(user, id)
   const { files, text } = await readMultipart(event)
-  const input = fields.parse({ body: text('body'), internal: text('internal') || undefined })
+  const input = parseFormFields(fields, { body: text('body'), internal: text('internal') || undefined })
   if (!input.body && !files.length) throw createError({ status: 400, message: 'Write a message or attach a file' })
   if (asCustomer && input.internal) throw createError({ status: 403, message: 'Only the team can write internal notes' })
   if (input.internal) requireApiScope(event, 'notes:write')

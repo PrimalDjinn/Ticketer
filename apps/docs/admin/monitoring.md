@@ -1,8 +1,8 @@
 # Monitor services and get alerts
 
-This page shows how to make Ticketer check that your websites and APIs are up, show them on the public status page,
+This page shows how to make Tenzi check that your websites and APIs are up, show them on the public status page,
 and alert people when one goes down or when an urgent ticket comes in. It covers adding monitors, alert channels,
-paging for urgent tickets, the heartbeat that watches Ticketer itself, the status page, and how long history is kept.
+paging for urgent tickets, the heartbeat that watches Tenzi itself, the status page, and how long history is kept.
 
 Alert channels are shared places, such as a Slack channel or a Telegram group. People on the team can also be paged on
 their own Telegram, ntfy, browser and phone, with **Acknowledge** and escalation: see [Get paged](/use/paging) and
@@ -57,11 +57,11 @@ Select **Monitoring** > **Alert channels** > **Add channel**, choose the **Type*
 | **Mattermost** | The incoming webhook URL, and optionally a channel |
 | **Telegram** | A bot token from @BotFather, and the chat ID |
 | **ntfy** | The topic URL, such as `https://ntfy.sh/acme-alerts`, and a token for protected topics |
-| **Email** | Addresses, one per line. Uses Ticketer's [email setup](/admin/email). |
+| **Email** | Addresses, one per line. Uses Tenzi's [email setup](/admin/email). |
 | **WhatsApp (Meta)** | From the WhatsApp Cloud API: the phone number ID, an access token, the numbers to alert, and an approved template name. Without a template, WhatsApp only delivers to people who messaged the number in the last 24 hours. |
 | **WhatsApp or SMS (Twilio)** | Account SID, auth token, the sending number (`whatsapp:+…` for WhatsApp) and the numbers to alert |
 | **Apprise** | The address of your [Apprise API](https://github.com/caronc/apprise-api) server, and Apprise URLs or a stored key. Apprise reaches PagerDuty, Opsgenie, Pushover, Signal, Matrix, SMS gateways and 100+ more. |
-| **Signed webhook** | A URL. Ticketer signs each alert like its [webhooks](/integrate/webhooks#check-the-signature) and shows the signing secret once. |
+| **Signed webhook** | A URL. Tenzi signs each alert like its [webhooks](/integrate/webhooks#check-the-signature) and shows the signing secret once. |
 | **Custom HTTP request** | A URL, method, headers and body. Use placeholders in each: `{{monitor}}`, `{{status}}` (`down` or `up`; for tickets, `urgent` or `emergency`), `{{kind}}` (`down`, `up`, `reminder`, `test`, `ticket`, `summary`), `{{error}}`, `{{url}}`, `{{since}}`, `{{downFor}}` (minutes), `{{message}}` and `{{link}}`; for tickets also `{{ticket}}` (the reference), `{{urgency}}`, `{{title}}`, `{{reporter}}` and `{{excerpt}}`, which are empty at the **Minimal** content level. With a JSON content type, values are escaped for JSON; in the URL, they're URL-encoded. |
 
 Keys and tokens are stored encrypted and never shown again. To change where a channel goes, add a new one and delete
@@ -76,8 +76,8 @@ An alert says which monitor is down, since when, and why. When it's back up, the
 ### When a channel fails
 
 If a channel can't send a down or up alert or an urgent ticket page, for example because the service behind it is
-unreachable, Ticketer sends it to that channel again 1, 2, 4 and 8 minutes later: up to 5 tries in all. Channels that
-already received it don't get it twice. Ticketer stops trying when:
+unreachable, Tenzi sends it to that channel again 1, 2, 4 and 8 minutes later: up to 5 tries in all. Channels that
+already received it don't get it twice. Tenzi stops trying when:
 
 - the channel takes it,
 - for a monitor: the monitor changes state again, so a newer alert replaces it; the channel is removed from the
@@ -86,13 +86,13 @@ already received it don't get it twice. Ticketer stops trying when:
 - the channel is turned off, or
 - the 5 tries are used up.
 
-A reminder that no channel took isn't retried on its own: Ticketer tries the next reminder at the next check instead of
+A reminder that no channel took isn't retried on its own: Tenzi tries the next reminder at the next check instead of
 waiting a whole interval. The last error shows under the channel on **Alert channels** until a send succeeds.
 
 ## Page the team for urgent tickets
 
 Alert channels can also receive tickets opened as, or raised to, **Urgent** or **Emergency**, so they reach someone
-who isn't looking at Ticketer.
+who isn't looking at Tenzi.
 
 ### Before you begin
 
@@ -111,7 +111,7 @@ who isn't looking at Ticketer.
    | **Emergency tickets** | Tickets opened as, or raised to, **Emergency** |
    | **Urgent and Emergency tickets** | Both |
 
-3. Choose the content level, which decides how much of the ticket leaves Ticketer:
+3. Choose the content level, which decides how much of the ticket leaves Tenzi:
 
    | Level | A page contains |
    | --- | --- |
@@ -148,7 +148,7 @@ own channels too ([Set up paging](/admin/paging)):
 | **Per customer, a day** | 5 | |
 | **All customers, an hour** | 10 | Pages from every customer and guest together |
 
-Past a limit, the ticket isn't paged; it waits in Ticketer, and each channel that takes it gets one summary an hour:
+Past a limit, the ticket isn't paged; it waits in Tenzi, and each channel that takes it gets one summary an hour:
 "Urgent tickets from customers are waiting". Setting a limit to 0 stops customers' tickets paging at all.
 
 Each channel also takes at most 20 ticket pages in 10 minutes, whoever opened the tickets. The 21st becomes a summary
@@ -156,14 +156,14 @@ Each channel also takes at most 20 ticket pages in 10 minutes, whoever opened th
 it's paused are held, and when the pause ends the channel gets one more summary with how many came in. Monitor alerts
 are never held.
 
-## Watch Ticketer itself
+## Watch Tenzi itself
 
-A check can't report its own outage. If Ticketer runs on the same server or network as the sites it checks, the outage
-that takes them down takes Ticketer down too, and nobody is alerted. So:
+A check can't report its own outage. If Tenzi runs on the same server or network as the sites it checks, the outage
+that takes them down takes Tenzi down too, and nobody is alerted. So:
 
-- **Host Ticketer apart from what it monitors.** For example, run Ticketer on Cloudflare and your sites elsewhere, or
+- **Host Tenzi apart from what it monitors.** For example, run Tenzi on Cloudflare and your sites elsewhere, or
   on a different provider or region.
-- **Set a heartbeat.** An outside service expects a call from Ticketer every minute, and alerts you when the calls
+- **Set a heartbeat.** An outside service expects a call from Tenzi every minute, and alerts you when the calls
   stop.
 
 To set a heartbeat:
@@ -174,14 +174,14 @@ To set a heartbeat:
 3. Choose the **Method** the service expects: **GET** or **POST**.
 4. Select **Save**, then **Call it now** to check it.
 
-After every run of the every-minute job (monitor checks and alert retries), Ticketer calls the URL, with a 5-second
+After every run of the every-minute job (monitor checks and alert retries), Tenzi calls the URL, with a 5-second
 timeout. The URL is checked like a webhook's: `https://`, and no private or local addresses unless the server sets
 `NUXT_WEBHOOKS_ALLOW_PRIVATE_NETWORK`. It's stored encrypted; the page shows only its host and whether the last call
 was answered. A failed call is logged and shown there, but alerts nobody: the service at the other end does that.
 
 ## Notifications in the app
 
-Alert channels are optional. When a monitor goes down or comes back up, Ticketer also notifies every admin and member
+Alert channels are optional. When a monitor goes down or comes back up, Tenzi also notifies every admin and member
 in the app, and as push notifications and email copies for people who turned those on. People who take monitor pages
 are also paged on their own channels; see [Get paged](/use/paging). See
 [Get notifications](/use/notifications). Reminders while a monitor stays down go to the alert channels only.
@@ -213,7 +213,7 @@ every-minute monitors modest, since each check is a database write.
 
 ## Events
 
-When a monitor goes down or comes back, Ticketer records `monitor.down` or `monitor.up`. [Webhooks](/admin/webhooks)
+When a monitor goes down or comes back, Tenzi records `monitor.down` or `monitor.up`. [Webhooks](/admin/webhooks)
 can subscribe to them, so other tools can react too.
 
 A **Signed webhook** alert channel receives a JSON body with `type` and `data`: `monitor.down`, `monitor.up`,
@@ -224,7 +224,7 @@ A **Signed webhook** alert channel receives a JSON body with `type` and `data`: 
 
 If a hosting service runs your workspace, your plan may limit how many monitors and alert channels you add, and how
 often monitors check. Existing monitors keep running; ones set to check more often than the plan allows run at the
-plan's interval. See [Run Ticketer as a hosted service](/guide/managed-mode).
+plan's interval. See [Run Tenzi as a hosted service](/guide/managed-mode).
 
 ## What's next
 

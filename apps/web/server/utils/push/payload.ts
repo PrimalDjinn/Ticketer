@@ -8,7 +8,7 @@
  *  - `title` (default): the notification's headline only, without quoted text: "Jane replied on #12 “Printer jams”".
  *  - `first_line`: the headline as shown in the app, plus the first line of the reply or message.
  */
-import type { PushContent } from '@ticketer/push'
+import type { PushContent } from '@tenzi/push'
 
 export const PUSH_CONTENT_MODES = ['title', 'first_line'] as const
 export type PushContentMode = (typeof PUSH_CONTENT_MODES)[number]
@@ -65,7 +65,7 @@ export function pushContent(
   const headline = options.mode === 'title' ? (notice.summary ?? notice.message) : notice.message
   const line = options.mode === 'first_line' && notice.firstLine ? cut(notice.firstLine, BODY_MAX) : null
   return {
-    title: cut(options.appName, TITLE_MAX) || 'Ticketer',
+    title: cut(options.appName, TITLE_MAX) || 'Tenzi',
     body: line ? `${cut(headline, BODY_MAX)}\n${line}` : cut(headline, BODY_MAX),
     ...(notice.link && { link: notice.link }),
     server: options.server,

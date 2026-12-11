@@ -10,15 +10,15 @@ const remote = mappings[0]!.githubUrl
 test('translates task links and mapped comments in both directions, preserving labels', () => {
   assert.equal(translateSyncedLinks(`[Work](${origin}/projects/OPS?task=42)`, origin, mappings, 'github'), `[Work](${remote})`)
   assert.equal(translateSyncedLinks(`${local}#comment-8`, origin, mappings, 'github'), `${remote}#issuecomment-99`)
-  assert.equal(translateSyncedLinks(`[Reply](${remote}#issuecomment-99)`, origin, mappings, 'ticketer'), `[Reply](${local}#comment-8)`)
-  assert.equal(translateSyncedLinks(remote, origin, mappings, 'ticketer'), local)
+  assert.equal(translateSyncedLinks(`[Reply](${remote}#issuecomment-99)`, origin, mappings, 'tenzi'), `[Reply](${local}#comment-8)`)
+  assert.equal(translateSyncedLinks(remote, origin, mappings, 'tenzi'), local)
 })
 
 test('unmapped tasks, comments and foreign hosts retain the original URL', () => {
   for (const value of [`${local}#comment-9`, `${origin}/projects/OPS/99`, 'https://other.example.com/projects/OPS/7']) {
     assert.equal(translateSyncedLinks(value, origin, mappings, 'github'), value)
   }
-  assert.equal(translateSyncedLinks(`${remote}#issuecomment-100`, origin, mappings, 'ticketer'), `${remote}#issuecomment-100`)
+  assert.equal(translateSyncedLinks(`${remote}#issuecomment-100`, origin, mappings, 'tenzi'), `${remote}#issuecomment-100`)
 })
 
 test('code fences, inline code and indented examples remain unchanged', () => {

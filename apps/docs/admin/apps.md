@@ -1,7 +1,7 @@
 # Install and manage apps
 
-This page shows admins how to add apps to Ticketer: other software, such as a Slack bridge, a sync with another
-tracker or your own tool, that works in Ticketer with its own account. It covers adding an app, its credentials, extra
+This page shows admins how to add apps to Tenzi: other software, such as a Slack bridge, a sync with another
+tracker or your own tool, that works in Tenzi with its own account. It covers adding an app, its credentials, extra
 access, turning it off and uninstalling it. For building one, see [Build an app](/integrate/apps).
 
 ## How apps work
@@ -27,12 +27,12 @@ Go to **Settings** > **Apps** and select **Add app**. There are three ways:
 - **Create**: for an app you're building yourself. Enter a **Name**, choose its **Access**, and optionally a
   **Webhook address** that receives every event.
 - **Paste manifest**: paste the app's JSON manifest, as its developer gives it to you.
-- **From address**: enter the address of the app's manifest. Ticketer reads it, and can check it for changes later.
+- **From address**: enter the address of the app's manifest. Tenzi reads it, and can check it for changes later.
 
-Select **Add app**. Ticketer shows the app's **Token** and **Signing secret** once: copy them into the app's
+Select **Add app**. Tenzi shows the app's **Token** and **Signing secret** once: copy them into the app's
 configuration, then select **I have copied them**.
 
-Some apps install themselves: on the app's own site you select an **Add to Ticketer** link, sign in, and Ticketer shows
+Some apps install themselves: on the app's own site you select an **Add to Tenzi** link, sign in, and Tenzi shows
 what the app will be able to do, what it will be told about and what it adds. Select **Install**. The app receives
 its credentials directly.
 
@@ -41,7 +41,7 @@ its credentials directly.
 When a newer version of an installed app asks for more access, its row shows **Wants more access**, listing what's
 new. The app keeps its current access until you select **Approve**. Requests for less access apply straight away.
 
-Ticketer checks installed apps' manifests about once a day. To check now, open the app's actions menu and select
+Tenzi checks installed apps' manifests about once a day. To check now, open the app's actions menu and select
 **Check for updates**.
 
 ## Turn off, rotate or uninstall

@@ -17,7 +17,7 @@ The first time you open the app, it shows **Welcome to Tenzi**.
 1. Choose where your workspace is:
    - **Sign in to Tenzi** for a workspace on the hosted service. Complete the **Workspace address** with your
      workspace's name, for example `https://tenzi-app.chiba.llc/your-team`.
-   - **Connect to a server** for your own Ticketer. Enter the **Server address**, for example
+   - **Connect to a server** for your own Tenzi. Enter the **Server address**, for example
      `https://tickets.example.com`.
 2. Select **Continue** or **Connect**. The app checks the address and saves the server.
 3. Your browser opens the server's **Sign in to the Tenzi app?** page. Sign in there if you aren't already, with your
@@ -30,7 +30,7 @@ While the app waits, it shows **Finish signing in in your browser**. Select **Ca
 | If the app says                                    | What to do                                                                                                    |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | There's no workspace at …                          | Check the address. On the hosted service, it ends with your workspace's name.                                 |
-| … runs a version of Ticketer the app can't use yet | Ask the server's admin to update Ticketer.                                                                    |
+| … runs a version of Tenzi the app can't use yet | Ask the server's admin to update Tenzi.                                                                    |
 | Use an https:// address                            | The app only uses plain `http://` for this computer (`localhost`) and private networks, and never on Android. |
 | Sign-in was cancelled in the browser               | You selected **Cancel** on the sign-in page. Start again.                                                     |
 | The sign-in came back from a different server      | The browser answered for another server than the one you chose. Start again.                                  |

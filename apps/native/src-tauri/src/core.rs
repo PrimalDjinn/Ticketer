@@ -7,7 +7,7 @@ use rand::RngCore;
 use sha2::{Digest, Sha256};
 use url::Url;
 
-/// The app's OAuth client on every Ticketer server (apps/web/shared/utils/native-app.ts).
+/// The app's OAuth client on every Tenzi server (apps/web/shared/utils/native-app.ts).
 pub const CLIENT_ID: &str = "tenzi-app";
 /// RFC 8252 private-use scheme: the reverse of the app's identifier.
 pub const REDIRECT_URI: &str = "llc.chiba.tenzi://oauth";

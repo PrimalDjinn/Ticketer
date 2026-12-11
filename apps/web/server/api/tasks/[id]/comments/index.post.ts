@@ -6,6 +6,12 @@ export const fields = z.object({
   body: z.string().trim().max(10_000).default(''),
   parentId: z.coerce.number().int().positive().optional(),
   mentions: z.array(z.string().max(64)).max(50).default([]),
+  /** Also post it on the ticket the task was made from (not for replies inside a thread). */
+  toTicket: z.stringbool().default(false),
+  /** On the ticket: an internal note (the default) or a reply people outside the team see. */
+  ticketAs: z.enum(['note', 'reply']).default('note'),
+  /** A reply also goes to the support conversation the ticket came from. */
+  toConversation: z.stringbool().default(false),
 })
 
 export default defineEventHandler(async (event) => {
@@ -13,7 +19,14 @@ export default defineEventHandler(async (event) => {
   const { id } = await getValidatedRouterParams(event, taskParams.parse)
   const task = await loadTask(id)
   const { files, text, form } = await readMultipart(event)
-  const input = fields.parse({ body: text('body'), parentId: text('parentId') || undefined, mentions: form.getAll('mentions') })
+  const input = parseFormFields(fields, {
+    body: text('body'),
+    parentId: text('parentId') || undefined,
+    mentions: form.getAll('mentions'),
+    toTicket: text('toTicket') || undefined,
+    ticketAs: text('ticketAs') || undefined,
+    toConversation: text('toConversation') || undefined,
+  })
   if (!input.body && !files.length) throw createError({ status: 400, message: 'Write a comment or attach a document' })
   // A reply under an internal comment (a note from a ticket) stays internal, so it isn't pushed to GitHub either.
   let internal = false
@@ -23,6 +36,21 @@ export default defineEventHandler(async (event) => {
     internal = parent.internal
   }
   if (internal) requireApiScope(event, 'notes:write')
+
+  // Posting it on the ticket too: checked before anything is written, so a refusal leaves nothing half done.
+  const support = input.toTicket ? await taskSupport(task.ticketId) : null
+  const plan = planTaskCommentToTicket({
+    toTicket: input.toTicket,
+    ticketAs: input.ticketAs,
+    toConversation: input.toConversation,
+    internal,
+    inThread: !!input.parentId,
+    hasTicket: !!support,
+    hasConversation: !!support?.conversation,
+  })
+  if (!plan.ok) throw createError({ status: 400, message: plan.message })
+  for (const scope of plan.scopes) requireApiScope(event, scope)
+  const ticket = plan.ticket ? await db.query.tickets.findFirst({ where: eq(schema.tickets.id, task.ticketId!) }) : undefined
 
   const [comment] = await db.insert(schema.taskComments).values({ taskId: id, parentId: input.parentId ?? null, authorId: user.id, body: input.body, internal }).returning()
   const project = await db.query.projects.findFirst({ where: eq(schema.projects.id, task.projectId) })
@@ -45,6 +73,21 @@ export default defineEventHandler(async (event) => {
   // Followers (the assignee and creator among them) hear about the comment; people just mentioned already did.
   await notifyTaskFollowers(event, id, user.id, { type: 'comment', message: `${user.name} commented on ${ref}: ${task.title}`, link, firstLine }, mentioned)
   await followTask(event, id, [user.id])
+
+  if (plan.ticket && ticket) {
+    // Task followers were told about the task comment just now; the ticket's announcement skips them.
+    const told = (await taskFollowers(id)).map((f) => f.id).filter((uid) => uid !== user.id)
+    await postTaskCommentToTicket(event, {
+      ticket,
+      taskComment: comment!,
+      author: user,
+      internal: plan.ticket.internal,
+      toConversation: plan.conversation,
+      mentions: input.mentions,
+      notified: [...mentioned, ...told],
+    })
+  }
+
   // People (not apps, so agents can't set each other off) can start agents by mentioning them, and answer their questions.
   if (!event.context.apiAppId) {
     await startAgentSessions(event, { subject: { type: 'task', id }, userIds: mentioned, trigger: 'mentioned', by: user, prompt: input.body, internal })

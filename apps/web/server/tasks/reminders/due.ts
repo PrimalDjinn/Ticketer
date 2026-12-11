@@ -7,7 +7,7 @@ export default defineTask({
   async run({ context }) {
     const origin = await knownSiteOrigin()
     if (!origin) {
-      useLogger('reminders').info('skipped: the site address is not known yet; it is learned when someone in the team opens Ticketer, or set NUXT_SITE_URL')
+      useLogger('reminders').info('skipped: the site address is not known yet; it is learned when someone in the team opens Tenzi, or set NUXT_SITE_URL')
       return { result: 'skipped' }
     }
     return { result: await runJobRoute(context, '/_jobs/due-reminders', origin) }

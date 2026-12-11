@@ -1,10 +1,16 @@
 # Local development
 
-This page shows you how to run Ticketer from source on your machine, change the database schema, and build both
+This page shows you how to run Tenzi from source on your machine, change the database schema, and build both
 deployment targets.
 
 The repository is a pnpm workspace: the app is in `apps/web` and these docs in `apps/docs`. Run the commands on this
 page from the repository root; they run in the right app.
+
+Use [Nitro](https://nitro.build) for servers and Vue/Nuxt with Nuxt UI for frontends; don't hand-write Worker entry
+points or use React. The app's server is Nuxt's Nitro server, and the push relay (`apps/push-relay`) is a plain Nitro
+app. When there's a good reason to do otherwise (a library or platform needs it, performance, something Nitro or Nuxt
+can't do), ask the owner first and explain why. See
+[Stack](https://github.com/ChibaLLC/tenzi/blob/main/AGENTS.md#stack) in `AGENTS.md`.
 
 ## Before you begin
 
@@ -16,8 +22,8 @@ page from the repository root; they run in the right app.
 1. Clone the repository and install dependencies:
 
    ```bash
-   git clone https://github.com/ChibaLLC/Ticketer.git
-   cd Ticketer
+   git clone https://github.com/ChibaLLC/tenzi.git
+   cd tenzi
    pnpm install
    ```
 
@@ -40,10 +46,10 @@ page from the repository root; they run in the right app.
 
 Development data, including the SQLite database at `apps/web/.data/db/sqlite.db` and uploaded files, lives in
 `apps/web/.data/`. Set `LIBSQL_URL` to use another database file, for example
-`LIBSQL_URL=file:/tmp/ticketer.db pnpm dev`.
+`LIBSQL_URL=file:/tmp/tenzi.db pnpm dev`.
 
 ::: tip
-If you ran Ticketer from source before the app moved to `apps/web`, move your `.data/` folder and `.env` file from the
+If you ran Tenzi from source before the app moved to `apps/web`, move your `.data/` folder and `.env` file from the
 repository root into `apps/web/` to keep your development data and settings.
 :::
 
@@ -78,7 +84,7 @@ Both builds write to `apps/web/.output/`, so the second build replaces the first
 | `pnpm lint` | [oxlint](https://oxc.rs/docs/guide/usage/linter) on the code, `v-html` in Vue templates, and file naming (below) |
 | `pnpm format:check` | That files your branch adds are formatted with Prettier. `pnpm format` formats them. |
 | `pnpm typecheck` | Types, with `vue-tsc` |
-| `pnpm test` | Unit tests (Vitest, `*.test.ts` in `apps/web`) and the tests of the repository scripts |
+| `pnpm test` | Unit tests (Vitest, `*.test.ts` in `apps/web`, `apps/push-relay` and `packages/`) and the tests of the repository scripts |
 | `pnpm e2e` | The support journey in a real browser, against the Node build (below) |
 | `pnpm syncpack` | That every app asks for the same version of a shared dependency |
 
@@ -86,7 +92,7 @@ CI runs all of them except `pnpm e2e` on every push and pull request, and `pnpm 
 
 ### Lint rules
 
-`.oxlintrc.json` turns on oxlint's correctness and suspicious rules. Two rules come from the [code rules](https://github.com/ChibaLLC/Ticketer/blob/main/AGENTS.md#code-rules):
+`.oxlintrc.json` turns on oxlint's correctness and suspicious rules. Two rules come from the [code rules](https://github.com/ChibaLLC/tenzi/blob/main/AGENTS.md#code-rules):
 
 - Code in `apps/web/app`, `apps/web/server` and `apps/web/shared` can't import Node modules (`node:fs`, `path` and
   the like), because the server also runs on Cloudflare Workers.
@@ -130,7 +136,7 @@ the team replies and creates a ticket, and the comment box and the command palet
 1. Install Chromium once:
 
    ```bash
-   pnpm --filter @ticketer/web exec playwright install chromium
+   pnpm --filter @tenzi/web exec playwright install chromium
    ```
 
    On Linux, Chromium needs system libraries. `playwright install --with-deps chromium` installs them, with `sudo`.
@@ -159,6 +165,21 @@ Set `SKIP_INSTALL_SIMPLE_GIT_HOOKS=1` before `pnpm install` to leave your hooks 
 to skip them for one commit.
 
 `pnpm knip` lists unused files and dependencies. It isn't part of CI; check what it finds before you remove anything.
+
+## Work on the push relay
+
+The push relay (`apps/push-relay`) sends pushes from Tenzi servers to FCM and APNs. It's a Nitro app with its routes in
+`apps/push-relay/server/routes/`, built for Cloudflare Workers or for Node from the same code:
+
+```bash
+pnpm --filter @tenzi/push-relay dev                # Nitro's development server on http://localhost:8787
+pnpm --filter @tenzi/push-relay test               # its tests, with FCM, APNs and the control plane mocked
+pnpm --filter @tenzi/push-relay build:node         # a Node server in apps/push-relay/.output/
+pnpm --filter @tenzi/push-relay build:cloudflare   # a Worker in apps/push-relay/.output/, with its wrangler.json
+```
+
+Its settings, and how to deploy it, are in
+[its README](https://github.com/ChibaLLC/tenzi/blob/main/apps/push-relay/README.md).
 
 ## Work on these docs
 
