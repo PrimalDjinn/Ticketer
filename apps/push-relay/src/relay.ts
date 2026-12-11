@@ -69,7 +69,7 @@ export interface RelayDeps {
   log?: (message: string, fields?: Record<string, unknown>) => void
 }
 
-/** What the Worker runtime passes with a request: work to finish after the answer. */
+/** Work to finish after the answer: Nitro's `event.waitUntil`, on Workers the runtime's `ctx.waitUntil`. */
 export interface RelayContext {
   waitUntil(promise: Promise<unknown>): void
 }
@@ -192,26 +192,28 @@ export function createRelay(env: RelayEnv, deps: RelayDeps = {}) {
     return { token, ...(await client.send(token, content)) }
   }
 
-  async function handle(request: Request, ctx?: RelayContext): Promise<Response> {
+  /** `GET /` and `GET /healthz`: which providers and key sources are set up. */
+  function health(): Response {
+    return json(200, {
+      ok: true,
+      service: 'tenzi-push-relay',
+      fcm: !!fcm,
+      apns: !!apns,
+      keys: keys.size,
+      derivedKeys: !!deriver,
+      controlPlane: !!controlPlane,
+    })
+  }
+
+  /**
+   * `POST /v1/send`. With `ctx` (Workers), the denylist refresh and the usage report run after the answer, in
+   * `ctx.waitUntil`; without it (Node), they run on their own and usage is reported on a timer.
+   */
+  async function send(request: Request, ctx?: RelayContext): Promise<Response> {
     const defer = (promise: Promise<unknown>) => {
       const quiet = promise.catch((error) => log('background work failed', { error: String(error) }))
       ctx?.waitUntil(quiet)
     }
-    const url = new URL(request.url)
-    if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/healthz')) {
-      return json(200, {
-        ok: true,
-        service: 'tenzi-push-relay',
-        fcm: !!fcm,
-        apns: !!apns,
-        keys: keys.size,
-        derivedKeys: !!deriver,
-        controlPlane: !!controlPlane,
-      })
-    }
-    if (url.pathname !== '/v1/send') return json(404, { error: 'not_found' })
-    if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' }, { allow: 'POST' })
-
     const length = Number(request.headers.get('content-length') ?? 0)
     if (length > MAX_BODY) return json(413, { error: 'too_large' })
     const body = await request.text()
@@ -284,10 +286,19 @@ export function createRelay(env: RelayEnv, deps: RelayDeps = {}) {
     return json(200, { results })
   }
 
+  /** Any request: the health check, a push, or `404` and `405` for every other path and method. */
+  async function handle(request: Request, ctx?: RelayContext): Promise<Response> {
+    const url = new URL(request.url)
+    if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/healthz')) return health()
+    if (url.pathname !== '/v1/send') return json(404, { error: 'not_found' })
+    if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' }, { allow: 'POST' })
+    return send(request, ctx)
+  }
+
   /** Reports the pushes counted since the last report to the control plane (the Node server's timer). */
   async function reportUsage() {
     await controlPlane?.report()
   }
 
-  return Object.assign(handle, { reportUsage })
+  return Object.assign(handle, { health, send, reportUsage })
 }

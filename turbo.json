@@ -35,6 +35,25 @@
         ".vitepress/dist/**"
       ]
     },
+    "@tenzi/push-relay#build:node": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/push/src/**"
+      ],
+      "outputs": [
+        ".output/**"
+      ]
+    },
+    "@tenzi/push-relay#build:cloudflare": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/push/src/**"
+      ],
+      "outputs": [
+        ".output/**",
+        ".wrangler/deploy/**"
+      ]
+    },
     "typecheck": {
       "env": [
         "NITRO_*"

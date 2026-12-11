@@ -25,7 +25,7 @@ app instead, see [Install the desktop and mobile apps](/guide/apps).
 | Shell                    | `apps/native/src-tauri`                     | Tauri 2 (Rust): saved servers, sign-in, tokens, the `server` file protocol, tray, updates, notifications.                                      |
 | Build wrapper            | `apps/native/scripts/tauri.mjs`             | Runs the Tauri CLI with signing set up from the environment.                                                                                   |
 | Push plugin              | `apps/native/src-tauri/plugins/push`        | Push registration and taps on phones: FCM and UnifiedPush on Android (Kotlin), APNs on iOS (Swift).                                            |
-| Push relay               | `apps/push-relay`                           | A Cloudflare Worker (or Node server) that sends pushes to FCM and APNs for Tenzi servers. See its `README.md`.                              |
+| Push relay               | `apps/push-relay`                           | A Nitro server, built as a Cloudflare Worker or a Node server, that sends pushes to FCM and APNs for Tenzi servers. See its `README.md`.       |
 
 Sign-in uses the server's OAuth 2.1 authorization server: the app is the built-in public client `tenzi-app`, with
 PKCE and the redirect `llc.chiba.tenzi://oauth`. Its tokens act like a browser session on every route, and nowhere

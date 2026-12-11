@@ -48,10 +48,13 @@ A pnpm workspace; [Turborepo](https://turborepo.com) runs and caches the tasks. 
 | `apps/web/` | The app: pages, API, realtime, database schema and migrations, `nuxt.config.ts` |
 | `apps/docs/` | The documentation site (VitePress) |
 | `apps/native/` | Tenzi, the desktop and mobile app (Tauri 2): Windows, macOS, Linux, Android, iOS |
-| `apps/push-relay/` | The push relay: sends pushes from Tenzi servers to FCM and APNs (Cloudflare Worker or Node) |
+| `apps/push-relay/` | The push relay: sends pushes from Tenzi servers to FCM and APNs (a Nitro server, built for Cloudflare Workers or Node) |
 | `packages/` | Shared packages: `push` (FCM, APNs and the relay protocol) |
 | `rfcs/` | Design proposals |
 | `skills/` | The AI skill for integrators |
+
+Every server is built with [Nitro](https://nitro.build) (the app's inside Nuxt, the push relay's as a plain Nitro app)
+and every frontend with Vue, Nuxt and Nuxt UI: see [Stack](AGENTS.md#stack) in `AGENTS.md`.
 
 `Dockerfile`, the compose files and `wrangler.jsonc` stay at the root, so `docker build .` and the Deploy to Cloudflare
 button work on the whole repository.
