@@ -7,7 +7,7 @@ import {
   type Page,
   type Route,
 } from '@playwright/test'
-import { journey, roleContexts, sidebar, type Role } from './helpers'
+import { journey, roleContexts, sidebar, type Role } from '../helpers'
 
 /**
  * Package 2 of the UX overhaul (design/ux/decisions.md): Settings regrouped with honest states, alert channels and
