@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@tenzi/push": "workspace:*",
-    "h3": "^1.15.11",
+    "h3": "^2.0.8",
     "nitropack": "^2.14.0"
   },
   "devDependencies": {
