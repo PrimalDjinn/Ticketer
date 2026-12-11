@@ -75,6 +75,16 @@ touches the server), and checks the `DESIGN.md` craft list.
   | Is Chats or Tickets still highlighted on a detail page? | Yes                             |
   | External sidebar                                        | Unchanged apart from names      |
 
+- **After the review of PR #104** (request changes, six must-fix):
+  1. **Bell count:** loads with the shell. `GET /api/notifications/unread-count` gives the true total; the list stays at 50 and says so.
+  2. **Monitoring tabs:** the URL is the only source of the tab. A tab click replaces the URL; old `?tab=pages&page=` links still open the timeline.
+  3. **Projects:** **All projects** and the current project stay visible when the list is collapsed. The collapsed state is stored per person.
+  4. **Account:** Profile has an anchor (`#profile`) and an older scroll lookup is cancelled by a newer one.
+  5. **Role boundaries:** tests now use a guest with a chat, search the team's content from outside it, check the first HTML and payload and the realtime events. Shared state (counts, notifications, projects, chats) is cleared when another account signs in without a reload.
+  6. **Touch targets:** 44 px on phones; header actions are icon-only below 360 px (400 px for **Report an issue**).
+
+  Also done: **New task** in the palette's Create group, Notifications moved to Go to, **My tickets** and **Report an issue** for people outside the team, **Open chat** on tickets, **New** documented in `use/projects.md`, a label on the Paging badge, a neutral unread badge, and operations refreshed when the tab is visible again. The review's other suggestions (findings 7 and 8) are deferred to package 5, to be handled as those pages are touched.
+
 ### Package 2: Settings, Paging and redirects, then Account
 
 - **Scope**

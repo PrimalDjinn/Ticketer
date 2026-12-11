@@ -154,7 +154,7 @@ async function cancelEmail() {
 </script>
 
 <template>
-  <section class="space-y-6">
+  <section id="profile" class="scroll-mt-4 space-y-6">
     <h1 class="text-lg font-semibold text-highlighted">Your profile</h1>
 
     <div class="flex items-center gap-4">

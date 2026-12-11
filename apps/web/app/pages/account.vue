@@ -7,19 +7,23 @@ const toast = useToast()
 const { clear } = useUserSession()
 const { data, refresh } = await useFetch<AccountDTO & { emailChange: { blocker: string | null } }>('/api/account')
 
-// Links and the command palette open sections by anchor (/account#paging, #security, #devices…). The page scrolls
-// inside its panel, which the router's own scrolling doesn't reach, and some sections load after the page.
+// Links and the command palette open sections by anchor (/account#paging, #security, #devices…), and no anchor means
+// the top (#profile). The page scrolls inside its panel, which the router's own scrolling doesn't reach, and some
+// sections load after the page: look for the section for up to two seconds. A newer jump cancels an older lookup.
 const route = useRoute()
+let jump = 0
 async function scrollToSection() {
-  const id = route.hash.slice(1)
-  if (!id) return
+  const mine = ++jump
+  const id = route.hash.slice(1) || 'profile'
   for (let attempt = 0; attempt < 20; attempt++) {
+    // A newer jump started: let it scroll.
+    if (mine !== jump) return
     const section = document.getElementById(id)
     if (section) return section.scrollIntoView({ block: 'start' })
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
 }
-onMounted(scrollToSection)
+onMounted(() => route.hash && scrollToSection())
 watch(() => route.hash, scrollToSection)
 
 const confirmOpen = ref(false)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { NavigationMenuItem, DropdownMenuItem } from '@nuxt/ui'
+import { useEventListener, useLocalStorage } from '@vueuse/core'
 
 /**
  * The signed-in shell (design/ux/decisions.md, package 1):
@@ -10,7 +11,10 @@ import type { NavigationMenuItem, DropdownMenuItem } from '@nuxt/ui'
  */
 const { clear } = useUserSession()
 const { user, internal, staff, admin } = useAccess()
-useNotificationFeed()
+// Shared state from someone who signed out in this tab (without a reload) is cleared before anything renders.
+const personal = usePersonalStateOwner()
+personal.claim()
+const { refresh: refreshNotifications } = useNotificationFeed()
 const notificationsOpen = useState('notifications-open', () => false)
 const colorMode = useColorMode()
 const { active: projects, refresh: refreshProjects } = useProjects()
@@ -25,27 +29,50 @@ function openNotifications(): void {
 }
 // Open/unread chats for the sidebar badge (team only; kept live by the composable).
 const { stats: inbox } = useSupportInbox()
-// Monitors that are down, and pages nobody has acknowledged: badges under Operations.
-const { data: ops, refresh: refreshOps } = useFetch<{ down: number; pages: number }>('/api/me/operations', {
-  key: 'sidebar-operations',
-  default: () => ({ down: 0, pages: 0 }),
-  immediate: internal.value,
-  server: false,
-})
-// Pages change in realtime; monitors are checked every minute or more, so the count follows on a timer.
-onRealtime('page.updated', () => internal.value && refreshOps())
-onRealtimeResync(() => internal.value && refreshOps())
-if (import.meta.client) {
-  const timer = setInterval(() => internal.value && refreshOps(), 60_000)
-  onBeforeUnmount(() => clearInterval(timer))
+
+// Monitors that are down, and pages nobody has acknowledged: badges under Operations (the team only). Pages change in
+// realtime; monitors are checked every minute or more, so the count also follows on a timer and when the tab is back.
+const ops = useOperationsCounts()
+async function refreshOps() {
+  if (!internal.value) {
+    ops.value = { down: 0, pages: 0 }
+    return
+  }
+  ops.value = await $fetch<{ down: number; pages: number }>('/api/me/operations').catch(() => ops.value)
 }
-// Hosted service only: Settings > Plan exists (shared with pages/settings.vue).
-const { data: plan } = useFetch<PlanView>('/api/settings/plan', { key: 'settings-plan', immediate: admin.value, server: false })
+onRealtime('page.updated', refreshOps)
+onRealtimeResync(refreshOps)
+useEventListener(import.meta.client ? document : undefined, 'visibilitychange', () => document.visibilityState === 'visible' && refreshOps())
+onMounted(() => {
+  refreshOps()
+  const timer = setInterval(refreshOps, 60_000)
+  onBeforeUnmount(() => clearInterval(timer))
+})
+
+// Hosted service only: Settings > Plan exists. Asked once per admin, when the shell mounts.
+const managed = useState<boolean>('shell-plan-managed', () => false)
+async function refreshPlan() {
+  managed.value = admin.value ? !!(await $fetch<PlanView>('/api/settings/plan').catch(() => null))?.managed : false
+}
+onMounted(refreshPlan)
+
+// Someone else signed in while the shell stayed mounted (the desktop and mobile apps can switch accounts): start over.
+watch(
+  () => user.value?.id,
+  (id, before) => {
+    if (id === before || !personal.claim()) return
+    searchTerm.value = ''
+    refreshNotifications()
+    refreshOps()
+    refreshProjects()
+    refreshPlan()
+  },
+)
 
 const route = useRoute()
 const path = computed(() => route.path)
 const under = (prefix: string) => path.value === prefix || path.value.startsWith(`${prefix}/`)
-const access = computed(() => ({ internal: internal.value, staff: staff.value, admin: admin.value, managed: !!plan.value?.managed }))
+const access = computed(() => ({ internal: internal.value, staff: staff.value, admin: admin.value, managed: managed.value }))
 
 // --- sidebar ------------------------------------------------------------------------------------------------------
 const mainLinks = computed<NavigationMenuItem[]>(() =>
@@ -89,23 +116,27 @@ const opsLinks = computed<NavigationMenuItem[]>(() => [
     to: '/monitoring?tab=pages',
     active: pagingTab.value,
     // Open pages nobody has acknowledged; no badge at zero.
-    badge: ops.value.pages ? { label: String(ops.value.pages), color: 'error' as const, variant: 'solid' as const } : undefined,
+    badge: ops.value.pages
+      ? { label: String(ops.value.pages), 'aria-label': `${ops.value.pages} unacknowledged page${ops.value.pages === 1 ? '' : 's'}`, color: 'error' as const, variant: 'solid' as const }
+      : undefined,
   },
   { label: 'Status page', icon: 'i-lucide-globe', to: '/issues', active: under('/issues') },
 ])
 
-// Projects: alphabetical, at most six, plus the one you're in; the group's open state is remembered on this device.
+// Projects: alphabetical, at most six, plus the one you're in. Collapsing hides the list but keeps the project you're
+// in and All projects. Open or collapsed is remembered per person on this device.
 const PROJECT_CAP = 6
-const projectsOpen = useCookie<boolean>('sidebar-projects-open', { default: () => true, path: useSitePaths().cookiePath, sameSite: 'lax' })
+const projectsOpen = useLocalStorage(() => `tenzi:sidebar-projects-open:${user.value?.id ?? ''}`, true, { initOnMounted: true })
 const sortedProjects = computed(() => [...projects.value].sort((a, b) => a.name.localeCompare(b.name)))
 const currentKey = computed(() => (path.value.startsWith('/projects/') ? String(route.params.key ?? '').toUpperCase() : ''))
 const shownProjects = computed(() => {
-  const first = sortedProjects.value.slice(0, PROJECT_CAP)
   const current = sortedProjects.value.find((p) => p.key === currentKey.value)
+  if (!projectsOpen.value) return current ? [current] : []
+  const first = sortedProjects.value.slice(0, PROJECT_CAP)
   return current && !first.includes(current) ? [...first, current] : first
 })
-const projectLinks = computed<NavigationMenuItem[]>(() => [
-  ...shownProjects.value.map((p) => ({
+const projectLinks = computed<NavigationMenuItem[]>(() =>
+  shownProjects.value.map((p) => ({
     label: p.name,
     to: `/projects/${p.key}`,
     active: currentKey.value === p.key,
@@ -113,6 +144,8 @@ const projectLinks = computed<NavigationMenuItem[]>(() => [
     slot: 'project' as const,
     project: p,
   })),
+)
+const allProjectsLink = computed<NavigationMenuItem[]>(() => [
   { label: `All projects (${projects.value.length})`, icon: 'i-lucide-folder-kanban', to: '/projects', active: path.value === '/projects' },
 ])
 
@@ -156,7 +189,7 @@ const createItems = computed<DropdownMenuItem[][]>(() => [
 const searchTerm = ref('')
 const { groups: contentGroups, loading: searching } = usePaletteSearch(searchTerm)
 const navigationGroups = computed(() => [
-  { id: 'go', label: 'Go to', items: placesFor(access.value) },
+  { id: 'go', label: 'Go to', items: [...placesFor(access.value), { label: 'Notifications', icon: 'i-lucide-bell', kbds: ['g', 'n'], aliases: 'updates mentions unread', onSelect: openNotifications }] },
   ...(internal.value && projects.value.length
     ? [{ id: 'projects', label: 'Projects', items: sortedProjects.value.map((p) => ({ label: p.name, suffix: p.key, icon: 'i-lucide-folder', to: `/projects/${p.key}` })) }]
     : []),
@@ -164,7 +197,18 @@ const navigationGroups = computed(() => [
     id: 'actions',
     label: 'Create',
     items: [
-      { label: 'New ticket', icon: 'i-lucide-square-pen', to: '/tickets/new', aliases: 'report an issue open' },
+      { label: internal.value ? 'New ticket' : 'Report an issue', icon: 'i-lucide-square-pen', to: '/tickets/new', aliases: 'report an issue open new ticket' },
+      ...(staff.value && projects.value.length
+        ? [
+            {
+              label: 'New task',
+              icon: 'i-lucide-square-check-big',
+              aliases: 'add task todo',
+              placeholder: 'In which project?',
+              children: sortedProjects.value.map((p) => ({ label: p.name, suffix: p.key, icon: 'i-lucide-folder', to: `/projects/${p.key}?new=1` })),
+            },
+          ]
+        : []),
       ...(staff.value ? [{ label: 'New project', icon: 'i-lucide-folder-plus', onSelect: openNewProject }] : []),
       ...(admin.value
         ? [
@@ -172,7 +216,6 @@ const navigationGroups = computed(() => [
             { label: 'Invite people', icon: 'i-lucide-user-plus', to: '/users?new=1', aliases: 'members invite' },
           ]
         : []),
-      { label: 'Notifications', icon: 'i-lucide-bell', kbds: ['g', 'n'], onSelect: openNotifications },
     ],
   },
   ...(internal.value ? [{ id: 'settings', label: admin.value ? 'Settings' : 'Monitoring', items: settingsFor(access.value) }] : []),
@@ -222,6 +265,9 @@ async function signOut() {
   if (push.subscribed.value) await push.disable().catch(() => {})
   await $fetch('/api/auth/logout', { method: 'POST' })
   await clear()
+  clearPersonalState()
+  personal.release()
+  managed.value = false
   await navigateTo('/auth/login')
 }
 
@@ -230,7 +276,8 @@ useNewPublicIssueToasts()
 
 // The sidebar's size and state are kept in a cookie: keep it with this site when others share the host.
 const sidebarCookie = { path: useSitePaths().cookiePath, sameSite: 'lax' as const }
-const navUi = { linkTrailingBadge: 'tabular-nums' }
+// Phones and tablets (the sidebar is a drawer there): rows at least 44 px tall to tap.
+const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
 </script>
 
 <template>
@@ -246,11 +293,11 @@ const navUi = { linkTrailingBadge: 'tabular-nums' }
         <div class="flex items-center gap-1.5" :class="collapsed && 'flex-col'">
           <!-- No Ctrl K hint here: it doesn't fit beside New. The palette and the docs show it; the tooltip too. -->
           <UTooltip text="Search or jump to" :kbds="['meta', 'k']" :disabled="collapsed">
-            <UDashboardSearchButton :collapsed="collapsed" :kbds="[]" class="min-w-0 bg-transparent ring-default" :class="!collapsed && 'flex-1'" />
+            <UDashboardSearchButton :collapsed="collapsed" :kbds="[]" class="min-w-0 bg-transparent ring-default max-lg:min-h-11" :class="!collapsed && 'flex-1'" />
           </UTooltip>
           <UDropdownMenu v-if="internal" :items="createItems" :content="{ align: 'end' }">
             <!-- Neutral: each page's own main action is the one accent in view. -->
-            <UButton icon="i-lucide-plus" :label="collapsed ? undefined : 'New'" :square="collapsed" color="neutral" variant="outline" aria-label="New" />
+            <UButton icon="i-lucide-plus" :label="collapsed ? undefined : 'New'" :square="collapsed" color="neutral" variant="outline" aria-label="New" class="max-lg:min-h-11" />
           </UDropdownMenu>
         </div>
         <UButton
@@ -263,6 +310,7 @@ const navUi = { linkTrailingBadge: 'tabular-nums' }
           variant="outline"
           block
           aria-label="Report an issue"
+          class="max-lg:min-h-11"
         />
 
         <UNavigationMenu :collapsed="collapsed" :items="mainLinks" orientation="vertical" tooltip :ui="navUi" aria-label="Main" />
@@ -274,7 +322,7 @@ const navUi = { linkTrailingBadge: 'tabular-nums' }
           <div class="mt-2 flex items-center justify-between px-2.5" :class="collapsed && 'hidden'">
             <button
               type="button"
-              class="flex items-center gap-1 rounded text-xs font-medium text-dimmed hover:text-muted focus-visible:outline-2 focus-visible:outline-primary"
+              class="flex items-center gap-1 rounded text-xs font-medium text-dimmed hover:text-muted focus-visible:outline-2 focus-visible:outline-primary max-lg:min-h-11"
               :aria-expanded="projectsOpen"
               aria-controls="sidebar-projects"
               @click="projectsOpen = !projectsOpen"
@@ -283,14 +331,13 @@ const navUi = { linkTrailingBadge: 'tabular-nums' }
               <UIcon :name="projectsOpen ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3.5" />
             </button>
             <UTooltip v-if="staff" text="New project">
-              <UButton icon="i-lucide-plus" size="xs" color="neutral" variant="ghost" aria-label="New project" @click="newProjectOpen = true" />
+              <UButton icon="i-lucide-plus" size="xs" color="neutral" variant="ghost" aria-label="New project" class="max-lg:size-11 max-lg:justify-center" @click="newProjectOpen = true" />
             </UTooltip>
           </div>
           <UNavigationMenu
-            v-if="projectsOpen || collapsed"
             id="sidebar-projects"
             :collapsed="collapsed"
-            :items="projectLinks"
+            :items="[...projectLinks, ...allProjectsLink]"
             orientation="vertical"
             tooltip
             :ui="navUi"
@@ -307,14 +354,14 @@ const navUi = { linkTrailingBadge: 'tabular-nums' }
 
       <template #footer="{ collapsed }">
         <div class="flex w-full min-w-0 flex-col gap-1">
-          <UNavigationMenu v-if="adminLinks.length" :collapsed="collapsed" :items="adminLinks" orientation="vertical" tooltip aria-label="Administration" />
+          <UNavigationMenu v-if="adminLinks.length" :collapsed="collapsed" :items="adminLinks" orientation="vertical" tooltip :ui="navUi" aria-label="Administration" />
           <UDropdownMenu :items="accountItems" :content="{ align: 'center', collisionPadding: 12 }" :ui="{ content: collapsed ? 'w-48' : 'w-(--reka-dropdown-menu-trigger-width)' }">
             <UButton
               color="neutral"
               variant="ghost"
               block
               :square="collapsed"
-              class="data-[state=open]:bg-elevated"
+              class="data-[state=open]:bg-elevated max-lg:min-h-11"
               :avatar="{ src: user?.avatarUrl ?? undefined, alt: user?.name ?? '?', text: initials(user?.name ?? '?'), size: 'sm' }"
               :label="collapsed ? undefined : user?.name"
               :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"

@@ -248,9 +248,17 @@ const emptyText = computed(() => {
 <template>
   <UDashboardPanel id="tickets">
     <template #header>
-      <AppNavbar title="Tickets">
+      <!-- People outside the team: the same names as their sidebar (My tickets, Report an issue). -->
+      <AppNavbar :title="internal ? 'Tickets' : 'My tickets'">
         <template #right>
-          <UButton to="/tickets/new" icon="i-lucide-plus" label="New ticket" />
+          <UButton
+            to="/tickets/new"
+            :icon="internal ? 'i-lucide-plus' : 'i-lucide-square-pen'"
+            :label="internal ? 'New ticket' : 'Report an issue'"
+            :aria-label="internal ? 'New ticket' : 'Report an issue'"
+            class="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center"
+            :ui="{ label: internal ? 'hidden min-[360px]:inline' : 'hidden min-[400px]:inline' }"
+          />
         </template>
       </AppNavbar>
       <UDashboardToolbar>
@@ -359,7 +367,7 @@ const emptyText = computed(() => {
             icon="i-lucide-ticket-x"
             :title="emptyText.title"
             :description="emptyText.description"
-            :actions="hasFilters ? [] : [{ label: 'Open a ticket', to: '/tickets/new', icon: 'i-lucide-plus' }]"
+            :actions="hasFilters ? [] : [{ label: 'New ticket', to: '/tickets/new', icon: 'i-lucide-plus' }]"
           />
         </template>
       </UTable>
@@ -394,7 +402,7 @@ const emptyText = computed(() => {
           icon="i-lucide-ticket-x"
           :title="emptyText.title"
           :description="emptyText.description"
-          :actions="scope === 'mine' && !hasFilters ? [{ label: 'Open a ticket', to: '/tickets/new', icon: 'i-lucide-plus' }] : []"
+          :actions="scope === 'mine' && !hasFilters ? [{ label: 'Report an issue', to: '/tickets/new', icon: 'i-lucide-square-pen' }] : []"
         />
         <p v-if="scope === 'public'" class="text-center text-xs text-muted">
           Also on the <NuxtLink to="/issues" class="text-primary hover:underline">public issues page</NuxtLink>, which anyone can open without an account.

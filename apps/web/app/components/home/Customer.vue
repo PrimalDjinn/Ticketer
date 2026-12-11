@@ -6,7 +6,7 @@
 import { useDebounceFn } from '@vueuse/core'
 
 const { user } = useAccess()
-const { items: notifications } = useNotifications()
+const { unread: unreadUpdates } = useNotifications()
 
 type TicketPage = { items: TicketDTO[]; total: number; page: number; pageSize: number }
 const emptyPage = (): TicketPage => ({ items: [], total: 0, page: 1, pageSize: 5 })
@@ -39,7 +39,7 @@ const greeting = computed(() => {
     <template #header>
       <AppNavbar title="Home">
         <template #right>
-          <UButton to="/tickets/new" icon="i-lucide-plus" label="Report an issue" />
+          <UButton to="/tickets/new" icon="i-lucide-plus" label="Report an issue" aria-label="Report an issue" class="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center" :ui="{ label: 'hidden min-[400px]:inline' }" />
         </template>
       </AppNavbar>
     </template>
@@ -50,7 +50,7 @@ const greeting = computed(() => {
           <h1 class="text-2xl font-semibold tracking-tight text-highlighted">{{ greeting }}, {{ user?.name }}</h1>
           <p class="mt-1 text-muted">
             <template v-if="unreadReplies">Support replied to you — {{ unreadReplies }} unread message{{ unreadReplies === 1 ? '' : 's' }}.</template>
-            <template v-else-if="notifications.length">You have {{ notifications.length }} unread update{{ notifications.length === 1 ? '' : 's' }}.</template>
+            <template v-else-if="unreadUpdates">You have {{ unreadUpdates }} unread update{{ unreadUpdates === 1 ? '' : 's' }}.</template>
             <template v-else-if="openTickets">{{ openTickets }} of your tickets {{ openTickets === 1 ? 'is' : 'are' }} being handled.</template>
             <template v-else>How can we help today?</template>
           </p>

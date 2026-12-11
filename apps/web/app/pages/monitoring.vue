@@ -13,17 +13,22 @@ const timer = ref<ReturnType<typeof setInterval>>()
 onMounted(() => (timer.value = setInterval(() => refresh(), 30_000)))
 onBeforeUnmount(() => clearInterval(timer.value))
 
-// `?tab=channels` opens the alert channels: notifications about a failing channel link there, maybe while it's open.
+// The tab lives in the URL and only there: `?tab=pages` (the sidebar's Paging, and links in pages' messages, with
+// `&page=<id>` for one page), `?tab=channels` (notifications about a failing channel), `?tab=paging` (admins). No or an
+// unknown tab is Monitors. Choosing a tab replaces the URL, so Back leaves Monitoring instead of stepping through tabs.
 const route = useRoute()
+const router = useRouter()
 type Tab = 'monitors' | 'pages' | 'channels' | 'paging'
-const tabFrom = (t: unknown): Tab => (t === 'channels' || t === 'paging' || t === 'pages' ? t : 'monitors')
-const tab = ref<Tab>(tabFrom(route.query.tab))
-watch(
-  () => route.query.tab,
-  (t) => {
-    if (t === 'channels' || t === 'paging' || t === 'pages') tab.value = t
+const tabFrom = (t: unknown): Tab => (t === 'channels' || t === 'pages' || (t === 'paging' && admin.value) ? t : 'monitors')
+const tab = computed<Tab>({
+  get: () => tabFrom(route.query.tab),
+  set: (value) => {
+    if (value === tab.value) return
+    // `page` belongs to the Pages tab: it opens one page's timeline.
+    const { tab: _tab, page: _page, ...query } = route.query
+    router.replace({ query: value === 'monitors' ? query : { ...query, tab: value } })
   },
-)
+})
 const tabs = computed(() => [
   { label: 'Monitors', value: 'monitors', icon: 'i-lucide-activity' },
   { label: 'Pages', value: 'pages', icon: 'i-lucide-siren' },

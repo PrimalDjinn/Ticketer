@@ -198,7 +198,7 @@ export function accountFor(a: DestinationAccess): Destination[] {
     id: `account-${id}`,
     label,
     icon,
-    to: id === 'profile' ? '/account' : `/account#${id}`,
+    to: `/account#${id}`,
     suffix: 'Account',
     aliases,
   })

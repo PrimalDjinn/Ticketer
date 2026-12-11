@@ -39,7 +39,8 @@ For more, see [Roles and permissions](/reference/roles#notifications).
 Notifications always appear in the app:
 
 - **Notifications** (the bell in the top bar of every page, or `G` then `N`) opens the list. The bell shows how many
-  are unread. Select one to open its page, or select **Mark all as read**.
+  are unread, up to **99+**. The list shows the latest 50. Select one to open its page, or select **Mark all as
+  read**.
 - While Tenzi is open, a new notification also shows as a message in the corner, with **Open** when it links to a
   page. If the tab is in the background, it plays a sound.
 
