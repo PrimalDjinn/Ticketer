@@ -95,7 +95,7 @@ jobs:
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id" | head -1)
           if [ -z "$id" ]; then
             id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" -f name="Tenzi $GITHUB_REF_NAME" -F draft=true \
-              -f body="Desktop and mobile apps for Ticketer $GITHUB_REF_NAME. See https://github.com/$GITHUB_REPOSITORY/blob/main/apps/docs/guide/apps.md to install." --jq .id)
+              -f body="Desktop and mobile apps for Tenzi $GITHUB_REF_NAME. See https://github.com/$GITHUB_REPOSITORY/blob/main/apps/docs/guide/apps.md to install." --jq .id)
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 

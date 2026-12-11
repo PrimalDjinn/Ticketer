@@ -17,13 +17,13 @@ Anyone can open a ticket, with or without an account.
    - **Emergency**: something is down for everyone.
 5. Select **Open ticket**.
 
-If you aren't signed in, Ticketer creates a guest session for you and shows a confirmation with the ticket reference.
+If you aren't signed in, Tenzi creates a guest session for you and shows a confirmation with the ticket reference.
 If you register later in the same browser, the ticket moves to your account.
 
 Admins are notified of every new ticket. A ticket opened as **Urgent** or **Emergency** notifies every admin and
 member, and so does raising an existing ticket to either. You follow your own tickets automatically.
 
-Urgent and Emergency tickets can also page the team outside Ticketer, on the alert channels an admin chose: a Slack or
+Urgent and Emergency tickets can also page the team outside Tenzi, on the alert channels an admin chose: a Slack or
 Telegram group, a phone through ntfy or SMS, and so on. Each ticket pages once per level: raising it from **Urgent** to
 **Emergency** pages again, lowering it never does. Urgency chosen by the team always pages. Urgency chosen by people
 outside the team is limited, so nobody can page the team at will: guests' tickets page only when an admin allows it,
@@ -94,7 +94,7 @@ Use the arrow keys to move through the results, `Enter` to open one and `Esc` to
 ## Reply and mention people
 
 Write in the box under **Activity** and select **Comment** (or **Reply**, for the team). Type `@` and pick someone by
-name to mention them: Ticketer inserts their `@username` and they get a notification. Suspended people aren't offered.
+name to mention them: Tenzi inserts their `@username` and they get a notification. Suspended people aren't offered.
 You can attach files to a comment, and reply to a comment to start a thread.
 
 Descriptions and comments can use Markdown, as on GitHub: `**bold**`, lists, `` `code` ``, code blocks, tables and
@@ -146,7 +146,7 @@ for each:
 | **Conversation with** *name* | Posts your comment in the support conversation. A reply is a reply the customer sees; an internal note stays an internal note. |
 | **Task** *WEB-12* (or **Tasks** …) | Posts your comment on each task made from the ticket. An internal note is marked **Internal** on the task and never sent to GitHub. |
 
-Both boxes start ticked. Untick one to keep a comment on the ticket only; Ticketer remembers your choice for the next
+Both boxes start ticked. Untick one to keep a comment on the ticket only; Tenzi remembers your choice for the next
 comment. The comment's files go along. Task followers who weren't already notified about the ticket comment are
 notified. Replies to a comment stay on the ticket.
 
@@ -179,7 +179,7 @@ To end its work, select **Stop** on the card.
 Tickets have four statuses: **Open**, **Pending**, **Resolved** and **Closed**. Admins and members change the status
 under **Status** on the ticket, or with **Mark …** in the ticket list's actions menu. Followers are notified.
 
-Ticketer also changes the status for you when someone replies (internal notes don't count):
+Tenzi also changes the status for you when someone replies (internal notes don't count):
 
 | When | Status becomes |
 | --- | --- |
@@ -216,7 +216,7 @@ reference, the one shown in the ticket's header. Its priority follows the ticket
 **Urgent**, **Urgent** becomes **High**, and **Normal** becomes **No priority**. The ticket lists its tasks and their
 status under **Tasks**, and each task links back to the ticket under **Support**.
 
-When a task made from a ticket is completed, Ticketer offers to resolve the ticket and close its conversation. See
+When a task made from a ticket is completed, Tenzi offers to resolve the ticket and close its conversation. See
 [Close the support side when a task is done](/use/projects#close-the-support-side-when-a-task-is-done).
 
 ## Label a ticket
@@ -236,7 +236,7 @@ If an admin has [turned on AI](/admin/ai), the team sees an **AI** card on ticke
 
 - **Suggestions**: labels and urgency AI proposes for a new ticket. Select **Accept** to apply one, as you, or
   **Dismiss**. If AI applied them itself, the card says so, and history shows **AI**.
-- **Possible spam**: AI thinks the ticket is spam. Ticketer doesn't act on it; select **Not spam** to clear it.
+- **Possible spam**: AI thinks the ticket is spam. Tenzi doesn't act on it; select **Not spam** to clear it.
 - **Summarise**: a short summary of where the ticket stands, including internal notes. It's kept until the ticket
   changes; select **Update summary** after that.
 

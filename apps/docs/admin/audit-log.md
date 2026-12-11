@@ -44,7 +44,7 @@ Narrow the date range to export more in several files. Times in the file are in 
 
 Each entry records:
 
-- **Who**: a person, an app (through its token or key), an automation, or Ticketer itself. For a failed sign-in,
+- **Who**: a person, an app (through its token or key), an automation, or Tenzi itself. For a failed sign-in,
   nobody is signed in, so it shows **Someone not signed in**.
 - **When**, and the **IP address** and **browser** of the request.
 - **What** changed: the names of the fields, and their values before and after when they're safe to keep.
@@ -58,7 +58,7 @@ SMTP password changes, the entry lists the field's name, for example `password` 
 same goes for addresses and settings that can carry credentials: webhook and monitor addresses, monitor headers and
 keywords, and alert channel settings.
 
-Each kind of entry keeps only the fields on a fixed list. A setting added to Ticketer later is recorded by name only
+Each kind of entry keeps only the fields on a fixed list. A setting added to Tenzi later is recorded by name only
 until it's added to that list.
 
 ## Failed sign-ins
@@ -69,10 +69,10 @@ failed sign-ins came from the same address in the last hour. It never records th
 When the email address belongs to an account, the entry shows that account. When it doesn't, the address isn't kept,
 because people sometimes type their password into the email box.
 
-After 100 failed sign-ins from one address in an hour, Ticketer stops recording more from that address until the hour
+After 100 failed sign-ins from one address in an hour, Tenzi stops recording more from that address until the hour
 is over, so a script can't fill the log. The server log still notes them.
 
-Failed single sign-on and failed login links are recorded too, with the reason Ticketer refused them.
+Failed single sign-on and failed login links are recorded too, with the reason Tenzi refused them.
 
 A failed two-factor step (**Failed the second sign-in step**) records the method (`authenticator`, `recovery_code` or
 `passkey`), the reason (`wrong_code`, `code_reused` or `passkey_refused`) and the account. The code that was typed is
@@ -85,7 +85,7 @@ never stored, right or wrong. The same cap of 100 an hour per address applies.
 | The entry: who, when, what, the target and the details | 365 days |
 | The IP address and browser | 90 days, long enough to look into an incident; then they're removed from the entry |
 
-Ticketer applies both every hour.
+Tenzi applies both every hour.
 
 ## Deleted accounts
 

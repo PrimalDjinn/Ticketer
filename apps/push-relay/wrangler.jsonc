@@ -3,7 +3,7 @@
 // address) is set per deployment, not here. See README.md.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "ticketer-push-relay",
+  "name": "tenzi-push-relay",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },

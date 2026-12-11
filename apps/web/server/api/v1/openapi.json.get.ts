@@ -45,7 +45,7 @@ function document(origin: string) {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'Ticketer API',
+      title: 'Tenzi API',
       version: '1',
       description:
         'Personal access tokens act as the person who made them, limited to their scopes and their role. Create one under Account → Access tokens. Send `Idempotency-Key` with JSON POSTs to retry safely.',

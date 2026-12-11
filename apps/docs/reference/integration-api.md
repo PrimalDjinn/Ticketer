@@ -46,7 +46,7 @@ link.
 | --- | --- | --- |
 | `url` | string | Login link, `<origin>/launch/<token>`. Works once. |
 | `expiresAt` | string | ISO 8601 time when `url` expires, 5 minutes after it was issued. |
-| `userId` | string | The person's Ticketer user ID. |
+| `userId` | string | The person's Tenzi user ID. |
 | `created` | boolean | `true` if this call created the account. |
 | `ticket` | object | Only when `ticket` was sent: `id` (number), `reference` (string), `url` (string). |
 

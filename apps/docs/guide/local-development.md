@@ -1,6 +1,6 @@
 # Local development
 
-This page shows you how to run Ticketer from source on your machine, change the database schema, and build both
+This page shows you how to run Tenzi from source on your machine, change the database schema, and build both
 deployment targets.
 
 The repository is a pnpm workspace: the app is in `apps/web` and these docs in `apps/docs`. Run the commands on this
@@ -16,8 +16,8 @@ page from the repository root; they run in the right app.
 1. Clone the repository and install dependencies:
 
    ```bash
-   git clone https://github.com/ChibaLLC/Ticketer.git
-   cd Ticketer
+   git clone https://github.com/ChibaLLC/tenzi.git
+   cd tenzi
    pnpm install
    ```
 
@@ -40,10 +40,10 @@ page from the repository root; they run in the right app.
 
 Development data, including the SQLite database at `apps/web/.data/db/sqlite.db` and uploaded files, lives in
 `apps/web/.data/`. Set `LIBSQL_URL` to use another database file, for example
-`LIBSQL_URL=file:/tmp/ticketer.db pnpm dev`.
+`LIBSQL_URL=file:/tmp/tenzi.db pnpm dev`.
 
 ::: tip
-If you ran Ticketer from source before the app moved to `apps/web`, move your `.data/` folder and `.env` file from the
+If you ran Tenzi from source before the app moved to `apps/web`, move your `.data/` folder and `.env` file from the
 repository root into `apps/web/` to keep your development data and settings.
 :::
 
@@ -86,7 +86,7 @@ CI runs all of them except `pnpm e2e` on every push and pull request, and `pnpm 
 
 ### Lint rules
 
-`.oxlintrc.json` turns on oxlint's correctness and suspicious rules. Two rules come from the [code rules](https://github.com/ChibaLLC/Ticketer/blob/main/AGENTS.md#code-rules):
+`.oxlintrc.json` turns on oxlint's correctness and suspicious rules. Two rules come from the [code rules](https://github.com/ChibaLLC/tenzi/blob/main/AGENTS.md#code-rules):
 
 - Code in `apps/web/app`, `apps/web/server` and `apps/web/shared` can't import Node modules (`node:fs`, `path` and
   the like), because the server also runs on Cloudflare Workers.
@@ -130,7 +130,7 @@ the team replies and creates a ticket, and the comment box and the command palet
 1. Install Chromium once:
 
    ```bash
-   pnpm --filter @ticketer/web exec playwright install chromium
+   pnpm --filter @tenzi/web exec playwright install chromium
    ```
 
    On Linux, Chromium needs system libraries. `playwright install --with-deps chromium` installs them, with `sudo`.

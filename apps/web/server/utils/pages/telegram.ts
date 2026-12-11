@@ -6,7 +6,7 @@ import { newWebhookToken, readPageButtonData, telegramRequestOk, telegramStartCo
 
 /**
  * The instance's Telegram bot for personal pages (rfcs/0004-urgent-paging.md). An admin gives a bot token from
- * @BotFather; Ticketer registers a webhook at `/api/hooks/telegram/<random id>` with a random `secret_token`, so every
+ * @BotFather; Tenzi registers a webhook at `/api/hooks/telegram/<random id>` with a random `secret_token`, so every
  * update is checked twice. Webhooks only (nothing polls), so it works on Workers. People link their account through
  * `https://t.me/<bot>?start=<code>`; pages arrive as messages from the bot with **Acknowledge**, **Resolve** and **Not
  * urgent** buttons. The token and the secret are stored encrypted; NUXT_TELEGRAM_BOT_TOKEN wins over the stored token.
@@ -154,7 +154,7 @@ export async function connectTelegram(event: H3Event, tokenInput: string | null)
   } satisfies z.input<typeof stored>)
   await telegramCall(token, 'setMyCommands', {
     commands: [
-      { command: 'start', description: 'Connect this chat to Ticketer' },
+      { command: 'start', description: 'Connect this chat to Tenzi' },
       { command: 'stop', description: 'Stop pages here' },
     ],
   }).catch(() => {})
@@ -309,7 +309,7 @@ export async function handleTelegramUpdate(event: H3Event, token: string, update
     })
     const person = link ? await pageResponder(link.userId) : null
     if (!link || !person) {
-      await answer('This Telegram account isn’t connected to Ticketer.')
+      await answer('This Telegram account isn’t connected to Tenzi.')
       return 'refused: not linked'
     }
     if (!person.canAct) {
@@ -346,7 +346,7 @@ export async function handleTelegramUpdate(event: H3Event, token: string, update
     if (!code) {
       await reply(
         message.chat.id,
-        'To get pages here, open Ticketer, go to Account > Paging and select Connect Telegram.',
+        'To get pages here, open Tenzi, go to Account > Paging and select Connect Telegram.',
       )
       return 'start without a code'
     }
@@ -355,7 +355,7 @@ export async function handleTelegramUpdate(event: H3Event, token: string, update
     if (!used || !person) {
       await reply(
         message.chat.id,
-        'This link has expired or was used already. Open Ticketer, go to Account > Paging and select Connect Telegram again.',
+        'This link has expired or was used already. Open Tenzi, go to Account > Paging and select Connect Telegram again.',
       )
       return 'start with a bad code'
     }
@@ -371,7 +371,7 @@ export async function handleTelegramUpdate(event: H3Event, token: string, update
         previous.userId,
         {
           type: 'paging',
-          message: `Your Telegram account ${previous.displayName} was connected to someone else’s Ticketer account, so it no longer gets your pages.`,
+          message: `Your Telegram account ${previous.displayName} was connected to someone else’s Tenzi account, so it no longer gets your pages.`,
           link: '/account#paging',
         },
         { push: false },
@@ -407,7 +407,7 @@ export async function handleTelegramUpdate(event: H3Event, token: string, update
     }
     await reply(
       message.chat.id,
-      `Connected to Ticketer as ${person.name}. Pages for you arrive here, with buttons to acknowledge them. Send /stop to stop them. Replies to customers from Telegram aren’t available yet; answer in Ticketer.`,
+      `Connected to Tenzi as ${person.name}. Pages for you arrive here, with buttons to acknowledge them. Send /stop to stop them. Replies to customers from Telegram aren’t available yet; answer in Tenzi.`,
     )
     publishChannelsChanged(event, person.id)
     log.info('telegram linked', { user: person.id })
@@ -427,14 +427,14 @@ export async function handleTelegramUpdate(event: H3Event, token: string, update
     for (const r of removed) publishChannelsChanged(event, r.userId)
     await reply(
       message.chat.id,
-      removed.length ? 'Disconnected. You won’t get pages here any more.' : 'This chat isn’t connected to Ticketer.',
+      removed.length ? 'Disconnected. You won’t get pages here any more.' : 'This chat isn’t connected to Tenzi.',
     )
     return 'stopped'
   }
 
   await reply(
     message.chat.id,
-    'Ticketer sends pages here. Replies from Telegram aren’t available yet: answer in Ticketer.',
+    'Tenzi sends pages here. Replies from Telegram aren’t available yet: answer in Tenzi.',
   )
   return 'ignored: plain message'
 }

@@ -1,4 +1,7 @@
-# Ticketer
+# Tenzi
+
+_Formerly Ticketer._ The published image is now `ghcr.io/chiballc/tenzi`; see
+[Upgrade from Ticketer](https://chiballc.github.io/tenzi/guide/docker#upgrade-from-ticketer).
 
 A help desk and issue tracker in one: people inside and outside your team open tickets (with screenshots and
 documents), the team triages them with threaded replies, internal notes, @mentions and assignees, and a support chat
@@ -45,7 +48,7 @@ A pnpm workspace; [Turborepo](https://turborepo.com) runs and caches the tasks. 
 | `apps/web/` | The app: pages, API, realtime, database schema and migrations, `nuxt.config.ts` |
 | `apps/docs/` | The documentation site (VitePress) |
 | `apps/native/` | Tenzi, the desktop and mobile app (Tauri 2): Windows, macOS, Linux, Android, iOS |
-| `apps/push-relay/` | The push relay: sends pushes from Ticketer servers to FCM and APNs (Cloudflare Worker or Node) |
+| `apps/push-relay/` | The push relay: sends pushes from Tenzi servers to FCM and APNs (Cloudflare Worker or Node) |
 | `packages/` | Shared packages: `push` (FCM, APNs and the relay protocol) |
 | `rfcs/` | Design proposals |
 | `skills/` | The AI skill for integrators |
@@ -84,7 +87,7 @@ Cloudflare deploy.
 ### Desktop and mobile apps
 
 `apps/native` wraps the web app's pages, built client-only (`NUXT_TARGET=native`), in a Tauri shell that connects to
-any Ticketer server chosen at runtime and signs in through the system browser (OAuth with PKCE; tokens in the OS
+any Tenzi server chosen at runtime and signs in through the system browser (OAuth with PKCE; tokens in the OS
 keychain). It needs Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
@@ -97,7 +100,7 @@ and iOS: see [Build the apps](apps/docs/guide/build-apps.md); installing: [Insta
 apps](apps/docs/guide/apps.md).
 
 Pushes to the app on phones go through a push relay for FCM and APNs (`apps/push-relay`, deployed with
-`pnpm --filter @ticketer/push-relay run deploy`; its README lists the secrets and how it checks the keys the Tenzi
+`pnpm --filter @tenzi/push-relay run deploy`; its README lists the secrets and how it checks the keys the Tenzi
 control plane issues), or straight to UnifiedPush. Servers set `NUXT_PUSH_RELAY_URL` and `NUXT_PUSH_RELAY_KEY`: see
 [Set up push notifications for the app](apps/docs/admin/push-notifications.md).
 
@@ -110,7 +113,7 @@ export NUXT_APP_SECRET=$(openssl rand -base64 32)
 export NUXT_TRUST_PROXY=none   # required: none, 1 (one reverse proxy) or cloudflare (tunnel)
 docker compose up --build                                   # build from this checkout
 
-# or run the published image (ghcr.io/chiballc/ticketer:latest by default)
+# or run the published image (ghcr.io/chiballc/tenzi:latest by default)
 docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml --profile tunnel up -d   # + Cloudflare Tunnel (CLOUDFLARE_TUNNEL_TOKEN)
 ```
@@ -118,10 +121,10 @@ docker compose -f docker-compose.prod.yml --profile tunnel up -d   # + Cloudflar
 `NUXT_TRUST_PROXY` says what's in front of the server (`none`, `1` for one reverse proxy, `cloudflare` for the
 tunnel), so sign-in limits count each visitor's address instead of the proxy's. The container won't start without it.
 
-To serve Ticketer under a path of a shared host, such as `https://example.com/support/`, set
+To serve Tenzi under a path of a shared host, such as `https://example.com/support/`, set
 `NUXT_APP_BASE_URL=/support/` and `NUXT_SITE_URL=https://example.com` when the server starts (no rebuild), and have
 the proxy pass the path on unchanged. The sign-in cookie is then named after the path and limited to it. See
-[Serve Ticketer under a path](https://chiballc.github.io/Ticketer/guide/docker#serve-ticketer-under-a-path).
+[Serve Tenzi under a path](https://chiballc.github.io/tenzi/guide/docker#serve-tenzi-under-a-path).
 
 Without Docker: `pnpm build:node`, then in `apps/web`
 `LIBSQL_URL=file:.data/db/sqlite.db NUXT_APP_SECRET=… node .output/server/index.mjs` (or `bun`).
@@ -131,11 +134,11 @@ written to the server log.
 
 Branding (name, logo, colour), bot protection (Cloudflare Turnstile or Google reCAPTCHA) and due-date reminder times
 are set in **Settings**; `NUXT_PUBLIC_APP_NAME` and `NUXT_CAPTCHA_*` pin them from the environment. See
-`apps/web/.env.example` and the [docs](https://chiballc.github.io/Ticketer/) (source in `apps/docs`).
+`apps/web/.env.example` and the [docs](https://chiballc.github.io/tenzi/) (source in `apps/docs`).
 
 ## Deploy to Cloudflare
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ChibaLLC/Ticketer)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ChibaLLC/tenzi)
 
 The button copies this repository to your GitHub account, creates the Worker, a D1 database, an R2 bucket and the
 Durable Object, and asks for `NUXT_APP_SECRET` (and optionally the first admin's email and password). The Worker sets
@@ -161,7 +164,7 @@ Pull requests go to `staging`; only `staging` is merged into `main` (`.github/wo
 | Event | `.github/workflows/ci.yml` does |
 | --- | --- |
 | Pull request to `staging` | Lint, format (new files), dependency versions, typecheck, tests, end-to-end tests in Chromium, both builds, docs, Cloudflare dry run, D1 migrations, smoke tests of the built server and the Docker image (built, not published), and an upgrade from the base branch's database |
-| Push to `staging` | The same (without the end-to-end tests), then publishes `ghcr.io/<owner>/ticketer:staging` and deploys the `staging` environment |
+| Push to `staging` | The same (without the end-to-end tests), then publishes `ghcr.io/<owner>/tenzi:staging` and deploys the `staging` environment |
 | Pull request to `main` | Lint, typecheck, tests, builds, docs (and the branch check) |
 | Push to `main` | Publishes `:latest` and deploys the `production` environment |
 
@@ -187,14 +190,14 @@ field with environment variables, which win over Settings and show there as read
 
 | Variable | Meaning |
 | --- | --- |
-| `NUXT_OIDC_ISSUER` | Issuer URL, e.g. `https://auth.example.com/application/o/ticketer/` (Authentik: the "OpenID Configuration Issuer") |
+| `NUXT_OIDC_ISSUER` | Issuer URL, e.g. `https://auth.example.com/application/o/tenzi/` (Authentik: the "OpenID Configuration Issuer") |
 | `NUXT_OIDC_CLIENT_ID`, `NUXT_OIDC_CLIENT_SECRET` | The application's credentials (leave the secret empty for a public client) |
 | `NUXT_OIDC_ENABLED` | `true`/`false`; implied `true` when issuer and client id both come from env |
 | `NUXT_OIDC_NAME` | Button label, "Continue with …" (default `Single sign-on`) |
 | `NUXT_OIDC_SCOPES` | Default `openid email profile` |
 | `NUXT_OIDC_DEFAULT_ROLE` | Role for brand-new people: `external` (default), `viewer`, `member`, or `none` (only invited or group-mapped people) |
 | `NUXT_OIDC_GROUPS_CLAIM` | Claim with the groups, default `groups` (dotted paths work: `realm_access.roles`) |
-| `NUXT_OIDC_ROLE_GROUPS` | `admin:ticketer-admins,member:staff,viewer:auditors,external:customers` |
+| `NUXT_OIDC_ROLE_GROUPS` | `admin:tenzi-admins,member:staff,viewer:auditors,external:customers` |
 | `NUXT_OIDC_ONLY` | `true` hides the password form, password sign-up and reset |
 | `NUXT_OIDC_REDIRECT_URL` | Only behind a proxy that hides the public origin: the full callback URL |
 
@@ -215,7 +218,7 @@ In SSO-only mode password sign-in is kept for admins only, as a break-glass when
 (`/auth/login?password`); the `NUXT_ADMIN_*` bootstrap and `pnpm admin` keep working.
 
 Authentik: create an OAuth2/OpenID provider (confidential client, redirect URI as above, signing key set for RS256 or
-none for HS256) and an application with slug `ticketer`; the issuer is `https://<authentik>/application/o/ticketer/`.
+none for HS256) and an application with slug `tenzi`; the issuer is `https://<authentik>/application/o/tenzi/`.
 Add a groups scope mapping if you use `NUXT_OIDC_ROLE_GROUPS`, and make sure the email scope reports
 `email_verified: true` if existing password accounts should be linked.
 
@@ -229,7 +232,7 @@ signing secret is encrypted. The page lists usage and has copy-paste samples fil
 
 **Integration keys only ever sign in people outside the team.** An email that belongs to an admin, member or viewer (or
 has a pending team invitation) is refused with `409`; such people sign in directly. Redirect targets are fixed paths
-chosen by Ticketer, and a `returnUrl` must match one of the app's allowed origins.
+chosen by Tenzi, and a `returnUrl` must match one of the app's allowed origins.
 
 1. **Login link (server to server)**: `POST /api/integrations/v1/sessions` with `Authorization: Bearer <key>` (or
    `X-Api-Key`) and `{ email, name?, externalId?, target?, ticketId?, ticket?: { title, description?, urgency?, context? }, returnUrl? }`.
@@ -267,7 +270,7 @@ function launchUrl(params) {
   const all = { ...params, app: 'app_…', ts: String(Math.floor(Date.now() / 1000)), nonce: randomBytes(16).toString('hex') }
   const canonical = Object.entries(all).map(([k, v]) => [enc(k), enc(String(v))])
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join('&')
-  const sig = createHmac('sha256', process.env.TICKETER_SIGNING_SECRET).update(canonical).digest('hex')
+  const sig = createHmac('sha256', process.env.TENZI_SIGNING_SECRET).update(canonical).digest('hex')
   return `https://tickets.example.com/launch?${canonical}&sig=${sig}`
 }
 launchUrl({ email: 'jane@example.com', name: 'Jane', title: 'Export fails', 'context[url]': 'https://app.example.com/reports' })
@@ -277,7 +280,7 @@ Every key use is logged (`[integrations]`), and apps can be turned off or delete
 
 ## Hosted services (managed mode)
 
-Ticketer can also run as one workspace per team behind a hosting service's control plane: `NUXT_MANAGED=true` with a
+Tenzi can also run as one workspace per team behind a hosting service's control plane: `NUXT_MANAGED=true` with a
 signed plan (`NUXT_ENTITLEMENTS`). The control plane reads usage and, on Workers for Platforms (no cron triggers),
 runs the scheduled jobs through signed calls to `/api/managed/*`. Self-hosted instances never need it and have no
 limits. See

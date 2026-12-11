@@ -15,6 +15,7 @@ import { PAGE_LINK_TTL_MS, signPageLink, verifyPageLink, type LinkAction, type P
 let key: Promise<Uint8Array> | undefined
 
 function linkKey() {
+  // The label keeps the project's former name: changing it would change the derived key.
   key ??= deriveSecret('ticketer:page-links').then(
     (hex) => new Uint8Array(hex.match(/../g)!.map((b) => parseInt(b, 16))),
   )
@@ -110,11 +111,11 @@ export async function handlePageLink(event: H3Event, method: 'GET' | 'POST') {
   }
   const p = linkParams.safeParse(getRouterParams(event))
   const q = linkQuery.safeParse(getQuery(event))
-  if (!p.success || !q.success) return answer(400, 'This link isn’t complete', 'Open the page in Ticketer instead.')
+  if (!p.success || !q.success) return answer(400, 'This link isn’t complete', 'Open the page in Tenzi instead.')
   const { id, action } = p.data
   const { d, e, t } = q.data
   if (!(await pageLinkValid({ pageId: id, deliveryId: d, action, exp: e }, t)))
-    return answer(403, 'This link has expired', 'Links in pages work for 24 hours. Open the page in Ticketer instead.')
+    return answer(403, 'This link has expired', 'Links in pages work for 24 hours. Open the page in Tenzi instead.')
   const [page, delivery] = await Promise.all([
     db.query.pages.findFirst({ where: eq(schema.pages.id, id) }),
     db.query.pageDeliveries.findFirst({
@@ -132,7 +133,7 @@ export async function handlePageLink(event: H3Event, method: 'GET' | 'POST') {
   const text = ACTION_TEXT[action]
 
   if (await pageLinkUsed(d, action))
-    return answer(410, 'This link was used already', `${what}. Open Ticketer to see where the page is.`)
+    return answer(410, 'This link was used already', `${what}. Open Tenzi to see where the page is.`)
   if (!actor) {
     if (signedIn && !signedIn.canAct) return answer(403, 'Viewers can’t do this', 'Ask an admin or a member.')
     return answer(401, 'Sign in first', `Sign in to ${appName}, then open this link again.`)

@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: Ticketer
+  name: Tenzi
   text: Help desk, public issues and project tracking in one app
   tagline: Self-host it on Cloudflare Workers or with Docker.
   actions:
@@ -11,7 +11,7 @@ hero:
       link: /guide/overview
     - theme: alt
       text: View on GitHub
-      link: https://github.com/ChibaLLC/Ticketer
+      link: https://github.com/ChibaLLC/tenzi
 
 features:
   - title: Help desk

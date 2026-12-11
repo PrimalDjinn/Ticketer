@@ -56,7 +56,7 @@ export async function pushGithubAssignees(config: GithubConfig, issue: IssuePath
       }
     }
 
-    // If a newer Ticketer edit landed during our writes, send that assignment instead of leaving a stale one behind.
+    // If a newer Tenzi edit landed during our writes, send that assignment instead of leaving a stale one behind.
     const latest = await loadAssignee()
     if (!latest || latest.assigneeId === task.assigneeId) return
   }

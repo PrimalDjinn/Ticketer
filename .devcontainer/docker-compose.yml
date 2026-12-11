@@ -6,14 +6,14 @@ services:
     init: true
     command: /bin/bash -c "while true; do sleep 1; done"
     volumes:
-      - ..:/workspaces/ticketer
+      - ..:/workspaces/tenzi
       # Mount SSH and Git config for Git authentication
       - ${HOME}/.ssh:/home/coder/.ssh
       - ${HOME}/.gitconfig:/home/coder/.gitconfig
       # Keep the pnpm store across rebuilds
       - pnpm-store:/home/coder/.local/share/pnpm
     networks:
-      - ticketer-dev
+      - tenzi-dev
     healthcheck:
       test: ["CMD", "ps", "aux"]
       interval: 5s
@@ -26,5 +26,5 @@ volumes:
   pnpm-store:
 
 networks:
-  ticketer-dev:
+  tenzi-dev:
     driver: bridge

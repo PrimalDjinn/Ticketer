@@ -106,7 +106,7 @@ async function removeLogo() {
         name="name"
         :help="data.nameLocked ? 'Set by the NUXT_PUBLIC_APP_NAME environment variable.' : 'Your organisation or product, e.g. “Acme Support”. Shown next to the logo, in page titles and in emails.'"
       >
-        <UInput v-model="state.name" placeholder="Ticketer" :maxlength="60" class="w-full sm:w-96" :disabled="data.nameLocked" :trailing-icon="data.nameLocked ? 'i-lucide-lock' : undefined" />
+        <UInput v-model="state.name" placeholder="Tenzi" :maxlength="60" class="w-full sm:w-96" :disabled="data.nameLocked" :trailing-icon="data.nameLocked ? 'i-lucide-lock' : undefined" />
       </UFormField>
 
       <UFormField label="Accent colour" name="accent" help="Buttons, links and highlights. Previewed as you pick; saved for everyone with Save.">

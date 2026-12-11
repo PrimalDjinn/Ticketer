@@ -9,7 +9,7 @@ don't see projects.
 ## Create a project
 
 1. Select **New project** on the **Projects** page, or from the command palette (`Ctrl+K` or `Cmd+K`).
-2. Enter a **Name**. Ticketer suggests a **Key** from it; you can change it. The key is 2 to 10 letters or digits,
+2. Enter a **Name**. Tenzi suggests a **Key** from it; you can change it. The key is 2 to 10 letters or digits,
    starting with a letter, and prefixes task numbers, such as `WEB-12`.
 3. Optional: add a **Description** and pick a **Colour**.
 4. Select **Create project**.
@@ -119,7 +119,7 @@ by title or key, such as `WEB-12`. The relation shows on both tasks.
 ### Repeat a task
 
 Choose a repeat rule in the task's properties: **Daily**, **Weekly**, **Monthly**, **Yearly** or **Every N days**.
-When a repeating task moves to a done column, Ticketer creates the next occurrence in the project's first open column.
+When a repeating task moves to a done column, Tenzi creates the next occurrence in the project's first open column.
 The next task keeps the title, description, priority, assignee, labels and custom field values, and its dates move
 forward by the interval. A task without dates gets a due date counted from today.
 
@@ -160,7 +160,7 @@ sent to GitHub, and apps only receive them with the `notes:read` scope.
 
 ### Close the support side when a task is done
 
-When a task made from a ticket moves to a done column, on the board, in the list or on the task, Ticketer asks whether
+When a task made from a ticket moves to a done column, on the board, in the list or on the task, Tenzi asks whether
 to close the support side too, if the ticket or its conversation is still open:
 
 | Option | What it does |

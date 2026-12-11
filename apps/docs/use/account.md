@@ -36,7 +36,7 @@ Admins can also change your display name. Notifications that were already sent k
 
 Your username is unique and is how people mention you: typing `@` in a comment inserts `@username`.
 
-1. Under **Your profile**, change **Username**. Ticketer tells you if it's taken.
+1. Under **Your profile**, change **Username**. Tenzi tells you if it's taken.
 2. Select **Save profile**.
 
 | Rule | Limit |
@@ -48,7 +48,7 @@ Mentions written before the change keep the old `@username` as text; they still 
 
 ## Change your email address
 
-Ticketer sends a link to the new address and changes your email only when you open it.
+Tenzi sends a link to the new address and changes your email only when you open it.
 
 1. Next to **Email**, select **Change email**.
 2. Enter the **New email address** and your **Current password**.
@@ -75,7 +75,7 @@ You can't change your email here when:
 
 ## Turn on two-factor sign-in
 
-With two-factor sign-in, a stolen password isn't enough to get into your account: after your password, Ticketer asks
+With two-factor sign-in, a stolen password isn't enough to get into your account: after your password, Tenzi asks
 for a code from an authenticator app or for a passkey. You find it under **Two-factor sign-in** on the **Account**
 page.
 
@@ -96,7 +96,7 @@ Bitwarden.
 3. Enter the 6-digit code the app shows, then select **Turn on**.
 4. Save your recovery codes (see below), then select **I've saved them**.
 
-If the code isn't accepted, check that the time on your phone is set automatically. Ticketer accepts the current code
+If the code isn't accepted, check that the time on your phone is set automatically. Tenzi accepts the current code
 and the ones 30 seconds before and after it. Each code works once.
 
 ### Add a passkey
@@ -114,7 +114,7 @@ with your password also asks for a passkey or a recovery code.
 
 A passkey works two ways:
 
-- **After your password**, as your second factor: select **Use a passkey** when Ticketer asks for a code.
+- **After your password**, as your second factor: select **Use a passkey** when Tenzi asks for a code.
 - **On its own**: on the sign-in page, select **Sign in with a passkey**. It asks for your fingerprint, face, PIN or
   screen lock, so it counts as both factors.
 
@@ -127,7 +127,7 @@ To remove one, select **Remove** in its row.
 
 ### Save your recovery codes
 
-When you add your first authenticator app or passkey, Ticketer turns two-factor sign-in on and shows 10 recovery codes,
+When you add your first authenticator app or passkey, Tenzi turns two-factor sign-in on and shows 10 recovery codes,
 like `7k2qd-m9xwe`. Each one signs you in once if you lose your phone or your passkeys.
 
 - Select **Copy** or **Download** and keep them somewhere safe, such as a password manager. They're shown only once.
@@ -143,7 +143,7 @@ like `7k2qd-m9xwe`. Each one signs you in once if you lose your phone or your pa
 The second step must be done within 10 minutes. After 5 wrong codes in 15 minutes, the second step is paused for that
 account, as with wrong passwords.
 
-Resetting your password doesn't turn two-factor sign-in off: after you choose a new password, Ticketer asks for your
+Resetting your password doesn't turn two-factor sign-in off: after you choose a new password, Tenzi asks for your
 code, passkey or recovery code before signing you in.
 
 ### Turn two-factor sign-in off

@@ -126,7 +126,7 @@ async function automationsUser() {
   return hiddenAccount(AUTOMATIONS_BOT, 'Automations')
 }
 
-/** Hidden accounts Ticketer acts as (Automations, AI): role member, never listed, can't sign in. */
+/** Hidden accounts Tenzi acts as (Automations, AI): role member, never listed, can't sign in. */
 export async function hiddenAccount(key: 'automations' | 'ai', name: string) {
   const found = await db.query.users.findFirst({ where: eq(schema.users.botAppId, key) })
   if (found) return found

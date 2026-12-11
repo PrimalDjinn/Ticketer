@@ -8,7 +8,7 @@ const roleGroupsText = text(2000).refine(
       .map((part) => part.trim())
       .filter(Boolean)
       .every((part) => /^(admin|member|viewer|external):.+$/i.test(part)),
-  'Use role:group pairs separated by commas, e.g. admin:ticketer-admins,member:staff',
+  'Use role:group pairs separated by commas, e.g. admin:tenzi-admins,member:staff',
 )
 
 const body = z.object({

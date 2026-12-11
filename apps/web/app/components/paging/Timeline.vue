@@ -76,10 +76,10 @@ const STATUS: Record<string, { label: string; color: 'success' | 'error' | 'warn
   skipped: { label: 'Skipped', color: 'neutral' },
 }
 const VIA: Record<string, string> = {
-  app: 'in Ticketer',
+  app: 'in Tenzi',
   telegram: 'from Telegram',
   link: 'from a link',
-  system: 'by Ticketer',
+  system: 'by Tenzi',
 }
 const reasonLabel = (r: string) =>
   r in routeReasonMeta

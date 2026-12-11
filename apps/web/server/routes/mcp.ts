@@ -12,7 +12,7 @@ import { endpoints, type Endpoint } from '../v1/registry'
  * called in-process with the same token, so scopes, roles, hidden internal notes and email filtering behave exactly
  * as they do in the API. A token only sees the tools its scopes allow.
  */
-const INSTRUCTIONS = `Ticketer is a help desk with tickets, support chats and project tasks.
+const INSTRUCTIONS = `Tenzi is a help desk with tickets, support chats and project tasks.
 - Find things first: list_tickets, search_tasks, list_conversations; then get_ticket, get_task, get_conversation for detail.
 - reply_to_ticket and send_conversation_message are seen by the customer unless internal is true. Internal notes are seen only by the team. When in doubt, write an internal note and let a person send the reply.
 - Ticket statuses: Open, Pending, Resolved, Closed. Task statuses are per project: read them with get_project and pass statusId.
@@ -90,7 +90,8 @@ async function callEndpoint(event: H3Event, endpoint: Endpoint, args: Record<str
 }
 
 function buildServer(event: H3Event, scopes: Set<string>) {
-  const server = new McpServer({ name: 'ticketer', title: 'Ticketer', version: '1.0.0' }, { instructions: INSTRUCTIONS })
+  // `name` is the server's id and keeps the project's former name, in case a client keys on it; `title` is shown.
+  const server = new McpServer({ name: 'ticketer', title: 'Tenzi', version: '1.0.0' }, { instructions: INSTRUCTIONS })
   // Deterministic order (registry order), and only what this token may use.
   for (const endpoint of endpoints) {
     if (endpoint.scope && !scopes.has(endpoint.scope)) continue
@@ -115,7 +116,7 @@ function buildServer(event: H3Event, scopes: Set<string>) {
 
 export default defineEventHandler(async (event) => {
   if (event.method === 'GET' && !getRequestHeader(event, 'accept')?.includes('text/event-stream')) {
-    return { name: 'Ticketer MCP server', docs: 'https://chiballc.github.io/Ticketer/integrate/mcp', transport: 'streamable-http', endpoint: requestSiteUrl(event, '/mcp') }
+    return { name: 'Tenzi MCP server', docs: 'https://chiballc.github.io/tenzi/integrate/mcp', transport: 'streamable-http', endpoint: requestSiteUrl(event, '/mcp') }
   }
   let auth: Awaited<ReturnType<typeof authenticateToken>>
   try {

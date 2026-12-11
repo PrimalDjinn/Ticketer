@@ -6,9 +6,9 @@ import { db, schema } from 'hub:db'
 
 /**
  * UI extensions (rfcs/0001-apps-platform.md, phase 5). Apps declare actions (menu items) and panels (sidebar cards) on
- * tickets, tasks and support chats. When someone opens a page or picks an action, Ticketer POSTs a signed request to the
+ * tickets, tasks and support chats. When someone opens a page or picks an action, Tenzi POSTs a signed request to the
  * app's interactions URL (Standard Webhooks signature, the app's signing secret) and renders the JSON card it answers
- * with its own components. App code never runs in Ticketer's pages.
+ * with its own components. App code never runs in Tenzi's pages.
  */
 const log = useLogger('extensions')
 const TIMEOUT_MS = 5000
@@ -53,7 +53,7 @@ export const cardShape = z.object({
 })
 export type CardDTO = { title?: string; blocks: Block[] }
 
-/** Keeps the blocks Ticketer understands, drops the rest. */
+/** Keeps the blocks Tenzi understands, drops the rest. */
 function toCard(value: unknown): CardDTO | null {
   const card = cardShape.safeParse(value)
   if (!card.success) return null
@@ -68,7 +68,7 @@ const responseShape = z.object({
   card: z.unknown().optional(),
   toast: z.object({ title: text(120), description: text(300).optional(), color: z.enum(['success', 'error', 'warning', 'info', 'neutral']).default('success') }).optional(),
   openUrl: httpsUrl.optional(),
-  /** Ask Ticketer to reload the page's data (after the app changed something through the API). */
+  /** Ask Tenzi to reload the page's data (after the app changed something through the API). */
   refresh: z.boolean().optional(),
 })
 
@@ -136,7 +136,7 @@ export async function interact(event: H3Event, user: { id: string; name: string 
       method: 'POST',
       redirect: 'manual',
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { 'content-type': 'application/json', 'user-agent': 'Ticketer-Interactions/1', 'webhook-id': id, 'webhook-timestamp': String(timestamp), 'webhook-signature': await signWebhook(secret, id, timestamp, body) },
+      headers: { 'content-type': 'application/json', 'user-agent': 'Tenzi-Interactions/1', 'webhook-id': id, 'webhook-timestamp': String(timestamp), 'webhook-signature': await signWebhook(secret, id, timestamp, body) },
       body,
     })
   } catch (error) {
@@ -153,6 +153,6 @@ export async function interact(event: H3Event, user: { id: string; name: string 
     throw createError({ status: 502, message: `${app.name} answered with something that isn't JSON` })
   }
   const parsed = responseShape.safeParse(json)
-  if (!parsed.success) throw createError({ status: 502, message: `${app.name} answered in a shape Ticketer doesn't understand` })
+  if (!parsed.success) throw createError({ status: 502, message: `${app.name} answered in a shape Tenzi doesn't understand` })
   return { card: parsed.data.card === undefined ? null : toCard(parsed.data.card), toast: parsed.data.toast ?? null, openUrl: parsed.data.openUrl ?? null, refresh: !!parsed.data.refresh }
 }

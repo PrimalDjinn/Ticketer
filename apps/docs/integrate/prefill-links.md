@@ -1,6 +1,6 @@
 # Create prefill links
 
-This page shows you how to open Ticketer's report form with fields already filled in, using a plain link. A prefill
+This page shows you how to open Tenzi's report form with fields already filled in, using a plain link. A prefill
 link needs no secret and doesn't sign anyone in: the person is already signed in, signs in, or continues as a guest,
 and can edit everything before they send it.
 
@@ -27,7 +27,7 @@ Percent-encode every value. For example:
 https://tickets.example.com/launch?app=<app-id>&title=Export%20fails&description=Clicking%20Export%20shows%20an%20error.&context%5Burl%5D=https%3A%2F%2Fapp.example.com%2Freports
 ```
 
-Replace `https://tickets.example.com` with your Ticketer address and `<app-id>` with the app ID.
+Replace `https://tickets.example.com` with your Tenzi address and `<app-id>` with the app ID.
 
 In HTML:
 
@@ -38,7 +38,7 @@ In HTML:
 
 ## What the person sees
 
-Ticketer redirects to the report form with the fields filled in, and a note **Reporting from** followed by your app's
+Tenzi redirects to the report form with the fields filled in, and a note **Reporting from** followed by your app's
 name. When you send a description or context, the description ends with a "Reported from" section that names your
 app and lists the context entries. It's part of the description, so the person can see and edit it.
 

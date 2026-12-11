@@ -1,5 +1,5 @@
 {
-  "name": "@ticketer/web",
+  "name": "@tenzi/web",
   "version": "2.0.0",
   "private": true,
   "type": "module",
@@ -35,7 +35,7 @@
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.0",
     "@tauri-apps/api": "^2.13.0",
-    "@ticketer/push": "workspace:*",
+    "@tenzi/push": "workspace:*",
     "@vue-email/body": "0.0.3",
     "@vue-email/button": "0.0.3",
     "@vue-email/container": "0.0.3",

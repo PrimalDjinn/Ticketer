@@ -68,7 +68,7 @@ async function answer(approve: boolean) {
           <h1 class="truncate text-lg font-semibold text-highlighted">{{ isNative ? `Sign in to the ${data.client.name}?` : isApp ? `Install ${data.client.name}?` : `Connect ${data.client.name}?` }}</h1>
           <p class="text-sm text-muted">
             <template v-if="isNative">The app on your computer or phone gets the same access you have here.</template>
-            <template v-else-if="isApp">It becomes an app on this Ticketer, with its own account.</template>
+            <template v-else-if="isApp">It becomes an app on this Tenzi, with its own account.</template>
             <template v-else>It will act as you, with only what you allow here.</template>
           </p>
         </div>
@@ -95,7 +95,7 @@ async function answer(approve: boolean) {
           <p class="font-medium text-highlighted">It will be able to</p>
           <ul class="mt-1 list-inside list-disc text-muted">
             <li v-for="s in data.app.scopes" :key="s">{{ scopeLabel(s) }}</li>
-            <li v-if="!data.app.scopes.length">Nothing in Ticketer's data</li>
+            <li v-if="!data.app.scopes.length">Nothing in Tenzi's data</li>
           </ul>
         </div>
         <div v-if="data.app.webhook">

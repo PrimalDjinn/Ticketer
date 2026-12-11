@@ -1,6 +1,6 @@
 # Set up AI
 
-This page shows admins how to turn on AI in Ticketer: triage that labels new tickets, summaries of long tickets, and
+This page shows admins how to turn on AI in Tenzi: triage that labels new tickets, summaries of long tickets, and
 writing help in the reply box. It covers choosing a provider, the classifier, each feature, and the daily limits.
 
 AI is off until you turn it on. Ticket text is sent to the provider you choose, so check that this fits your privacy
@@ -10,7 +10,7 @@ commitments first.
 
 - You're signed in as an admin.
 - One of these:
-  - Ticketer runs on Cloudflare. Workers AI works with no key, through the `AI` binding.
+  - Tenzi runs on Cloudflare. Workers AI works with no key, through the `AI` binding.
   - A Cloudflare account ID and an API token with the **Workers AI** permission, for Workers AI from a Node server.
   - An API key for an OpenAI-compatible service (OpenAI, OpenRouter, Ollama, vLLM, LiteLLM) or an Anthropic-compatible
     one.
@@ -28,7 +28,7 @@ Go to **Settings** > **AI**. Under **Writing model**, choose:
 Keys are stored encrypted and never shown again. To keep them out of the database, set them as
 [environment variables](/reference/environment-variables#ai) instead.
 
-Ticketer only uses API keys. It doesn't sign in with consumer plans such as Claude Pro or ChatGPT Plus: their
+Tenzi only uses API keys. It doesn't sign in with consumer plans such as Claude Pro or ChatGPT Plus: their
 providers forbid using them from other servers, and doing so risks the account.
 
 ## Choose the classifier
@@ -42,13 +42,13 @@ Triage uses the classifier to pick labels, urgency and possible spam:
 | **Jev** (OpenRouter) | TypeSafe's decision model, through OpenRouter. Needs an **OpenRouter API key**. | About $0.04 per million tokens read |
 | **The writing model** | The model above chooses from your labels too, without probabilities | The writing model's price |
 
-Decision models only answer the questions Ticketer asks about your labels, so a ticket can't talk them into doing
+Decision models only answer the questions Tenzi asks about your labels, so a ticket can't talk them into doing
 anything else. Clef runs on Workers AI, so from Node it needs the Cloudflare account ID and token.
 
 ## Test and turn it on
 
-1. Select **Save**, then **Test**. Ticketer sends each model a tiny request and shows whether it answered.
-2. Turn on the **AI on** switch. If something is missing, Ticketer says what and leaves AI off.
+1. Select **Save**, then **Test**. Tenzi sends each model a tiny request and shows whether it answered.
+2. Turn on the **AI on** switch. If something is missing, Tenzi says what and leaves AI off.
 3. Under **Features**, turn on what you want:
 
    | Feature | What it does |
@@ -67,7 +67,7 @@ The main switch turns everything off at once; the feature switches stay as they 
   **Labels**) so triage knows when it applies.
 - **Guidance**: a few sentences on how your team sorts tickets, such as "Anything about invoices or refunds is
   *billing*."
-- **Flag possible spam**: marks likely spam on the ticket. Ticketer never acts on it by itself.
+- **Flag possible spam**: marks likely spam on the ticket. Tenzi never acts on it by itself.
 - **Duplicates**: looks for an open ticket about the same problem.
   - **Suggest to the team**: the team sees **Possible duplicate** on the new ticket, with **Link as duplicate** and
     **Dismiss**.
@@ -87,7 +87,7 @@ person who handles billing.
 - **Requests a day, per person**: how many summaries and writing requests each person can make.
 - **Last 30 days** shows calls, failures and tokens per feature, and how many suggestions were accepted or dismissed.
 
-Ticketer records counts only, never what was sent or answered. Summaries are kept on the ticket until it changes.
+Tenzi records counts only, never what was sent or answered. Summaries are kept on the ticket until it changes.
 
 ## What AI sees
 
@@ -109,7 +109,7 @@ If a hosting service runs your workspace, it provides the model: **Settings** > 
 *the service* and hides the model, classifier and keys. You still turn AI and each feature on, and set the daily
 limits. Your plan includes AI credits each month (one credit is 1,000 tokens); when they run out, AI stops until the
 next month. If your plan lets you bring your own provider, the model settings are shown as usual, and calls made with
-your own API key don't use credits. See [Run Ticketer as a hosted service](/guide/managed-mode).
+your own API key don't use credits. See [Run Tenzi as a hosted service](/guide/managed-mode).
 
 ## What's next
 

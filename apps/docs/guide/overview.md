@@ -1,11 +1,15 @@
 # Overview
 
-Ticketer is a help desk, a public issue tracker and a project tracker in one web app. This page describes what it does
+Tenzi is a help desk, a public issue tracker and a project tracker in one web app. This page describes what it does
 and helps you choose where to host it.
 
-## What Ticketer does
+Tenzi was called Ticketer until December 2026. A few technical names keep the old name so existing installations
+keep working, such as the Docker Compose service and volume (see [Run with Docker](/guide/docker#upgrade-from-ticketer))
+and the Cloudflare Worker and database names (see [Deploy to Cloudflare](/guide/deploy-cloudflare#build-settings)).
 
-Ticketer has three areas:
+## What Tenzi does
+
+Tenzi has three areas:
 
 - **Help desk.** Anyone can open a ticket, with or without an account, and attach screenshots and documents. The team
   replies, writes internal notes, mentions teammates with `@`, assigns tickets and changes their status. A support chat
@@ -37,7 +41,7 @@ For the full matrix, see [Roles and permissions](/reference/roles).
 
 ## Choose where to host it
 
-Ticketer runs from one codebase in two places:
+Tenzi runs from one codebase in two places:
 
 | | Cloudflare | Node or Docker |
 | --- | --- | --- |
@@ -52,9 +56,9 @@ Choose **Cloudflare** if you want a managed deployment without a server to maint
 creates everything for you.
 
 Choose **Docker** if you want to keep your data on your own machine or network, or if you want to send mail through an
-SMTP server you already use. Everything Ticketer writes lives on one volume.
+SMTP server you already use. Everything Tenzi writes lives on one volume.
 
-People can also use Ticketer from Tenzi, the desktop and mobile app, signed in to any Ticketer server. See
+People can also use Tenzi from Tenzi, the desktop and mobile app, signed in to any Tenzi server. See
 [Install the desktop and mobile apps](/guide/apps).
 
 ## What's next

@@ -10,7 +10,7 @@ import { db, schema } from 'hub:db'
  * customers' is capped, and guests' pages only when an admin allows it. Each channel takes at most
  * `CHANNEL_PAGE_LIMIT` pages in `CHANNEL_WINDOW_MS`, then one summary. Decisions are in shared/utils/paging.ts.
  *
- * Also the outbound heartbeat: a URL the every-minute job calls, so an outside service notices when Ticketer stops.
+ * Also the outbound heartbeat: a URL the every-minute job calls, so an outside service notices when Tenzi stops.
  */
 const log = useLogger('paging')
 const HOUR = 3_600_000
@@ -172,7 +172,7 @@ export async function pingHeartbeat(): Promise<{ ok: boolean; error: string | nu
       method: heartbeat.method,
       redirect: 'manual',
       signal: AbortSignal.timeout(HEARTBEAT_TIMEOUT_MS),
-      headers: { 'user-agent': 'Ticketer-Heartbeat/1' },
+      headers: { 'user-agent': 'Tenzi-Heartbeat/1' },
       ...(heartbeat.method === 'POST' ? { body: '' } : {}),
     })
     await response.body?.cancel()
@@ -200,6 +200,7 @@ type TicketRow = typeof schema.tickets.$inferSelect
 
 /** A guest's network address, hashed: enough to count their pages, without keeping the address. */
 async function hashed(value: string) {
+  // The prefix keeps the project's former name: changing it would change the stored hashes.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`ticketer-paging:${value}`))
   return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }

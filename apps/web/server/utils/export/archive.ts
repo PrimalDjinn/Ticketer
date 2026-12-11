@@ -21,6 +21,7 @@ import { centralDirectory, concatBytes, entryBytes, type ZipRecord } from './zip
  * Explicit imports and the database and storage as arguments, so tests/workspace-export.test.ts runs it on SQLite.
  */
 
+// The format id keeps the project's former name: importers and older exports rely on it.
 export const EXPORT_FORMAT = 'ticketer-workspace-export'
 export const EXPORT_FORMAT_VERSION = 1
 /** Finished archives are deleted this long after they were made. */
@@ -570,7 +571,7 @@ class ExportWriter {
     return {
       format: EXPORT_FORMAT,
       formatVersion: EXPORT_FORMAT_VERSION,
-      app: { name: 'Ticketer', version: this.options.appVersion },
+      app: { name: 'Tenzi', version: this.options.appVersion },
       exportId: this.row.id,
       workspaceId: this.options.workspaceId,
       createdAt: this.startDate().toISOString(),

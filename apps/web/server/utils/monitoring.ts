@@ -194,7 +194,7 @@ interface CheckResult {
 /** One HTTP check. Redirects are followed by hand (up to 5), each address checked like a webhook's. */
 export async function runCheck(m: Pick<MonitorRow, 'url' | 'method' | 'headers' | 'statusMin' | 'statusMax' | 'type' | 'keyword' | 'keywordAbsent' | 'timeoutMs'>): Promise<CheckResult> {
   const started = Date.now()
-  const headers: Record<string, string> = { 'user-agent': 'Ticketer-Monitor/1', ...(m.headers ? (JSON.parse((await decryptSecret(m.headers)) ?? '{}') as Record<string, string>) : {}) }
+  const headers: Record<string, string> = { 'user-agent': 'Tenzi-Monitor/1', ...(m.headers ? (JSON.parse((await decryptSecret(m.headers)) ?? '{}') as Record<string, string>) : {}) }
   const signal = AbortSignal.timeout(m.timeoutMs)
   try {
     let url = m.url
@@ -310,7 +310,7 @@ async function applyCheck(event: H3Event, m: MonitorRow, r: CheckResult) {
       const names = failed.map((c) => `“${c.name}”`).join(', ')
       await notify(event, await adminIds(), {
         type: 'monitor',
-        message: `${failed.length === 1 ? 'Alert channel' : 'Alert channels'} ${names} couldn’t send that ${m.name} is down; Ticketer will retry.${failed.length === 1 ? ` ${failed[0]!.error}` : ''}`,
+        message: `${failed.length === 1 ? 'Alert channel' : 'Alert channels'} ${names} couldn’t send that ${m.name} is down; Tenzi will retry.${failed.length === 1 ? ` ${failed[0]!.error}` : ''}`,
         link: '/monitoring?tab=channels',
       })
     }

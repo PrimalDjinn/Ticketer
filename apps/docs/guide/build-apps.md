@@ -25,7 +25,7 @@ app instead, see [Install the desktop and mobile apps](/guide/apps).
 | Shell                    | `apps/native/src-tauri`                     | Tauri 2 (Rust): saved servers, sign-in, tokens, the `server` file protocol, tray, updates, notifications.                                      |
 | Build wrapper            | `apps/native/scripts/tauri.mjs`             | Runs the Tauri CLI with signing set up from the environment.                                                                                   |
 | Push plugin              | `apps/native/src-tauri/plugins/push`        | Push registration and taps on phones: FCM and UnifiedPush on Android (Kotlin), APNs on iOS (Swift).                                            |
-| Push relay               | `apps/push-relay`                           | A Cloudflare Worker (or Node server) that sends pushes to FCM and APNs for Ticketer servers. See its `README.md`.                              |
+| Push relay               | `apps/push-relay`                           | A Cloudflare Worker (or Node server) that sends pushes to FCM and APNs for Tenzi servers. See its `README.md`.                              |
 
 Sign-in uses the server's OAuth 2.1 authorization server: the app is the built-in public client `tenzi-app`, with
 PKCE and the redirect `llc.chiba.tenzi://oauth`. Its tokens act like a browser session on every route, and nowhere
@@ -50,8 +50,8 @@ To test against a local server, run it (`pnpm dev`, on `http://localhost:3000`),
 | Command                                        | Output (under `apps/native/src-tauri/target/…/bundle/`)                                                                    |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm native:build`                            | This computer's installers: `.deb`, `.rpm`, `.AppImage` on Linux; `.dmg` and `.app` on macOS; `.exe` and `.msi` on Windows |
-| `pnpm --filter @ticketer/native android:build` | `gen/android/app/build/outputs/`: a signed APK and an AAB                                                                  |
-| `pnpm --filter @ticketer/native ios:build`     | An iOS build (macOS only; needs a signing team for devices)                                                                |
+| `pnpm --filter @tenzi/native android:build` | `gen/android/app/build/outputs/`: a signed APK and an AAB                                                                  |
+| `pnpm --filter @tenzi/native ios:build`     | An iOS build (macOS only; needs a signing team for devices)                                                                |
 
 `tauri.mjs` never rewrites tracked files. What a build needs (the version, the updater's public key, signing) goes in
 an overlay, `apps/native/.tauri/config.json`, passed with `--config`. The Android and iOS projects are generated into
@@ -90,7 +90,7 @@ Pushing a tag `v*` runs `.github/workflows/native.yml`. It builds every platform
 
 | Secret or variable                                                          | Kind     | Used for                                                                                                                                                           |
 | --------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`           | Secrets  | Signing desktop updates. Make them with `pnpm --filter @ticketer/native exec tauri signer generate -w tenzi-updater.key`.                                          |
+| `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`           | Secrets  | Signing desktop updates. Make them with `pnpm --filter @tenzi/native exec tauri signer generate -w tenzi-updater.key`.                                          |
 | `TAURI_UPDATER_PUBKEY`                                                      | Variable | The public half (`tenzi-updater.key.pub`), built into the app. Without it, the app doesn't check for updates. You can also commit it as `apps/native/updater.pub`. |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`      | Secrets  | Signing the APK and AAB: `base64 -w0 release.jks`. Keep the keystore safe; Android only updates an app signed with the same key.                                   |
 | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` | Secrets  | Signing the macOS app (a Developer ID Application certificate, as base64 `.p12`).                                                                                  |

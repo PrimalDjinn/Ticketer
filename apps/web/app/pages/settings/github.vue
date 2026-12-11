@@ -259,7 +259,7 @@ async function copy(text: string) {
       </div>
     </section>
 
-    <UModal v-model:open="confirmForget" title="Forget the GitHub App?" description="Ticketer stops syncing until an app is set up again. The app itself stays on GitHub; delete it there if you no longer need it.">
+    <UModal v-model:open="confirmForget" title="Forget the GitHub App?" description="Tenzi stops syncing until an app is set up again. The app itself stays on GitHub; delete it there if you no longer need it.">
       <template #footer>
         <div class="flex w-full justify-end gap-2">
           <UButton label="Keep it" color="neutral" variant="ghost" @click="confirmForget = false" />

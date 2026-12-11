@@ -1,7 +1,7 @@
 # Sign a launch link
 
-A signed launch link is `GET <TICKETER_URL>/launch?<canonical string>&sig=<signature>`. The product's backend builds
-it with the app's signing secret; Ticketer checks it when the browser opens it. No call to Ticketer is needed.
+A signed launch link is `GET <TENZI_URL>/launch?<canonical string>&sig=<signature>`. The product's backend builds
+it with the app's signing secret; Tenzi checks it when the browser opens it. No call to Tenzi is needed.
 
 ## Algorithm
 
@@ -13,8 +13,8 @@ it with the app's signing secret; Ticketer checks it when the browser opens it. 
 3. Sort the pairs by encoded name, in byte order.
 4. Join them as `name=value` with `&`. That's the canonical string.
 5. `sig` is HMAC-SHA256 of the canonical string, keyed with the signing secret, as lowercase hex.
-6. The URL is `<TICKETER_URL>/launch?` + canonical string + `&sig=` + `sig`. Use the canonical string itself as the
-   query, so the encoding Ticketer sees is the one you signed.
+6. The URL is `<TENZI_URL>/launch?` + canonical string + `&sig=` + `sig`. Use the canonical string itself as the
+   query, so the encoding Tenzi sees is the one you signed.
 
 Each parameter may appear only once. Pass context entries as flat names, such as `context[url]`, not nested objects.
 
@@ -64,10 +64,10 @@ import { createHmac, randomBytes } from 'node:crypto'
 
 const encode = (v) => encodeURIComponent(v).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
 
-export function ticketerLaunchUrl(params) {
+export function tenziLaunchUrl(params) {
   const all = {
     ...params,
-    app: process.env.TICKETER_APP_ID,
+    app: process.env.TENZI_APP_ID,
     ts: String(Math.floor(Date.now() / 1000)),
     nonce: randomBytes(16).toString('hex'),
   }
@@ -77,11 +77,11 @@ export function ticketerLaunchUrl(params) {
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([name, value]) => `${name}=${value}`)
     .join('&')
-  const sig = createHmac('sha256', process.env.TICKETER_SIGNING_SECRET).update(canonical).digest('hex')
-  return `${process.env.TICKETER_URL}/launch?${canonical}&sig=${sig}`
+  const sig = createHmac('sha256', process.env.TENZI_SIGNING_SECRET).update(canonical).digest('hex')
+  return `${process.env.TENZI_URL}/launch?${canonical}&sig=${sig}`
 }
 
-// ticketerLaunchUrl({ email: user.email, name: user.name, external_id: user.id, target: 'chat' })
+// tenziLaunchUrl({ email: user.email, name: user.name, external_id: user.id, target: 'chat' })
 ```
 
 ## Python
@@ -95,28 +95,28 @@ import time
 from urllib.parse import quote
 
 
-def ticketer_launch_url(params):
+def tenzi_launch_url(params):
     params = {
         **{k: v for k, v in params.items() if v is not None},
-        "app": os.environ["TICKETER_APP_ID"],
+        "app": os.environ["TENZI_APP_ID"],
         "ts": str(int(time.time())),
         "nonce": secrets.token_hex(16),
     }
     pairs = sorted((quote(str(k), safe=""), quote(str(v), safe="")) for k, v in params.items())
     canonical = "&".join(f"{k}={v}" for k, v in pairs)
     sig = hmac.new(
-        os.environ["TICKETER_SIGNING_SECRET"].encode(), canonical.encode(), hashlib.sha256
+        os.environ["TENZI_SIGNING_SECRET"].encode(), canonical.encode(), hashlib.sha256
     ).hexdigest()
-    return f"{os.environ['TICKETER_URL']}/launch?{canonical}&sig={sig}"
+    return f"{os.environ['TENZI_URL']}/launch?{canonical}&sig={sig}"
 ```
 
 ## PHP
 
 ```php
 <?php
-function ticketer_launch_url(array $params): string
+function tenzi_launch_url(array $params): string
 {
-    $params['app'] = getenv('TICKETER_APP_ID');
+    $params['app'] = getenv('TENZI_APP_ID');
     $params['ts'] = (string) time();
     $params['nonce'] = bin2hex(random_bytes(16));
 
@@ -132,9 +132,9 @@ function ticketer_launch_url(array $params): string
         $parts[] = $name . '=' . $value;
     }
     $canonical = implode('&', $parts);
-    $sig = hash_hmac('sha256', $canonical, getenv('TICKETER_SIGNING_SECRET'));
+    $sig = hash_hmac('sha256', $canonical, getenv('TENZI_SIGNING_SECRET'));
 
-    return getenv('TICKETER_URL') . '/launch?' . $canonical . '&sig=' . $sig;
+    return getenv('TENZI_URL') . '/launch?' . $canonical . '&sig=' . $sig;
 }
 ```
 
@@ -147,4 +147,4 @@ Port the algorithm above, then check it against the worked example. Common mista
 - Sorting before encoding, or sorting case-insensitively. Sort the encoded names, byte by byte.
 - Leaving `app`, `ts` or `nonce` out of the signed string.
 - Re-encoding the query after signing, for example by passing the parameters to a URL builder.
-- Reusing a nonce, or making the link long before the click: Ticketer accepts `ts` up to 5 minutes old.
+- Reusing a nonce, or making the link long before the click: Tenzi accepts `ts` up to 5 minutes old.

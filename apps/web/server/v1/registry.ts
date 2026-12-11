@@ -30,7 +30,7 @@ import labelList from '../api/labels/index.get'
 
 /**
  * The public API, `/api/v1` (rfcs/0001-apps-platform.md, phase 1). Each endpoint is an existing handler (the same code
- * Ticketer's own pages call) plus a scope; the router (api/v1/[...path].ts) checks the token and scope, runs it, and
+ * Tenzi's own pages call) plus a scope; the router (api/v1/[...path].ts) checks the token and scope, runs it, and
  * shapes the answer. This list is also the source of `/api/v1/openapi.json` and the reference docs.
  *
  * Adding an endpoint is a promise kept for years: add only what someone needs, and only additively.

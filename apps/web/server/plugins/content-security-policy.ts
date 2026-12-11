@@ -1,6 +1,6 @@
 /**
  * Sends a Content-Security-Policy with every page (shared/utils/csp.ts), so a script that slips into a page through
- * some bug can't run, and other sites can't frame Ticketer. It matters most when several sites share one host under
+ * some bug can't run, and other sites can't frame Tenzi. It matters most when several sites share one host under
  * base paths (NUXT_APP_BASE_URL), where they share a browser origin.
  *
  * Nuxt writes a few inline scripts into each page (its config and payload loader, the colour-mode check); each one is

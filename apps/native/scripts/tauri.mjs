@@ -10,7 +10,7 @@
 // Environment (all optional locally; see apps/docs/guide/apps.md#building-the-apps):
 //   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD  updater signing key (`tauri signer generate`)
 //   TAURI_UPDATER_PUBKEY        its public key; else updater.pub next to package.json
-//   TENZI_UPDATE_URL            latest.json address (default: the newest GitHub release of ChibaLLC/Ticketer)
+//   TENZI_UPDATE_URL            latest.json address (default: the newest GitHub release of ChibaLLC/tenzi)
 //   TENZI_VERSION               version to stamp (CI: the tag without the v)
 //   ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD   Android release signing
 //   TENZI_GOOGLE_SERVICES_JSON  the Firebase project's google-services.json (contents), for FCM pushes on Android;
@@ -34,7 +34,7 @@ const platform = args[0] === 'android' || args[0] === 'ios' ? args[0] : 'desktop
 const command = platform === 'desktop' ? args[0] : args[1]
 const releasing = command === 'build'
 
-const DEFAULT_UPDATE_URL = 'https://github.com/ChibaLLC/Ticketer/releases/latest/download/latest.json'
+const DEFAULT_UPDATE_URL = 'https://github.com/ChibaLLC/tenzi/releases/latest/download/latest.json'
 const DEV_KEY_PASSWORD = 'tenzi-dev-updater-key'
 const DEV_KEYSTORE_PASSWORD = 'tenzi-dev-keystore'
 

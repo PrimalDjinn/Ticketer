@@ -48,7 +48,7 @@ Pending invitations are listed at the top of **Members**, with their role, who s
 2. Find the person. Use the search box, the **Everyone**, **Team** and **External** tabs, or the role filter.
 3. In the **Role** column, choose the new role.
 
-The change applies immediately, without the person signing out. You can't change your own role, and Ticketer keeps at
+The change applies immediately, without the person signing out. You can't change your own role, and Tenzi keeps at
 least one admin who can sign in (not suspended).
 
 ::: tip
@@ -65,7 +65,7 @@ account, [suspend it](/admin/members#suspend-an-account). To remove someone, see
 If a hosting service runs your workspace, your plan may limit seats (admins and members together) and viewers.
 Unanswered invitations count. When the plan is full, inviting someone, changing a role or reactivating an account
 says so; free a place or change the plan in **Settings** > **Plan**. People outside the team are never limited. See
-[Run Ticketer as a hosted service](/guide/managed-mode).
+[Run Tenzi as a hosted service](/guide/managed-mode).
 
 ## What's next
 

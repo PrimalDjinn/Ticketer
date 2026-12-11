@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseRelayKey, signRelayRequest, verifyRelayRequest } from '@ticketer/push'
+import { parseRelayKey, signRelayRequest, verifyRelayRequest } from '@tenzi/push'
 import { DERIVED_KEY_ID, KeyDeriver, keyKind } from './keys.ts'
 
 /**

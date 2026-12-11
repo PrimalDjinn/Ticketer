@@ -16,7 +16,7 @@ Your backend calls `GET /api/integrations/v1/sessions` with the key in `Authoriz
 
 ```bash
 curl -i "https://tickets.example.com/api/integrations/v1/sessions?email=jane%40example.com&name=Jane&external_id=user_123&title=Export%20fails&context%5Burl%5D=https%3A%2F%2Fapp.example.com%2Freports" \
-  -H "X-Api-Key: $TICKETER_API_KEY"
+  -H "X-Api-Key: $TENZI_API_KEY"
 ```
 
 ```http

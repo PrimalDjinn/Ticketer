@@ -1,6 +1,6 @@
 # Connect an app
 
-This page shows admins how to connect another product to Ticketer, so it can send its users to Ticketer to report a
+This page shows admins how to connect another product to Tenzi, so it can send its users to Tenzi to report a
 problem, chat with support or see their tickets. It covers creating the app, handling its credentials, and turning it
 off. For the developer side, see [Integrate your app](/integrate/).
 
@@ -9,7 +9,7 @@ Connected apps only ever sign in or create **external** accounts. An app can't s
 ## Before you begin
 
 - You're signed in as an admin.
-- The address of the other app, if you want Ticketer to show a **Back to** link to it.
+- The address of the other app, if you want Tenzi to show a **Back to** link to it.
 
 ## Create the app
 
@@ -31,7 +31,7 @@ Connected apps only ever sign in or create **external** accounts. An app can't s
 
 ## Store the credentials
 
-After you create the app, Ticketer shows three values:
+After you create the app, Tenzi shows three values:
 
 | Value | Format | Used for | Secret |
 | --- | --- | --- | --- |
@@ -40,11 +40,11 @@ After you create the app, Ticketer shows three values:
 | **Signing secret** | `tks_` and 64 hex characters | Signing browser launch links | Yes |
 
 1. Copy the API key and the signing secret into the other app's server configuration, for example as
-   `TICKETER_API_KEY` and `TICKETER_SIGNING_SECRET`.
+   `TENZI_API_KEY` and `TENZI_SIGNING_SECRET`.
 2. Select **I have copied them**.
 
 ::: warning
-The API key and signing secret are shown only once. Never put them in browser code. Ticketer stores only a SHA-256
+The API key and signing secret are shown only once. Never put them in browser code. Tenzi stores only a SHA-256
 hash of the API key, and stores the signing secret encrypted with a key derived from `NUXT_APP_SECRET`.
 :::
 

@@ -1,7 +1,7 @@
 # Create signed launch links
 
-This page shows you how your backend builds a browser link that signs a person in to Ticketer, without calling
-Ticketer first. Your backend signs the link with the app's signing secret; the browser opens it, and Ticketer checks
+This page shows you how your backend builds a browser link that signs a person in to Tenzi, without calling
+Tenzi first. Your backend signs the link with the app's signing secret; the browser opens it, and Tenzi checks
 the signature, signs the person in and redirects them.
 
 A signed link is accepted for 5 minutes after its timestamp, and only once.
@@ -10,7 +10,7 @@ A signed link is accepted for 5 minutes after its timestamp, and only once.
 
 - An app in **Settings** > **Integrations**, its **App ID** and its signing secret. See
   [Connect an app](/admin/integrations).
-- The signing secret on your server, for example in `TICKETER_SIGNING_SECRET`. Never send it to a browser.
+- The signing secret on your server, for example in `TENZI_SIGNING_SECRET`. Never send it to a browser.
 - A server clock that is correct to within a minute.
 
 ## Parameters
@@ -45,9 +45,9 @@ The signature covers every query parameter except `sig`:
 3. Sort the pairs by encoded name, in byte order.
 4. Join them as `name=value` with `&`. This is the canonical string.
 5. Compute HMAC-SHA256 of the canonical string, with the signing secret as the key, as lowercase hex. This is `sig`.
-6. Build the URL as `https://<ticketer-host>/launch?` + the canonical string + `&sig=` + `sig`.
+6. Build the URL as `https://<tenzi-host>/launch?` + the canonical string + `&sig=` + `sig`.
 
-Use the canonical string itself as the query, as in step 6, so the encoding Ticketer sees is the one you signed.
+Use the canonical string itself as the query, as in step 6, so the encoding Tenzi sees is the one you signed.
 
 | Language | RFC 3986 encoder |
 | --- | --- |
@@ -85,17 +85,17 @@ and `sig` is:
 ```js
 import { createHmac, randomBytes } from 'node:crypto'
 
-const TICKETER_URL = 'https://tickets.example.com'
+const TENZI_URL = 'https://tickets.example.com'
 
 // RFC 3986: encodeURIComponent, plus the five characters it leaves unencoded.
 function encode(value) {
   return encodeURIComponent(value).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
 }
 
-export function ticketerLaunchUrl(params) {
+export function tenziLaunchUrl(params) {
   const all = {
     ...params,
-    app: process.env.TICKETER_APP_ID,
+    app: process.env.TENZI_APP_ID,
     ts: String(Math.floor(Date.now() / 1000)),
     nonce: randomBytes(16).toString('hex'),
   }
@@ -104,8 +104,8 @@ export function ticketerLaunchUrl(params) {
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([name, value]) => `${name}=${value}`)
     .join('&')
-  const sig = createHmac('sha256', process.env.TICKETER_SIGNING_SECRET).update(canonical).digest('hex')
-  return `${TICKETER_URL}/launch?${canonical}&sig=${sig}`
+  const sig = createHmac('sha256', process.env.TENZI_SIGNING_SECRET).update(canonical).digest('hex')
+  return `${TENZI_URL}/launch?${canonical}&sig=${sig}`
 }
 ```
 
@@ -114,7 +114,7 @@ Use it behind your "Report a problem" button, for example in an Express route:
 ```js
 app.get('/report-a-problem', (req, res) => {
   res.redirect(
-    ticketerLaunchUrl({
+    tenziLaunchUrl({
       email: req.user.email,
       name: req.user.name,
       external_id: req.user.id,
@@ -136,13 +136,13 @@ import secrets
 import time
 from urllib.parse import quote
 
-TICKETER_URL = "https://tickets.example.com"
+TENZI_URL = "https://tickets.example.com"
 
 
-def ticketer_launch_url(params):
+def tenzi_launch_url(params):
     params = {
         **params,
-        "app": os.environ["TICKETER_APP_ID"],
+        "app": os.environ["TENZI_APP_ID"],
         "ts": str(int(time.time())),
         "nonce": secrets.token_hex(16),
     }
@@ -150,22 +150,22 @@ def ticketer_launch_url(params):
     pairs = sorted((quote(str(k), safe=""), quote(str(v), safe="")) for k, v in params.items())
     canonical = "&".join(f"{k}={v}" for k, v in pairs)
     sig = hmac.new(
-        os.environ["TICKETER_SIGNING_SECRET"].encode(), canonical.encode(), hashlib.sha256
+        os.environ["TENZI_SIGNING_SECRET"].encode(), canonical.encode(), hashlib.sha256
     ).hexdigest()
-    return f"{TICKETER_URL}/launch?{canonical}&sig={sig}"
+    return f"{TENZI_URL}/launch?{canonical}&sig={sig}"
 ```
 
-For example, `ticketer_launch_url({"email": "jane@example.com", "name": "Jane", "target": "chat"})`.
+For example, `tenzi_launch_url({"email": "jane@example.com", "name": "Jane", "target": "chat"})`.
 
 ## PHP example
 
 ```php
 <?php
-const TICKETER_URL = 'https://tickets.example.com';
+const TENZI_URL = 'https://tickets.example.com';
 
-function ticketer_launch_url(array $params): string
+function tenzi_launch_url(array $params): string
 {
-    $params['app'] = getenv('TICKETER_APP_ID');
+    $params['app'] = getenv('TENZI_APP_ID');
     $params['ts'] = (string) time();
     $params['nonce'] = bin2hex(random_bytes(16));
 
@@ -181,20 +181,20 @@ function ticketer_launch_url(array $params): string
         $parts[] = $name . '=' . $value;
     }
     $canonical = implode('&', $parts);
-    $sig = hash_hmac('sha256', $canonical, getenv('TICKETER_SIGNING_SECRET'));
+    $sig = hash_hmac('sha256', $canonical, getenv('TENZI_SIGNING_SECRET'));
 
-    return TICKETER_URL . '/launch?' . $canonical . '&sig=' . $sig;
+    return TENZI_URL . '/launch?' . $canonical . '&sig=' . $sig;
 }
 ```
 
 Pass context entries as flat keys, such as `['context[url]' => $url]`, not as a nested array.
 
-In every example, replace `https://tickets.example.com` with your Ticketer address, and set `TICKETER_APP_ID` and
-`TICKETER_SIGNING_SECRET` in your server's environment.
+In every example, replace `https://tickets.example.com` with your Tenzi address, and set `TENZI_APP_ID` and
+`TENZI_SIGNING_SECRET` in your server's environment.
 
-## What Ticketer checks
+## What Tenzi checks
 
-When the browser opens the link, Ticketer checks, in this order:
+When the browser opens the link, Tenzi checks, in this order:
 
 1. The app exists and is turned on.
 2. `ts`, `nonce` and `sig` are present and well formed.
@@ -204,8 +204,8 @@ When the browser opens the link, Ticketer checks, in this order:
 6. The other parameters are valid, for example `email` is an email address.
 7. The person isn't on the team, and has an account or the app may create one.
 
-If everything passes, Ticketer signs the person in, opens the ticket if you sent `title`, and redirects to the target.
-If the browser already has a guest session and Ticketer creates a new account, the guest's tickets and chats move to
+If everything passes, Tenzi signs the person in, opens the ticket if you sent `title`, and redirects to the target.
+If the browser already has a guest session and Tenzi creates a new account, the guest's tickets and chats move to
 it. If a check fails, the person lands on the sign-in page with an explanation. See
 [Errors](/integrate/errors#browser-link-errors).
 

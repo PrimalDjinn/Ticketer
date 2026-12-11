@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   const config = await githubConfig(event, { decrypt: false })
   const response = await fetch(`${config.apiUrl}/app-manifests/${code}/conversions`, {
     method: 'POST',
-    headers: { accept: 'application/vnd.github+json', 'user-agent': 'Ticketer', 'x-github-api-version': '2022-11-28' },
+    headers: { accept: 'application/vnd.github+json', 'user-agent': 'Tenzi', 'x-github-api-version': '2022-11-28' },
   })
   const app = conversion.safeParse(await response.json().catch(() => null))
   if (!response.ok || !app.success) throw createError({ status: 502, message: 'GitHub didn’t return the new app’s keys. Start again from Settings → GitHub.' })

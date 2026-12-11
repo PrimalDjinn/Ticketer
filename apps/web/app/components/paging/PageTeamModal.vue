@@ -63,7 +63,7 @@ async function send() {
         <UFormField
           label="Reason"
           hint="Optional"
-          help="Shown in Ticketer, and in pages to people who chose Standard content."
+          help="Shown in Tenzi, and in pages to people who chose Standard content."
         >
           <UTextarea
             v-model="reason"

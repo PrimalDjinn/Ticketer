@@ -239,7 +239,7 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
         <div>
           <p class="text-sm font-medium text-highlighted">Require two-factor sign-in for the team</p>
           <p class="text-xs text-muted">
-            Admins, members and viewers who sign in with a password must set it up before they can use Ticketer. People outside the team can still
+            Admins, members and viewers who sign in with a password must set it up before they can use Tenzi. People outside the team can still
             choose.
           </p>
           <p v-if="!twoFactor.selfEnabled && !twoFactor.required" class="mt-1 text-xs text-warning">Turn it on for your own account first.</p>
@@ -310,7 +310,7 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
         <UFormField label="Issuer URL" class="sm:col-span-2" :help="'Authentik: https://auth.example.com/application/o/<slug>/ (the “OpenID Configuration Issuer”).'">
           <template #hint><IntegrationsEnvBadge v-if="pinned('issuer')" :name="envName('issuer')" :managed-by="managedBy('issuer')" /></template>
           <div class="flex gap-2">
-            <UInput v-model="form.issuer" :disabled="pinned('issuer')" :placeholder="'https://auth.example.com/application/o/ticketer/'" class="w-full" autocomplete="off" />
+            <UInput v-model="form.issuer" :disabled="pinned('issuer')" :placeholder="'https://auth.example.com/application/o/tenzi/'" class="w-full" autocomplete="off" />
             <UButton color="neutral" variant="outline" icon="i-lucide-plug-zap" label="Test connection" :loading="testing" @click="testConnection" />
           </div>
         </UFormField>

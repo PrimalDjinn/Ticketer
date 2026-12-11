@@ -50,10 +50,10 @@ async function act(action: 'ack' | 'resolve' | 'not-urgent') {
 const timelineOpen = ref(false)
 const timelineId = computed(() => (page.value ?? recent.value)?.id ?? null)
 const VIA: Record<string, string> = {
-  app: 'in Ticketer',
+  app: 'in Tenzi',
   telegram: 'via Telegram',
   link: 'from a link',
-  system: 'by Ticketer',
+  system: 'by Tenzi',
 }
 
 const title = computed(() => {

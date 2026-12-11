@@ -18,9 +18,9 @@ export async function readBranding(): Promise<Branding> {
   return (await getSetting('branding', brandingShape)) ?? brandingShape.parse({})
 }
 
-/** NUXT_PUBLIC_APP_NAME, else the name from Settings, else "Ticketer". */
+/** NUXT_PUBLIC_APP_NAME, else the name from Settings, else "Tenzi". */
 export function brandName(branding: Pick<Branding, 'name'>, event?: H3Event) {
-  return (event ? useRuntimeConfig(event) : useRuntimeConfig()).public.appName || branding.name || 'Ticketer'
+  return (event ? useRuntimeConfig(event) : useRuntimeConfig()).public.appName || branding.name || 'Tenzi'
 }
 
 /** Where the logo is served on this host (with the base path), or null. */

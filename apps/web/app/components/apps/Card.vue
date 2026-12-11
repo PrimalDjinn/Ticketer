@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Draws a card an app answered with (server/utils/extensions.ts): Ticketer's own components, never the app's code. */
+/** Draws a card an app answered with (server/utils/extensions.ts): Tenzi's own components, never the app's code. */
 export interface AppCardBlock {
   type: string
   [key: string]: unknown

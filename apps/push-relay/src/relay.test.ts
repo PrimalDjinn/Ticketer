@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseRelayKey, signRelayRequest, type RelayMessage } from '@ticketer/push'
+import { parseRelayKey, signRelayRequest, type RelayMessage } from '@tenzi/push'
 import { KeyDeriver } from './keys.ts'
 import { createRelay, type RelayEnv } from './relay.ts'
 
@@ -186,7 +186,7 @@ describe('push relay', () => {
     const response = await handle(new Request('http://relay.test/healthz'))
     expect(await response.json()).toEqual({
       ok: true,
-      service: 'ticketer-push-relay',
+      service: 'tenzi-push-relay',
       fcm: true,
       apns: true,
       keys: 2,

@@ -12,6 +12,7 @@ const PREFIX = 'enc:v1:'
 let cachedKey: Promise<CryptoKey> | undefined
 
 async function key() {
+  // The label keeps the project's former name: changing it would make every stored secret unreadable.
   cachedKey ??= deriveSecret('ticketer:stored-secrets').then((hex) => {
     const raw = new Uint8Array(hex.match(/../g)!.map((byte) => parseInt(byte, 16)))
     return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt'])

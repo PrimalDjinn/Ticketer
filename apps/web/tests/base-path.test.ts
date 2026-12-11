@@ -115,7 +115,7 @@ test('GitHub link translation understands a base path', () => {
     translateSyncedLinks('https://tenzi.example.com/acme/projects/OPS?task=42', site, mappings, 'github'),
     mappings[0]!.githubUrl,
   )
-  assert.equal(translateSyncedLinks(mappings[0]!.githubUrl, site, mappings, 'ticketer'), local)
+  assert.equal(translateSyncedLinks(mappings[0]!.githubUrl, site, mappings, 'tenzi'), local)
   // Another workspace on the same host is not this one.
   assert.equal(
     translateSyncedLinks('https://tenzi.example.com/beta/projects/OPS/7', site, mappings, 'github'),

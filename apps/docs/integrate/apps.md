@@ -1,15 +1,15 @@
 # Build an app
 
-This page shows developers how to build an app for Ticketer: software that runs on your own server and works in
-Ticketer with its own account. It covers the manifest, the two ways an app is installed, tokens, events and links.
+This page shows developers how to build an app for Tenzi: software that runs on your own server and works in
+Tenzi with its own account. It covers the manifest, the two ways an app is installed, tokens, events and links.
 
 An app uses the same [API](/integrate/api) and [webhooks](/integrate/webhooks) as any script, with three
 differences: it acts as its own account rather than a person, an admin approves what it can do, and it can be installed
-on any Ticketer with one sign-in.
+on any Tenzi with one sign-in.
 
 ## Before you begin
 
-- A server with an `https://` address that Ticketer can reach, for the app's webhook and its OAuth redirect.
+- A server with an `https://` address that Tenzi can reach, for the app's webhook and its OAuth redirect.
 
 ## Write a manifest
 
@@ -22,10 +22,10 @@ The manifest describes the app in JSON:
   "description": "Links deployments to tickets and tasks.",
   "homepage": "https://deploy-bot.example.com",
   "icon": "https://deploy-bot.example.com/icon.png",
-  "redirectUrls": ["https://deploy-bot.example.com/ticketer/callback"],
+  "redirectUrls": ["https://deploy-bot.example.com/tenzi/callback"],
   "scopes": ["tickets:read", "tickets:write", "tasks:read", "tasks:write"],
   "webhook": {
-    "url": "https://deploy-bot.example.com/ticketer/events",
+    "url": "https://deploy-bot.example.com/tenzi/events",
     "events": ["ticket.created", "task.updated"]
   }
 }
@@ -37,7 +37,7 @@ The manifest describes the app in JSON:
 | `name` | Yes | Up to 60 characters. The app's account is named "*name* (app)". |
 | `description` | No | Shown when the app is installed. |
 | `homepage`, `icon` | No | `https://` addresses. |
-| `redirectUrls` | For installing with OAuth | Where Ticketer may send the admin back after installing. |
+| `redirectUrls` | For installing with OAuth | Where Tenzi may send the admin back after installing. |
 | `scopes` | No | What the app may do; see [scopes](/integrate/api#what-a-token-can-do). It can never do more than a member. |
 | `webhook.url`, `webhook.events` | No | Where events go, and which: event types, or `["*"]` for all. |
 | `webhook.includeNotes`, `webhook.includeEmails` | No | Send internal notes and email addresses too. Each needs the matching scope (`notes:read`, `people:read`). |
@@ -50,31 +50,31 @@ Unknown fields are ignored.
 
 There are two ways.
 
-**Custom app (one Ticketer).** An admin adds the app in **Settings** > **Apps**, from the form, by pasting the
+**Custom app (one Tenzi).** An admin adds the app in **Settings** > **Apps**, from the form, by pasting the
 manifest, or from its address, and copies the token and signing secret into your app's configuration. See
 [Install and manage apps](/admin/apps).
 
-**With OAuth (any Ticketer).** Serve the manifest at a stable `https://` address: that address is your app's
-`client_id`. To install, send an admin to Ticketer's authorization endpoint with PKCE:
+**With OAuth (any Tenzi).** Serve the manifest at a stable `https://` address: that address is your app's
+`client_id`. To install, send an admin to Tenzi's authorization endpoint with PKCE:
 
 ```text
 https://tickets.example.com/oauth/authorize
   ?response_type=code
-  &client_id=https://deploy-bot.example.com/ticketer/manifest.json
-  &redirect_uri=https://deploy-bot.example.com/ticketer/callback
+  &client_id=https://deploy-bot.example.com/tenzi/manifest.json
+  &redirect_uri=https://deploy-bot.example.com/tenzi/callback
   &code_challenge=<base64url SHA-256 of your code_verifier>
   &code_challenge_method=S256
   &state=<random>
 ```
 
-Ticketer reads the manifest, shows the admin what the app will be able to do, and on **Install** sends them back to
+Tenzi reads the manifest, shows the admin what the app will be able to do, and on **Install** sends them back to
 your `redirect_uri` with `code`, `state` and `iss`. Exchange the code:
 
 ```bash
 curl -X POST https://tickets.example.com/oauth/token \
   -d grant_type=authorization_code -d code=<code> \
-  -d client_id=https://deploy-bot.example.com/ticketer/manifest.json \
-  -d redirect_uri=https://deploy-bot.example.com/ticketer/callback \
+  -d client_id=https://deploy-bot.example.com/tenzi/manifest.json \
+  -d redirect_uri=https://deploy-bot.example.com/tenzi/callback \
   -d code_verifier=<your code_verifier>
 ```
 
@@ -89,9 +89,9 @@ curl -X POST https://tickets.example.com/oauth/token \
 }
 ```
 
-Store all three per Ticketer installation. `webhook_secret` comes only with this first exchange. The access token lasts
+Store all three per Tenzi installation. `webhook_secret` comes only with this first exchange. The access token lasts
 an hour; get a new pair with `grant_type=refresh_token&refresh_token=<refresh_token>`. Each refresh token works once.
-Ticketer's endpoints are listed at `/.well-known/oauth-authorization-server`.
+Tenzi's endpoints are listed at `/.well-known/oauth-authorization-server`.
 
 `/oauth/token` answers `429` with `"error": "temporarily_unavailable"` and a `Retry-After` header after 30 requests in
 10 minutes from one `client_id` and address, or 30 refused codes and refresh tokens from one address in 15 minutes.
@@ -123,11 +123,11 @@ only. `DELETE /api/v1/links/{id}` removes one.
 ## Add actions and panels
 
 An app can add **actions**, listed in an **Apps** menu, and **panels**, cards in the sidebar, to tickets, tasks and
-support chats. Declare them in the manifest, with the address Ticketer sends requests to:
+support chats. Declare them in the manifest, with the address Tenzi sends requests to:
 
 ```json
 {
-  "interactions": { "url": "https://crm.example.com/ticketer/interactions" },
+  "interactions": { "url": "https://crm.example.com/tenzi/interactions" },
   "extensions": [
     { "type": "ticket.panel", "key": "customer", "label": "Customer" },
     { "type": "ticket.action", "key": "share", "label": "Share to Slack…" }
@@ -138,7 +138,7 @@ support chats. Declare them in the manifest, with the address Ticketer sends req
 Types are `ticket.action`, `task.action`, `conversation.action`, `ticket.panel`, `task.panel` and
 `conversation.panel`. `key` is up to 40 lowercase letters, digits, `-` and `_`; `label` up to 40 characters.
 
-When someone opens the page (panels) or picks the action, Ticketer sends a `POST` to `interactions.url`, signed like a
+When someone opens the page (panels) or picks the action, Tenzi sends a `POST` to `interactions.url`, signed like a
 [webhook](/integrate/webhooks#check-the-signature) with the app's signing secret. Verify it the same way.
 
 ```json
@@ -171,8 +171,8 @@ An action's dialog closes when an answer has no `card`.
 
 ### Cards
 
-A card is `{ "title": "…", "blocks": [ … ] }`, up to 50 blocks and 32 KB. Ticketer draws it with its own components,
-in the viewer's theme. Unknown block types are skipped, so newer blocks don't break older Ticketers.
+A card is `{ "title": "…", "blocks": [ … ] }`, up to 50 blocks and 32 KB. Tenzi draws it with its own components,
+in the viewer's theme. Unknown block types are skipped, so newer blocks don't break older Tenzi versions.
 
 | Block | Fields |
 | --- | --- |
@@ -211,7 +211,7 @@ or internal note.
 ```json
 {
   "scopes": ["tickets:read", "tickets:write", "notes:write", "tasks:read", "tasks:write"],
-  "webhook": { "url": "https://triage.example.com/ticketer/events", "events": [] },
+  "webhook": { "url": "https://triage.example.com/tenzi/events", "events": [] },
   "bot": { "assignable": true, "mentionable": true }
 }
 ```

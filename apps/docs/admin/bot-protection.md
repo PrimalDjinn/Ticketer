@@ -1,7 +1,7 @@
 # Protect forms from bots
 
 This page explains how to add a "not a robot" check to the forms anyone can use without an account, using Cloudflare
-Turnstile or Google reCAPTCHA. It also lists the [limits](#limits-on-sign-in-and-account-forms) Ticketer always
+Turnstile or Google reCAPTCHA. It also lists the [limits](#limits-on-sign-in-and-account-forms) Tenzi always
 applies to sign-in and the account forms.
 
 With bot protection on, the check appears on these forms:
@@ -55,7 +55,7 @@ secret key with `wrangler secret put NUXT_CAPTCHA_SECRET_KEY`.
 
 ## How the check works
 
-- The browser gets a token from the provider and sends it with the form. Ticketer asks the provider whether the token
+- The browser gets a token from the provider and sends it with the form. Tenzi asks the provider whether the token
   is genuine before it creates the account, guest, ticket or chat.
 - Each token works once. If a form is rejected, the check resets so the person can try again.
 - If only one key is set, the check isn't shown and forms aren't checked. **Settings** shows what's missing.
@@ -64,7 +64,7 @@ secret key with `wrangler secret put NUXT_CAPTCHA_SECRET_KEY`.
 
 ## Limits on how fast people post
 
-The check runs before a visitor's first ticket or chat. After that, Ticketer limits how fast anyone outside the team,
+The check runs before a visitor's first ticket or chat. After that, Tenzi limits how fast anyone outside the team,
 signed in or not, can post. Each limit counts per account and per network address, so new guest accounts from one
 address don't get around it:
 
@@ -80,7 +80,7 @@ limited.
 
 ## Limits on sign-in and account forms
 
-Ticketer also limits how often anyone, team included, can guess at a password or a link, and how often the account
+Tenzi also limits how often anyone, team included, can guess at a password or a link, and how often the account
 forms can be used. These limits are always on, with or without bot protection:
 
 | What | Limit | Counted per |
@@ -109,7 +109,7 @@ anyone which accounts exist.
 
 ## Which network address is counted
 
-On Cloudflare, the address is the one Cloudflare saw. On Node and Docker, Ticketer uses the address that connects to
+On Cloudflare, the address is the one Cloudflare saw. On Node and Docker, Tenzi uses the address that connects to
 it, and ignores `X-Forwarded-For` unless you set `NUXT_TRUST_PROXY`: anyone can send that header, so believing it by
 default would let one person look like many.
 

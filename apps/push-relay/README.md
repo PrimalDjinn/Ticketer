@@ -2,7 +2,7 @@
 
 The push relay delivers pushes to the Tenzi app on phones. Firebase Cloud Messaging (FCM, Android) and the Apple Push
 Notification service (APNs, iOS) only accept messages signed with the app publisher's credentials, and a self-hosted
-Ticketer server can't hold those. So each server sends its pushes here, signed with a **relay key**, and the relay
+Tenzi server can't hold those. So each server sends its pushes here, signed with a **relay key**, and the relay
 delivers them with the publisher's credentials.
 
 The relay stores nothing: no device tokens, no message content. Its logs hold counts and error codes per key.
@@ -63,7 +63,7 @@ messages.
 
 ## Keys from the control plane
 
-The Tenzi control plane gives every hosted workspace a key, and lets people who run Ticketer on their own server ask
+The Tenzi control plane gives every hosted workspace a key, and lets people who run Tenzi on their own server ask
 for a free one on its **Push relay keys** page (`/relay`). A key is `<id>.<secret>`:
 
 | Part     | Form                                                                                             |
@@ -158,10 +158,10 @@ From this folder:
 
    `wrangler deploy` replaces the Worker's variables with those in `wrangler.jsonc`, so pass `--var` on every
    deploy, or keep `CONTROL_PLANE_URL` in the `vars` of your own copy of `wrangler.jsonc`. Wrangler prints the
-   address, for example `https://ticketer-push-relay.example.workers.dev`. Add a custom domain in the dashboard if you
+   address, for example `https://tenzi-push-relay.example.workers.dev`. Add a custom domain in the dashboard if you
    like.
 
-4. Check it: `curl https://ticketer-push-relay.example.workers.dev/healthz` shows `"fcm": true`, `"apns": true` and,
+4. Check it: `curl https://tenzi-push-relay.example.workers.dev/healthz` shows `"fcm": true`, `"apns": true` and,
    with the control plane, `"derivedKeys": true` and `"controlPlane": true`.
 
 > [!WARNING]

@@ -1,8 +1,8 @@
 {
-  "name": "Ticketer App Dev Container",
+  "name": "Tenzi App Dev Container",
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
-  "workspaceFolder": "/workspaces/ticketer",
+  "workspaceFolder": "/workspaces/tenzi",
   "shutdownAction": "stopCompose",
   "remoteUser": "coder",
   "features": {
@@ -59,8 +59,8 @@
   // 3000: nuxt dev (Node + SQLite). 8787: wrangler dev against the Cloudflare build (D1/R2/Durable Object emulated).
   "forwardPorts": [3000, 8787],
   "portsAttributes": {
-    "3000": { "label": "Ticketer (nuxt dev)" },
-    "8787": { "label": "Ticketer (wrangler dev)" },
+    "3000": { "label": "Tenzi (nuxt dev)" },
+    "8787": { "label": "Tenzi (wrangler dev)" },
   },
   "customizations": {
     "vscode": {

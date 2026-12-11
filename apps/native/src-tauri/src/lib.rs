@@ -1,4 +1,4 @@
-//! Tenzi: the desktop and mobile shell around Ticketer's web app (apps/web, built client-only with
+//! Tenzi: the desktop and mobile shell around Tenzi's web app (apps/web, built client-only with
 //! `NUXT_TARGET=native`). The pages are bundled; the server is chosen at runtime. This side keeps the saved servers,
 //! signs in through the system browser, holds the tokens, loads server files with them, and adds the tray, updates,
 //! notifications and, on phones, push notifications.
