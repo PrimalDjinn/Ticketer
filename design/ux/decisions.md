@@ -176,6 +176,22 @@ touches the server), and checks the `DESIGN.md` craft list.
   | Unassigned chats on a phone | Within the first two screens |
   | Brand-new admin             | Sees setup first             |
 
+- **As built** (the PR for package 3):
+  - **Needs you**, one row per subject (`docs/use/home.md`):
+    - a chat assigned to you, open, whose customer wrote last (reading it or an internal note isn't an answer);
+    - a ticket assigned to you, **Open**, new or with the last public comment from outside the team;
+    - a task assigned to you, not done, due today or overdue;
+    - an unread mention; one about a listed subject marks that row instead.
+  - **Order**: Emergency, then Urgent tickets; then longest waiting (a chat since the customer's first unanswered message, a ticket since the outside reply or since it opened, a task since its due date, a mention since it was made); then by key. **Unassigned tickets** use the same urgency tiers, then oldest; **Unassigned chats** are oldest first.
+  - **Waiting on others**: Pending tickets, and Open tickets and chats where the team spoke last. So everything assigned to you is in one of the two.
+  - **Pages**: the alert shows every unacknowledged page (as the badge counts them): critical first, then those that paged you, then the oldest. Down monitors with a page of their own aren't repeated. Pages aren't rows in **Needs you**.
+  - **Take**: `POST /api/tickets/:id/take` and `/api/conversations/:id/take`, an update only while unassigned and open; the loser gets a 409 "Sam took it first". Taking your own again answers 200.
+  - **Setup**: email and the team are needed; two-factor, a project and a monitor are optional. "Share your help page" is left out: Tenzi can't tell when it's done. Hidden per browser in a cookie, so the server renders it the same.
+  - **Numbers**: one line of three links (open tickets, unassigned chats, unassigned tickets). Pending, unread chats and the median first reply went.
+  - **Freshness**: realtime for tickets, comments, chats, tasks, pages and notifications, and a poll every minute while visible (monitors have no events).
+  - **Customer Home**: unchanged, except that a failed request now says so instead of "No tickets yet".
+  - **Playwright**: the e2e server trusts `X-Forwarded-For` (`NUXT_TRUST_PROXY=1`), so specs can act as many visitors without sharing one address's limits.
+
 ### Package 4: Tickets (reduced)
 
 - **Scope**:
@@ -219,7 +235,7 @@ touches the server), and checks the `DESIGN.md` craft list.
 
 **Release gate for packages 1–3** (owner decision: no testers available now):
 
-1. **Playwright journey tests per role** (admin, member, viewer, external, guest) that walk each journey in the package's acceptance table and assert its click count, plus that the destination shows what the journey needs. They live in `apps/web/e2e/journeys-*.spec.ts` and run in CI.
+1. **Playwright journey tests per role** (admin, member, viewer, external, guest) that walk each journey in the package's acceptance table and assert its click count, plus that the destination shows what the journey needs. They live in `apps/web/e2e/journeys/*.spec.ts` and run in CI.
 2. **A walk-through on staging** by the owner before each release, with `design/ux/walkthrough.md`: each journey by hand, at desktop and phone width, as admin and as someone outside the team. Also old links from sent messages, many projects and no projects, and no optional services.
 
 The real-user test (a new agent, engineer and admin, timed, counting wrong turns) moves to **later**, once there are
