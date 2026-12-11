@@ -38,7 +38,7 @@ const priorityItems = [...TASK_PRIORITIES].reverse().map((p) => ({
 }))
 const priorities = computed({
   get: () => filters.value.priority,
-  set: (priority: TaskPriority[]) => setFilters({ priority }),
+  set: (priority: TaskPriorityLevel[]) => setFilters({ priority }),
 })
 
 const labelItems = computed(() => props.labels.map((l) => ({ label: l.name, value: l.id, chip: { ui: { base: color(l.color).dot } } })))

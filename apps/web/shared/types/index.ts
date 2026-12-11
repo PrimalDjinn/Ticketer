@@ -341,7 +341,8 @@ export type RealtimeTransport = 'websocket' | 'sse' | 'poll'
 // Projects and tasks
 // ---------------------------------------------------------------------------------------------------------------------
 
-export type TaskPriority = (typeof TASK_PRIORITIES)[number]
+// Not `TaskPriority`: TypeScript 6's DOM types declare a global `TaskPriority` (the browser's task scheduling API).
+export type TaskPriorityLevel = (typeof TASK_PRIORITIES)[number]
 export type TaskRepeat = (typeof TASK_REPEATS)[number]
 export type FieldType = (typeof FIELD_TYPES)[number]
 export type RelationKind = (typeof RELATION_KINDS)[number]
@@ -407,7 +408,7 @@ export interface TaskDTO {
   number: number
   title: string
   statusId: number
-  priority: TaskPriority
+  priority: TaskPriorityLevel
   assigneeId: string | null
   parentId: number | null
   ticketId: number | null
@@ -561,7 +562,7 @@ export type AutomationAction =
   | { type: 'ticket.comment'; body: string; internal: boolean }
   | { type: 'ticket.add_label'; labelId: number }
   | { type: 'task.assign'; userId: string | null }
-  | { type: 'task.set_priority'; priority: TaskPriority }
+  | { type: 'task.set_priority'; priority: TaskPriorityLevel }
   | { type: 'task.comment'; body: string }
   | { type: 'notify'; userId: string; message: string }
 export interface AutomationDTO {
