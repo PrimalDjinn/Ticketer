@@ -157,11 +157,11 @@ its per-minute limits; they're listed in its `README.md`.
 ## Paging
 
 Personal pages through Telegram. See [Set up paging](/admin/paging). Admins can also store the bot token under
-**Monitoring** > **Paging** instead.
+**Settings** > **Paging settings** instead.
 
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
-| `NUXT_TELEGRAM_BOT_TOKEN` | — | The paging bot's token from @BotFather. Wins over the token stored under **Monitoring** > **Paging**; an admin still selects **Connect** there to register the webhook. | Both |
+| `NUXT_TELEGRAM_BOT_TOKEN` | — | The paging bot's token from @BotFather. Wins over the token stored under **Settings** > **Paging settings**; an admin still selects **Connect** there to register the webhook. | Both |
 | `NUXT_TELEGRAM_API_URL` | `https://api.telegram.org` | Another Bot API server, such as a self-hosted `telegram-bot-api`, or a stand-in for tests. | Both |
 
 ## Node server

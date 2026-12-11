@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Monitoring > Paging, for admins: the Telegram bot people link to, reminders and escalation, rules for personal
+ * Settings > Paging settings, for admins: the Telegram bot people link to, reminders and escalation, rules for personal
  * channels, and who linked what. See docs/admin/paging.md.
  */
 interface Settings extends PageTiming {

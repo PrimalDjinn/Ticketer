@@ -45,7 +45,7 @@ const TEAM_MARKERS = [
 ]
 
 test.beforeAll(async ({ browser, baseURL }) => {
-  contexts = await roleContexts(browser, baseURL!)
+  contexts = await roleContexts(browser)
   origin = { origin: new URL(baseURL!).origin }
   const admin = contexts.admin.request
   for (const [name, key] of PROJECTS) await admin.post('/api/projects', { data: { name, key }, headers: origin })
@@ -247,8 +247,8 @@ test('journey: reach Paging in 1 click (was 2)', async () => {
     const j = journey(pages[role])
     await j.page.goto('/')
     await j.click(sidebar(j.page, 'Operations').getByRole('link', { name: /^Paging/ }))
-    await expect(j.page).toHaveURL(/\/monitoring\?tab=pages/)
-    await expect(j.page.getByRole('tab', { name: 'Pages', selected: true })).toBeVisible()
+    await expect(j.page).toHaveURL(/\/paging$/)
+    await expect(j.page.getByRole('heading', { name: 'Paging', level: 1 })).toBeVisible()
     await expect(sidebar(j.page, 'Operations').getByRole('link', { name: /^Paging/ })).toHaveAttribute(
       'aria-current',
       'page',
@@ -257,64 +257,13 @@ test('journey: reach Paging in 1 click (was 2)', async () => {
   }
 })
 
-test('Monitoring and Paging follow the URL, both ways, with Back and Forward and old links', async () => {
-  const page = pages.admin
-  const operations = sidebar(page, 'Operations')
-  const monitoringLink = operations.getByRole('link', { name: /^Monitoring/ })
-  const pagingLink = operations.getByRole('link', { name: /^Paging/ })
-  await page.goto('/')
-  await pagingLink.click()
-  await expect(page.getByRole('tab', { name: 'Pages', selected: true })).toBeVisible()
-  // Sidebar Monitoring from Pages: the Monitors tab, and only Monitoring highlighted.
-  await monitoringLink.click()
-  await expect(page).toHaveURL(/\/monitoring$/)
-  await expect(page.getByRole('tab', { name: 'Monitors', selected: true })).toBeVisible()
-  await expect(monitoringLink).toHaveAttribute('aria-current', 'page')
-  await expect(pagingLink).not.toHaveAttribute('aria-current', 'page')
-  // A tab updates the URL (replacing it), and the sidebar follows.
-  await page.getByRole('tab', { name: 'Pages' }).click()
-  await expect(page).toHaveURL(/\/monitoring\?tab=pages$/)
-  await expect(pagingLink).toHaveAttribute('aria-current', 'page')
-  await page.getByRole('tab', { name: 'Alert channels' }).click()
-  await expect(page).toHaveURL(/\/monitoring\?tab=channels$/)
-  await expect(monitoringLink).toHaveAttribute('aria-current', 'page')
-  // Back goes to the page before (the Pages tab, from the sidebar's Paging), not through the tabs; Forward returns.
-  await page.goBack()
-  await expect(page).toHaveURL(/\/monitoring\?tab=pages$/)
-  await expect(page.getByRole('tab', { name: 'Pages', selected: true })).toBeVisible()
-  await expect(pagingLink).toHaveAttribute('aria-current', 'page')
-  await page.goForward()
-  await expect(page).toHaveURL(/\/monitoring\?tab=channels$/)
-  await expect(page.getByRole('tab', { name: 'Alert channels', selected: true })).toBeVisible()
-  // An unknown tab is Monitors; the admin-only tab isn't for members.
-  await page.goto('/monitoring?tab=nonsense')
-  await expect(page.getByRole('tab', { name: 'Monitors', selected: true })).toBeVisible()
-  await pages.member.goto('/monitoring?tab=paging')
-  await expect(pages.member.getByRole('tab', { name: 'Monitors', selected: true })).toBeVisible()
-  // Links already sent in messages: one page's timeline.
-  const created = await contexts.admin.request.post('/api/pages', {
-    data: { subjectType: 'ticket', subjectId: ticketId, severity: 'urgent', reason: 'e2e' },
-    headers: origin,
-  })
-  expect(created.ok(), `create page: ${created.status()} ${await created.text()}`).toBe(true)
-  const pageId = ((await created.json()) as { id: string }).id
-  await page.goto(`/monitoring?tab=pages&page=${pageId}`)
-  await expect(page.getByRole('dialog', { name: 'Page timeline' })).toBeVisible()
-  // The timeline is a modal: close it to look at the page behind.
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('tab', { name: 'Pages', selected: true })).toBeVisible()
-  await expect(pagingLink).toHaveAttribute('aria-current', 'page')
-  // The badge says what it counts.
-  await expect(pagingLink.getByLabel(/unacknowledged page/)).toBeVisible()
-})
-
 test('journey: the palette finds settings by name, old name and provider (today: nothing)', async () => {
   const page = pages.admin
   await page.goto('/')
   const cases: [string, string, RegExp][] = [
-    ['alert channels', 'Alert channels', /\/monitoring\?tab=channels/],
+    ['alert channels', 'Alert channels', /\/settings\/alert-channels/],
     ['reminders', 'Due-date reminders', /\/settings\/reminders/],
-    ['slack', 'Alert channels', /\/monitoring\?tab=channels/],
+    ['slack', 'Alert channels', /\/settings\/alert-channels/],
     ['members', 'People', /\/users/],
     ['conversations', 'Chats', /\/conversations/],
     ['telegram', 'Personal paging', /\/account#paging/],

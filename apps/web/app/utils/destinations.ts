@@ -91,7 +91,7 @@ export function placesFor(a: DestinationAccess): Destination[] {
       id: 'paging',
       label: 'Paging',
       icon: 'i-lucide-siren',
-      to: '/monitoring?tab=pages',
+      to: '/paging',
       aliases: 'pages incidents on-call alerts acknowledge',
     },
     {
@@ -130,65 +130,240 @@ export function placesFor(a: DestinationAccess): Destination[] {
   ]
 }
 
-/** Settings sections (admins), and the team's read-only alert channels. */
-export function settingsFor(a: DestinationAccess): Destination[] {
-  if (!a.internal) return []
-  const channels: Destination = {
-    id: 'alert-channels',
-    label: 'Alert channels',
-    icon: 'i-lucide-bell-ring',
-    to: '/monitoring?tab=channels',
-    suffix: 'Monitoring',
-    aliases: 'slack telegram discord teams mattermost ntfy whatsapp sms email apprise webhook alerts notify',
-  }
-  if (!a.admin) return [channels]
-  const s = (id: string, label: string, icon: string, aliases?: string, to = `/settings/${id}`): Destination => ({
-    id: `settings-${id}`,
+/** The groups of Settings, in their order (design/ux/decisions.md, decision 4). */
+export const SETTINGS_GROUPS = [
+  'Plan & usage',
+  'Workspace',
+  'People & access',
+  'Security',
+  'Support',
+  'Projects',
+  'Monitoring & paging',
+  'Integrations',
+  'Data',
+] as const
+export type SettingsGroup = (typeof SETTINGS_GROUPS)[number]
+
+/** A Settings section: its place in the menu and on the overview, and how the palette finds it. */
+export interface SettingsSection extends Destination {
+  /** The id the overview's status uses, without the `settings-` prefix. */
+  key: string
+  group: SettingsGroup
+  /** What it's for, on the overview when its status says nothing. */
+  description: string
+}
+
+/**
+ * Every Settings section (admins), in menu order. The menu (pages/settings.vue), the overview (pages/settings/index.vue)
+ * and the command palette all come from here, so they can't disagree. People is listed under People & access but is
+ * its own page.
+ */
+export function settingsSections(a: DestinationAccess): SettingsSection[] {
+  if (!a.admin) return []
+  const s = (
+    key: string,
+    group: SettingsGroup,
+    label: string,
+    icon: string,
+    description: string,
+    aliases: string,
+    to = `/settings/${key}`,
+  ): SettingsSection => ({
+    id: `settings-${key}`,
+    key,
+    group,
     label,
     icon,
     to,
     suffix: 'Settings',
+    description,
     aliases,
   })
   return [
-    ...(a.managed ? [s('plan', 'Plan', 'i-lucide-gauge', 'billing usage seats limits subscription')] : []),
-    s('branding', 'Branding', 'i-lucide-palette', 'logo colour color accent name'),
-    s('email', 'Email', 'i-lucide-mail', 'smtp mail sender outgoing'),
-    s('push', 'Push notifications', 'i-lucide-smartphone', 'fcm apns unifiedpush relay phone apps'),
+    ...(a.managed
+      ? [
+          s(
+            'plan',
+            'Plan & usage',
+            'Plan',
+            'i-lucide-gauge',
+            'Your plan and how much of each limit is used',
+            'billing usage seats limits subscription',
+          ),
+        ]
+      : []),
+    s(
+      'branding',
+      'Workspace',
+      'Branding',
+      'i-lucide-palette',
+      'Name, logo and accent colour',
+      'logo colour color accent name',
+    ),
+    s(
+      'email',
+      'Workspace',
+      'Email',
+      'i-lucide-mail',
+      'Outgoing email for invitations, password resets and notifications',
+      'smtp mail sender outgoing',
+    ),
+    s(
+      'push',
+      'Workspace',
+      'Push notifications',
+      'i-lucide-smartphone',
+      'Pushes to the desktop and mobile apps',
+      'fcm apns unifiedpush relay phone apps',
+    ),
     {
-      id: 'settings-sign-up',
-      label: 'Who can sign up',
-      icon: 'i-lucide-door-open',
-      to: '/users',
-      suffix: 'People',
-      aliases: 'registration signup invitation only',
+      ...s(
+        'people',
+        'People & access',
+        'People',
+        'i-lucide-users',
+        'Everyone with an account, their roles and invitations',
+        'members users team invite roles',
+        '/users',
+      ),
+      suffix: 'People & access',
     },
-    s('sign-in', 'Sign-in', 'i-lucide-key-round', 'sso oidc single sign-on password two-factor 2fa passkeys'),
-    s('bot-protection', 'Bot protection', 'i-lucide-shield-check', 'captcha turnstile recaptcha spam'),
-    s('audit-log', 'Audit log', 'i-lucide-scroll-text', 'history activity who changed'),
-    s('ai', 'AI', 'i-lucide-sparkles', 'openai anthropic llm triage summaries writing'),
-    s('automations', 'Automations', 'i-lucide-workflow', 'rules workflows triggers'),
-    s('reminders', 'Due-date reminders', 'i-lucide-alarm-clock', 'reminders due dates daily'),
-    channels,
-    {
-      id: 'settings-paging',
-      label: 'Paging settings',
-      icon: 'i-lucide-settings-2',
-      to: '/monitoring?tab=paging',
-      suffix: 'Monitoring',
-      aliases: 'escalation heartbeat on-call limits reminders',
-    },
-    s('apps', 'Apps', 'i-lucide-blocks', 'extensions bots agents'),
+    s(
+      'sign-up',
+      'People & access',
+      'Who can sign up',
+      'i-lucide-door-open',
+      'Invitation only, or anyone, as which role',
+      'registration signup invitation only',
+    ),
+    s(
+      'sign-in',
+      'People & access',
+      'Sign-in',
+      'i-lucide-key-round',
+      'Passwords, single sign-on and two-factor sign-in',
+      'sso oidc single sign-on password two-factor 2fa passkeys',
+    ),
+    s(
+      'bot-protection',
+      'Security',
+      'Bot protection',
+      'i-lucide-shield-check',
+      'A check on sign-up and visitors’ tickets and chats',
+      'captcha turnstile recaptcha spam',
+    ),
+    s(
+      'audit-log',
+      'Security',
+      'Audit log',
+      'i-lucide-scroll-text',
+      'Who changed settings, people and apps, and every sign-in',
+      'history activity who changed',
+    ),
+    s(
+      'ai',
+      'Support',
+      'AI',
+      'i-lucide-sparkles',
+      'Triage, summaries and writing help',
+      'openai anthropic llm triage summaries writing',
+    ),
+    s(
+      'automations',
+      'Support',
+      'Automations',
+      'i-lucide-workflow',
+      'Act on new tickets, comments and tasks by themselves',
+      'rules workflows triggers',
+    ),
+    s(
+      'reminders',
+      'Projects',
+      'Due-date reminders',
+      'i-lucide-alarm-clock',
+      'A daily reminder about tasks that are due',
+      'reminders due dates daily',
+    ),
+    s(
+      'alert-channels',
+      'Monitoring & paging',
+      'Alert channels',
+      'i-lucide-bell-ring',
+      'Where monitor alerts and urgent-ticket pages go',
+      'slack telegram discord teams mattermost ntfy whatsapp sms email apprise webhook alerts notify',
+    ),
+    s(
+      'paging',
+      'Monitoring & paging',
+      'Paging settings',
+      'i-lucide-settings-2',
+      'Limits, heartbeat, reminders and escalation',
+      'escalation heartbeat on-call limits reminders',
+    ),
+    s(
+      'apps',
+      'Integrations',
+      'Apps',
+      'i-lucide-blocks',
+      'Software that works in Tenzi with its own account',
+      'extensions bots agents',
+    ),
     s(
       'integrations',
+      'Integrations',
       'Launch links',
       'i-lucide-plug',
+      'Sign in from another app: let other products send their users here',
       'integrations sign in from another app login links signed links prefill sso',
     ),
-    s('webhooks', 'Webhooks', 'i-lucide-webhook', 'n8n zapier events'),
-    s('api', 'API access', 'i-lucide-braces', 'api tokens mcp keys'),
-    s('github', 'GitHub', 'i-lucide-github', 'issues sync repositories'),
-    s('export', 'Export data', 'i-lucide-archive', 'backup download zip'),
+    s(
+      'webhooks',
+      'Integrations',
+      'Webhooks',
+      'i-lucide-webhook',
+      'Send events to n8n, Zapier or your own code',
+      'n8n zapier events',
+    ),
+    s(
+      'api',
+      'Integrations',
+      'API access',
+      'i-lucide-braces',
+      'Access tokens for scripts and other tools',
+      'api tokens mcp keys',
+    ),
+    s(
+      'github',
+      'Integrations',
+      'GitHub',
+      'i-lucide-github',
+      'Sync project tasks with GitHub issues',
+      'issues sync repositories',
+    ),
+    s(
+      'export',
+      'Data',
+      'Export data',
+      'i-lucide-archive',
+      'Download everything in the workspace as a ZIP file',
+      'backup download zip',
+    ),
+  ]
+}
+
+/** What the palette lists of Settings: every section for admins; for the rest of the team, where alerts go. */
+export function settingsFor(a: DestinationAccess): Destination[] {
+  if (!a.internal) return []
+  if (a.admin) return settingsSections(a).filter((x) => x.key !== 'people')
+  return [
+    {
+      id: 'alert-channels',
+      label: 'Alert channels',
+      icon: 'i-lucide-bell-ring',
+      to: '/paging#channels',
+      suffix: 'Paging',
+      aliases: 'slack telegram discord teams mattermost ntfy whatsapp sms email apprise webhook alerts notify',
+    },
   ]
 }
 

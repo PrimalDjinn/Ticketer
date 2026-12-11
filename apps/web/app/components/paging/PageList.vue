@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Monitoring > Pages (the team): open and recent pages, with their timelines. `?page=<id>` opens one. */
+/** Paging (the team, pages/paging.vue): open and recent pages, with their timelines. `?page=<id>` opens one. */
 const route = useRoute()
 const { staff } = useAccess()
 const toast = useToast()
@@ -79,12 +79,15 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
           <template v-if="p.source === 'manual' && p.openedBy"> · paged by {{ p.openedBy.name }}</template>
         </p>
       </div>
+      <!-- Phones: the actions get their own row, so the page's description keeps its width. -->
+      <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
       <UButton
         v-if="staff && p.state === 'open'"
         size="sm"
         color="error"
         variant="soft"
         label="Acknowledge"
+        class="max-sm:min-h-11"
         :loading="acting === `${p.id}:ack`"
         @click="act(p, 'ack')"
       />
@@ -94,10 +97,12 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
         color="neutral"
         variant="outline"
         label="Resolve"
+        class="max-sm:min-h-11"
         :loading="acting === `${p.id}:resolve`"
         @click="act(p, 'resolve')"
       />
-      <UButton size="sm" color="neutral" variant="ghost" label="Timeline" @click="show(p)" />
+      <UButton size="sm" color="neutral" variant="ghost" label="Timeline" class="max-sm:min-h-11" @click="show(p)" />
+      </div>
     </div>
     <PagingTimeline v-model:open="timelineOpen" :page-id="timelineId" />
   </div>

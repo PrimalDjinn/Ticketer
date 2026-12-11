@@ -91,7 +91,7 @@ function personalRulesOf(s: StoredPaging) {
   }
 }
 
-/** For Monitoring > Paging: never the heartbeat address itself, only its host. */
+/** For Settings > Paging settings: never the heartbeat address itself, only its host. */
 export async function pagingSettingsDTO() {
   const { caps, heartbeat, timing, personal } = await readPagingSettings()
   const url = heartbeat ? await decryptSecret(heartbeat.url) : null

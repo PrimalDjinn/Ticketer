@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-/** Admin settings: shared panel and tab bar; each tab is a child page under pages/settings/. */
+/** Admin settings: the shared panel and menu; each section is a child page under pages/settings/. */
 definePageMeta({ middleware: ['auth', 'admin'] })
 useSeoMeta({ title: 'Settings' })
 
@@ -9,56 +9,33 @@ useSeoMeta({ title: 'Settings' })
 const { data: plan } = await useFetch<PlanView>('/api/settings/plan', { key: 'settings-plan' })
 const planNotice = computed(() => planBanner(plan.value))
 
-/** Grouped: a side menu on wide screens, a dropdown on phones and tablets. */
+/**
+ * Grouped as the shared catalog says (app/utils/destinations.ts): a side menu on wide screens, a dropdown on phones and
+ * tablets. Plan & usage comes first on a hosted service.
+ */
+const route = useRoute()
+const sections = computed(() =>
+  settingsSections({ internal: true, staff: true, admin: true, managed: !!plan.value?.managed }),
+)
 const groups = computed<{ label: string; items: NavigationMenuItem[] }[]>(() => [
-  {
-    label: '',
-    items: [
-      { label: 'Overview', icon: 'i-lucide-settings', to: '/settings', exact: true },
-      ...(plan.value?.managed ? [{ label: 'Plan', icon: 'i-lucide-gauge', to: '/settings/plan' }] : []),
-    ],
-  },
-  {
-    label: 'Workspace',
-    items: [
-      { label: 'Branding', icon: 'i-lucide-palette', to: '/settings/branding' },
-      { label: 'Email', icon: 'i-lucide-mail', to: '/settings/email' },
-      { label: 'Sign-in', icon: 'i-lucide-key-round', to: '/settings/sign-in' },
-      { label: 'Bot protection', icon: 'i-lucide-shield-check', to: '/settings/bot-protection' },
-      { label: 'Reminders', icon: 'i-lucide-alarm-clock', to: '/settings/reminders' },
-      { label: 'Push notifications', icon: 'i-lucide-smartphone', to: '/settings/push' },
-    ],
-  },
-  {
-    label: 'Automation',
-    items: [
-      { label: 'AI', icon: 'i-lucide-sparkles', to: '/settings/ai' },
-      { label: 'Automations', icon: 'i-lucide-workflow', to: '/settings/automations' },
-    ],
-  },
-  {
-    label: 'Connections',
-    items: [
-      { label: 'GitHub', icon: 'i-lucide-github', to: '/settings/github' },
-      { label: 'Launch links', icon: 'i-lucide-plug', to: '/settings/integrations' },
-      { label: 'Apps', icon: 'i-lucide-blocks', to: '/settings/apps' },
-      { label: 'Webhooks', icon: 'i-lucide-webhook', to: '/settings/webhooks' },
-      { label: 'API access', icon: 'i-lucide-braces', to: '/settings/api' },
-    ],
-  },
-  {
-    label: 'Activity',
-    items: [
-      { label: 'Audit log', icon: 'i-lucide-scroll-text', to: '/settings/audit-log' },
-      { label: 'Export data', icon: 'i-lucide-archive', to: '/settings/export' },
-    ],
-  },
+  { label: '', items: [{ label: 'Overview', icon: 'i-lucide-layout-grid', to: '/settings', exact: true }] },
+  ...SETTINGS_GROUPS.map((group) => ({
+    label: group,
+    items: sections.value
+      .filter((x) => x.group === group)
+      .map((x) => ({ label: x.label, icon: x.icon, to: x.to, active: route.path === x.to })),
+  })).filter((g) => g.items.length),
 ])
 const flat = computed(() => groups.value.flatMap((g) => g.items))
 
 // Phones and tablets: pick the section from a dropdown, grouped like the side menu.
-const route = useRoute()
-const current = computed(() => [...flat.value].reverse().find((i) => i.to === '/settings' ? route.path === '/settings' : route.path.startsWith(String(i.to))) ?? flat.value[0]!)
+const current = computed(
+  () =>
+    [...flat.value]
+      .reverse()
+      .find((i) => (i.to === '/settings' ? route.path === '/settings' : route.path.startsWith(String(i.to)))) ??
+    flat.value[0]!,
+)
 const pickerItems = computed(() =>
   groups.value.flatMap((g, gi) => [
     ...(g.label ? [{ type: 'label' as const, label: g.label }] : []),

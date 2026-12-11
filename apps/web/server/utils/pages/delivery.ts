@@ -336,7 +336,7 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
   const view = await viewFor(event, ctx, page, d.userId)
   if (!view) throw new GoneError('What the page is about was deleted')
   const m = d.kind === 'summary' ? pageMessage(view, 'summary') : await messageFor(page, view, d.kind)
-  const link = d.kind === 'summary' ? publicUrl(event, '/monitoring?tab=pages') : view.link
+  const link = d.kind === 'summary' ? publicUrl(event, '/paging') : view.link
   const text = pageMessageText(m, link)
   // Buttons only while there's something to do, and for people who may do it.
   const actions = m.actionable && person.canAct && (page.state === 'open' || page.state === 'acknowledged')
@@ -578,7 +578,7 @@ async function noticeGivenUp(event: H3Event, results: PageDeliveryResult[]) {
         {
           type: 'paging',
           message: `A page couldn’t reach ${person.name} on ${channel}: ${r.error}`,
-          link: `/monitoring?tab=pages&page=${r.delivery.pageId}`,
+          link: `/paging?page=${r.delivery.pageId}`,
         },
         { push: false },
       )

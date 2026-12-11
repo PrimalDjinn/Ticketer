@@ -31,11 +31,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  // The support journey creates the first admin on the fresh database; the role journeys (journeys-*.spec.ts) sign in
-  // as that admin and add the other roles, so they run after it.
+  // `setup` creates the accounts (e2e/auth.setup.ts); every spec runs after it. Any `*.spec.ts` in e2e/ is picked up:
+  // a new spec can't be left out by a narrower pattern.
   projects: [
-    { name: 'support', testMatch: /support-journey\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
-    { name: 'journeys', testMatch: /journeys-.*\.spec\.ts/, dependencies: ['support'], use: { ...devices['Desktop Chrome'] } },
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
+    { name: 'chromium', testMatch: /.*\.spec\.ts/, dependencies: ['setup'], use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: external
     ? undefined

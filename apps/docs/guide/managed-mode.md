@@ -24,7 +24,7 @@ every feature is on, and every setting is yours to change.
 | Area                       | Self-hosted        | Managed                                                                                          |
 | -------------------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
 | Limits                     | None               | From the signed plan: seats, viewers, monitors, AI credits, storage, alert channels, automations |
-| **Settings** > **Plan**    | Not shown          | Plan name, usage against each limit, and **Manage plan** (opens your console)                    |
+| **Settings** > **Plan**    | Not shown          | First in **Settings**, under **Plan & usage**: plan name, usage against each limit, and **Manage plan** (opens your console) |
 | First account              | Becomes the admin  | Gets no special role; the control plane creates the owner                                        |
 | **Settings** > **Email**   | Editable           | Read-only: mail goes through `NUXT_MAIL_*` or the `EMAIL` binding you provide                    |
 | **Settings** > **AI**      | Editable           | The provider and keys are yours (read-only) unless the plan has the `byoAiKey` feature           |

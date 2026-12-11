@@ -73,6 +73,7 @@ isn't made an admin. See [Run Tenzi as a hosted service](/guide/managed-mode).
 
 ## What's next
 
+- [Find your way around Settings](/admin/settings)
 - [Invite people and manage roles](/admin/invite-people)
 - [Set up email](/admin/email)
 - [Command-line tool](/reference/cli)

@@ -35,7 +35,7 @@ ticket, or one past the limits, isn't paged: its ticket shows **Not paged** with
 
 ## Connect Telegram
 
-1. Open the user menu, select **Account**, and go to **Paging**.
+1. Open the user menu and select **Personal paging** (it opens **Account** > **Paging**).
 2. Select **Connect Telegram**, then **Open @…** (the bot's name).
 3. In Telegram, select **Start**. The bot answers "Connected to Tenzi as …", and **Account** > **Paging** shows
    the chat as **Connected**.
@@ -179,8 +179,11 @@ someone acknowledged it. Select **Timeline** to see:
 - reminders, the escalation, the acknowledgement and how it resolved.
 
 **Paging**, under **Operations** in the sidebar, lists pages that aren't resolved yet, or all of them. Its badge counts
-open pages nobody has acknowledged. (It opens **Monitoring** > **Pages**.) Pages and their timelines are kept 90
-days after they resolve.
+open pages nobody has acknowledged; held and acknowledged pages don't count. Links in Telegram, ntfy, push and email
+messages open the page's timeline there. Pages and their timelines are kept 90 days after they resolve.
+
+At the bottom of **Paging**, **Where alerts go** lists the alert channels, read-only. Admins change them under
+**Settings** > **Alert channels**.
 
 If a page can't reach you on a channel after every retry (1, 2, 5, 10 and 20 minutes later), you and the admins get a
 notification in the app.

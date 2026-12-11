@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NavigationMenuItem, DropdownMenuItem } from '@nuxt/ui'
-import { useEventListener } from '@vueuse/core'
+import { useDebounceFn, useEventListener } from '@vueuse/core'
 
 /**
  * The signed-in shell (design/ux/decisions.md, package 1):
@@ -40,7 +40,9 @@ async function refreshOps() {
   }
   ops.value = await $fetch<{ down: number; pages: number }>('/api/me/operations').catch(() => ops.value)
 }
-onRealtime('page.updated', refreshOps)
+// A burst of page updates (escalations, deliveries) is one refresh.
+const refreshOpsSoon = useDebounceFn(refreshOps, 500)
+onRealtime('page.updated', refreshOpsSoon)
 onRealtimeResync(refreshOps)
 useEventListener(import.meta.client ? document : undefined, 'visibilitychange', () => document.visibilityState === 'visible' && refreshOps())
 onMounted(() => {
@@ -49,10 +51,11 @@ onMounted(() => {
   onBeforeUnmount(() => clearInterval(timer))
 })
 
-// Hosted service only: Settings > Plan exists. Asked once per admin, when the shell mounts.
+// Hosted service only: Settings > Plan exists. A cheap flag from the workspace settings (not the plan's usage summary),
+// asked once per admin when the shell mounts.
 const managed = useState<boolean>('shell-plan-managed', () => false)
 async function refreshPlan() {
-  managed.value = admin.value ? !!(await $fetch<PlanView>('/api/settings/plan').catch(() => null))?.managed : false
+  managed.value = admin.value ? !!(await $fetch<{ managed: boolean }>('/api/settings').catch(() => null))?.managed : false
 }
 onMounted(refreshPlan)
 
@@ -100,21 +103,19 @@ const mainLinks = computed<NavigationMenuItem[]>(() =>
       ],
 )
 
-const pagingTab = computed(() => path.value === '/monitoring' && route.query.tab === 'pages')
 const opsLinks = computed<NavigationMenuItem[]>(() => [
   {
     label: 'Monitoring',
     icon: 'i-lucide-activity',
     to: '/monitoring',
-    active: path.value === '/monitoring' && !pagingTab.value,
+    active: under('/monitoring'),
     badge: ops.value.down ? { label: `${ops.value.down} down`, color: 'error' as const, variant: 'subtle' as const } : undefined,
   },
   {
-    // Its own page arrives in package 2; until then, the Pages tab of Monitoring.
     label: 'Paging',
     icon: 'i-lucide-siren',
-    to: '/monitoring?tab=pages',
-    active: pagingTab.value,
+    to: '/paging',
+    active: under('/paging'),
     // Open pages nobody has acknowledged; no badge at zero.
     badge: ops.value.pages
       ? { label: String(ops.value.pages), 'aria-label': `${ops.value.pages} unacknowledged page${ops.value.pages === 1 ? '' : 's'}`, color: 'error' as const, variant: 'solid' as const }
@@ -261,7 +262,11 @@ defineShortcuts({
 const accountItems = computed<DropdownMenuItem[][]>(() => [
   [{ type: 'label', label: user.value?.email ?? '' }, { type: 'label', label: user.value ? roleMeta[user.value.role].label : '', icon: user.value ? roleMeta[user.value.role].icon : undefined }],
   [
-    { label: 'Account', icon: 'i-lucide-user-cog', to: '/account' },
+    // Account, and straight to its most used parts (anchors on the Account page).
+    { label: 'Account', icon: 'i-lucide-user-cog', to: '/account#profile' },
+    { label: 'Notification preferences', icon: 'i-lucide-bell', to: '/account#notifications' },
+    ...(internal.value ? [{ label: 'Personal paging', icon: 'i-lucide-siren', to: '/account#paging' }] : []),
+    { label: 'Two-factor sign-in', icon: 'i-lucide-shield', to: '/account#security' },
     // The desktop and mobile apps: other servers, and app updates.
     ...(__NATIVE__ ? [{ label: 'Switch server', icon: 'i-lucide-server', to: '/native/connect' }] : []),
     {

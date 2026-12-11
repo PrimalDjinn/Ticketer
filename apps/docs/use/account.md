@@ -7,8 +7,13 @@ where you're signed in and sign other devices out.
 ## Before you begin
 
 - You have a registered account. Guests have no **Account** page.
-- To open it, open the user menu at the bottom of the sidebar and select **Account**. To go straight to a part of it,
-  press `Ctrl+K` and type its name, such as `two-factor` or `devices`.
+- To open it, open the user menu at the bottom of the sidebar and select **Account**. The same menu goes straight to
+  **Notification preferences**, **Personal paging** (the team) and **Two-factor sign-in**. You can also press
+  `Ctrl+K` and type a section's name, such as `two-factor` or `devices`.
+
+The page lists its sections on the side (at the top, as a menu, on a phone): **Profile**, **Notifications**,
+**Paging** (the team), **Two-factor sign-in**, **Signed-in devices**, **Access tokens** (the team), **Password** and
+**Delete account**. Select one to go to it. Links to a section, such as `/account#paging`, open it the same way.
 
 ## Change your profile picture
 

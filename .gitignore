@@ -42,3 +42,4 @@ apps/native/src-tauri/plugins/*/android/.tauri
 apps/native/src-tauri/plugins/*/android/build
 apps/native/src-tauri/plugins/*/ios/.tauri
 apps/native/src-tauri/plugins/*/ios/.build
+apps/web/e2e/.auth

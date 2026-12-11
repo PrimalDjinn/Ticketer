@@ -246,7 +246,7 @@ const STATE = {
         </div>
       </div>
       <p v-if="!data.telegram.available" class="px-4 py-2 text-xs text-muted">
-        Telegram isn’t available: an admin sets up the bot under Monitoring > Paging.
+        Telegram isn’t available: an admin sets up the bot under Settings > Paging settings.
       </p>
 
       <div v-for="c in data.channels" :key="c.id" class="space-y-2 px-4 py-3">

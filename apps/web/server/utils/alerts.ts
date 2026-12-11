@@ -278,7 +278,7 @@ export async function noticeChannelFailures(event: H3Event, results: AlertResult
     await notify(event, await adminIds(), {
       type: 'monitor',
       message: gaveUp ? `Alert channel “${r.name}” couldn’t send ${what} after ${ALERT_ATTEMPTS} tries: ${r.error}` : `Alert channel “${r.name}” couldn’t send ${what}; Tenzi will retry. ${r.error}`,
-      link: '/monitoring?tab=channels',
+      link: '/settings/alert-channels',
     })
   }
 }
