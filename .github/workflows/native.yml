@@ -304,23 +304,19 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Pages (client-only build)
-        run: pnpm native:frontend
-      - name: Xcode project
-        working-directory: apps/native
-        run: pnpm exec tauri ios init --ci
       # Device builds and TestFlight need an Apple Developer account (signing); the simulator build proves the app builds,
-      # including the push plugin's Swift (plugins/push/ios). APNs itself needs a signed device build.
+      # including the push plugin's Swift (plugins/push/ios). APNs itself needs a signed device build. The build goes
+      # through the Tauri CLI: Xcode's "Build Rust Code" phase reads the options the running `tauri ios build` writes.
+      # It makes the Xcode project and the pages itself.
       - name: Build for the simulator
-        working-directory: apps/native/src-tauri/gen/apple
+        working-directory: apps/native
         env:
           TENZI_VERSION: ${{ needs.draft.outputs.version }}
+          CI: 'true'
         run: |
-          project=$(ls -d *.xcodeproj | head -1)
-          scheme="$(basename "$project" .xcodeproj)_iOS"
-          xcodebuild -project "$project" -scheme "$scheme" -configuration Debug -sdk iphonesimulator -arch arm64 \
-            -derivedDataPath "$RUNNER_TEMP/ios" CODE_SIGNING_ALLOWED=NO build
-          app=$(find "$RUNNER_TEMP/ios/Build/Products" -name '*.app' -maxdepth 2 | head -1)
+          node scripts/tauri.mjs ios build --target aarch64-sim --debug --no-sign
+          app=$(find src-tauri/gen/apple/build -maxdepth 2 -name '*.app' -type d | head -1)
+          if [ -z "$app" ]; then echo "::error title=iOS::No .app under src-tauri/gen/apple/build" >&2; exit 1; fi
           version="${TENZI_VERSION:-dev}"
           (cd "$(dirname "$app")" && zip -qry "$GITHUB_WORKSPACE/Tenzi_${version}_ios-simulator.zip" "$(basename "$app")")
           echo "::notice title=iOS::Built for the simulator only. Device and TestFlight builds start once the Apple Developer account exists."
