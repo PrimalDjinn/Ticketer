@@ -12,3 +12,11 @@ allowBuilds:
   simple-git-hooks: false
 minimumReleaseAgeExclude:
   - '@nuxt/ui@4.13.1'
+# Security fixes in dependencies of dependencies that their parents haven't picked up yet (Dependabot can't update
+# them). Remove each line once `pnpm why <name>` shows only patched versions without it.
+overrides:
+  # GHSA: globparts amplification, escape() mismatch, proto key cache weighting. Used by archiver (Nitro builds),
+  # js-beautify/editorconfig (email rendering) and vitepress-plugin-llms.
+  minimatch@<11.0.10: ^11.0.10
+  # GHSA: AbortSignal bypass and absolute `ignore` bypass. Used only by js-beautify's CLI file reading.
+  glob@<14.0.6: ^14.0.6
