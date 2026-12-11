@@ -173,6 +173,11 @@ export interface CommentDTO {
   attachments: AttachmentDTO[]
   /** Mirrored from elsewhere (a GitHub issue comment): `authorName` is the GitHub login. */
   external?: { source: 'github'; url: string | null } | null
+  /**
+   * Posted from the other end of a ticket ↔ task link: on a ticket, the task comment it came from (`ref` "WEB-12");
+   * on a task, the ticket comment (`ref` "#AB12CD34"). The team only: people outside it never receive this.
+   */
+  origin?: { type: 'task' | 'ticket'; ref: string; link: string } | null
 }
 
 export interface TicketDetailDTO extends TicketDTO {

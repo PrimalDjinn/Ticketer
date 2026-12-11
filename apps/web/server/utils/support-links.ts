@@ -6,8 +6,11 @@ import { db, schema } from 'hub:db'
 
 /**
  * The chain from support to engineering: a conversation becomes a ticket, a ticket becomes tasks. These helpers copy
- * history along the chain when one is made, carry later ticket comments to the conversation and tasks, and tell a task
- * where it came from.
+ * history along the chain when one is made, carry later ticket comments to the conversation and tasks (and task
+ * comments to the ticket), and tell a task where it came from.
+ *
+ * A copy records where it came from (`comments.sourceTaskCommentId`, `taskComments.sourceCommentId`), so it is labelled
+ * "from task WEB-12" / "from ticket #REF" for the team, and is never carried back to where it came from.
  *
  * Nothing copied here is pushed to GitHub: copied rows are inserted directly, never through `pushComment`.
  */
@@ -33,7 +36,7 @@ async function copyAttachments(files: AttachmentRow[], folder: string, owner: Ow
   }
 }
 
-async function filesBy(column: 'commentId' | 'conversationMessageId', ids: number[]) {
+async function filesBy(column: 'commentId' | 'taskCommentId' | 'conversationMessageId', ids: number[]) {
   const map = new Map<number, AttachmentRow[]>()
   if (!ids.length) return map
   for (const row of await db.select().from(schema.attachments).where(inList(schema.attachments[column], ids))) {
@@ -86,6 +89,7 @@ export async function copyTicketToTask(ticketId: number, task: { id: number; num
         body: row.body,
         internal: row.internal,
         createdAt: row.createdAt,
+        sourceCommentId: row.id,
       })
       .returning()
     copied.set(row.id, comment!.id)
@@ -157,8 +161,15 @@ export async function mirrorTicketComment(
 
   if (input.toTasks) {
     const ref = shortTicketRef(ticket.reference)
-    for (const task of targets.tasks) {
-      const [row] = await db.insert(schema.taskComments).values({ taskId: task.id, authorId: author.id, body: comment.body, internal: comment.internal }).returning()
+    // A comment posted here from a task is already on that task.
+    const origin = comment.sourceTaskCommentId
+      ? await db.query.taskComments.findFirst({ where: eq(schema.taskComments.id, comment.sourceTaskCommentId), columns: { taskId: true } })
+      : undefined
+    for (const task of tasksToMirror(targets.tasks, origin?.taskId)) {
+      const [row] = await db
+        .insert(schema.taskComments)
+        .values({ taskId: task.id, authorId: author.id, body: comment.body, internal: comment.internal, sourceCommentId: comment.id })
+        .returning()
       await copyAttachments(files, `projects/${task.key}/${task.number}/comments/${row!.id}`, { taskCommentId: row!.id })
       const [dto] = await toTaskCommentDTOs([row!])
       publishTask(event, { type: 'task.comment.created', body: { ...dto!, taskId: task.id } })
@@ -172,4 +183,66 @@ export async function mirrorTicketComment(
       )
     }
   }
+}
+
+/**
+ * Task → ticket: posts a new task comment on the task's ticket as an internal note or a reply, with its files, then
+ * (a reply only) in the support conversation the ticket came from. It is announced like any ticket comment (a reply
+ * moves the status along and reaches the reporter and followers), except to people already told on the task (`notified`).
+ * It is never carried back to the task, nor on to the ticket's other tasks.
+ */
+export async function postTaskCommentToTicket(
+  event: H3Event,
+  input: {
+    ticket: TicketRow
+    taskComment: typeof schema.taskComments.$inferSelect
+    author: TicketViewer & { name: string }
+    internal: boolean
+    toConversation: boolean
+    mentions: string[]
+    notified: string[]
+  },
+) {
+  const { ticket, taskComment, author } = input
+  const [comment] = await db
+    .insert(schema.comments)
+    .values({ ticketId: ticket.id, authorId: author.id, body: taskComment.body, internal: input.internal, sourceTaskCommentId: taskComment.id })
+    .returning()
+  const files = (await filesBy('taskCommentId', [taskComment.id])).get(taskComment.id) ?? []
+  await copyAttachments(files, `tickets/${ticket.reference}/comments/${comment!.id}`, { commentId: comment!.id })
+  await watchTicket(ticket.id, author.id)
+  const { mentioned, audience } = await announceTicketComment(event, { ticket, comment: comment!, author, mentions: input.mentions, skip: input.notified })
+  if (input.toConversation && !comment!.internal) {
+    await mirrorTicketComment(event, { ticket, comment: comment!, author, toConversation: true, toTasks: false, notified: [...input.notified, ...mentioned, ...audience] })
+  }
+  return comment!
+}
+
+/** "From task WEB-12" for ticket comments posted from a task, by task comment ID. */
+export async function taskCommentOrigins(ids: (number | null)[]) {
+  const map = new Map<number, NonNullable<CommentDTO['origin']>>()
+  const wanted = [...new Set(ids.filter((id): id is number => !!id))]
+  if (!wanted.length) return map
+  const rows = await db
+    .select({ id: schema.taskComments.id, number: schema.tasks.number, key: schema.projects.key })
+    .from(schema.taskComments)
+    .innerJoin(schema.tasks, eq(schema.tasks.id, schema.taskComments.taskId))
+    .innerJoin(schema.projects, eq(schema.projects.id, schema.tasks.projectId))
+    .where(inList(schema.taskComments.id, wanted))
+  for (const row of rows) map.set(row.id, { type: 'task', ref: `${row.key}-${row.number}`, link: `/projects/${row.key}/${row.number}#comment-${row.id}` })
+  return map
+}
+
+/** "From ticket #REF" for task comments carried over from a ticket, by ticket comment ID. */
+export async function ticketCommentOrigins(ids: (number | null)[]) {
+  const map = new Map<number, NonNullable<CommentDTO['origin']>>()
+  const wanted = [...new Set(ids.filter((id): id is number => !!id))]
+  if (!wanted.length) return map
+  const rows = await db
+    .select({ id: schema.comments.id, ticketId: schema.tickets.id, reference: schema.tickets.reference })
+    .from(schema.comments)
+    .innerJoin(schema.tickets, eq(schema.tickets.id, schema.comments.ticketId))
+    .where(inList(schema.comments.id, wanted))
+  for (const row of rows) map.set(row.id, { type: 'ticket', ref: `#${shortTicketRef(row.reference)}`, link: ticketLink({ id: row.ticketId }, row.id) })
+  return map
 }

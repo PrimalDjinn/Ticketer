@@ -163,9 +163,10 @@ export async function taskDTO(id: number) {
 }
 
 export async function toTaskCommentDTOs(rows: (typeof schema.taskComments.$inferSelect)[]): Promise<CommentDTO[]> {
-  const [people, files] = await Promise.all([
+  const [people, files, origins] = await Promise.all([
     peopleFor(rows.map((r) => r.authorId)),
     attachmentsFor('taskCommentId', rows.map((r) => r.id)),
+    ticketCommentOrigins(rows.map((r) => r.sourceCommentId)),
   ])
   return rows.map((c) => ({
     id: c.id,
@@ -182,6 +183,7 @@ export async function toTaskCommentDTOs(rows: (typeof schema.taskComments.$infer
     createdAt: c.createdAt,
     editedAt: c.editedAt,
     attachments: files.get(c.id) ?? [],
+    origin: (c.sourceCommentId && origins.get(c.sourceCommentId)) || null,
   }))
 }
 

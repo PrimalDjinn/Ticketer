@@ -33,13 +33,15 @@ A role change applies immediately, without the person signing out.
 | Be assigned | Yes | Yes | No | No | No |
 | Create a task from a ticket | Yes | Yes | No | No | No |
 | Post a ticket comment to its conversation and tasks too | Yes | Yes | No | No | No |
+| Post a task comment to its ticket (and, as a reply, its conversation) | Yes | Yes | No | No | No |
 | Edit own comment | Yes | Yes | No | Own and public | Own |
 | Edit someone else's comment | No | No | No | No | No |
 | Delete own comment | Yes | Yes | Yes | Yes | Yes |
 | Delete any comment | Yes | No | No | No | No |
 | Delete a ticket | Yes | No | No | No | No |
 
-People outside the team never receive internal notes, other people's user IDs, or tasks linked to a ticket.
+People outside the team never receive internal notes, other people's user IDs, or tasks linked to a ticket, including
+which task a reply was posted from.
 
 ## Support chats
 
@@ -148,6 +150,7 @@ copies are on by default for external accounts and off for the team. See [Get no
 | Task assigned | The new assignee |
 | Comment on a task, task moved, completed or reassigned | The task's followers |
 | Ticket comment also posted to a task | The task's followers who weren't already notified about the ticket comment |
+| Task comment also posted to a ticket | The ticket's followers who can read it (the team only for an internal note) and weren't already notified about the task comment |
 | Task due tomorrow or today | The assignee, or the followers when nobody is assigned, unless they turned reminders off |
 | Monitored service goes down or comes back up | Admins and members |
 | An alert channel fails to send a down alert | Admins |

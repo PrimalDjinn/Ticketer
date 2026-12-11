@@ -112,7 +112,7 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `GET` | `/tasks/{id}` | Get a task with its comments, subtasks and activity, and `support`: the ticket it was made from and that ticket's support chat | `tasks:read` |
 | `PATCH` | `/tasks/{id}` | Change a task | `tasks:write` |
 | `DELETE` | `/tasks/{id}` | Delete a task and its subtasks | `tasks:write` |
-| `POST` | `/tasks/{id}/comments` | Comment on a task | `tasks:write` |
+| `POST` | `/tasks/{id}/comments` | Comment on a task. `toTicket: true` also posts it on the task's ticket, as an internal note (`ticketAs: "note"`, the default; needs `notes:write`) or a reply (`ticketAs: "reply"`); `toConversation: true` also posts a reply in the ticket's support chat (needs `conversations:write`). Needs `tickets:write` too. Not for replies inside a thread; an internal comment can only go as a note. | `tasks:write` |
 | `GET` | `/tickets/{id}/links` | Links on a ticket | `tickets:read` |
 | `POST` | `/tickets/{id}/links` | Add a link to a ticket, or update the one with the same URL | `tickets:write` |
 | `GET` | `/tasks/{id}/links` | Links on a task | `tasks:read` |

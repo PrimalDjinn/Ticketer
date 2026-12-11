@@ -151,9 +151,11 @@ export async function ticketDTO(row: TicketRow, viewer?: TicketViewer | null) {
 export async function toCommentDTOs(rows: CommentRow[], viewer?: TicketViewer | null): Promise<CommentDTO[]> {
   const outside = !!viewer && !isInternal(viewer)
   const visible = outside ? visibleComments(rows) : rows
-  const [people, files] = await Promise.all([
+  const [people, files, origins] = await Promise.all([
     peopleFor(visible.map((r) => r.authorId)),
     attachmentsFor('commentId', visible.map((r) => r.id)),
+    // Which task a comment came from is for the team only.
+    outside ? new Map<number, NonNullable<CommentDTO['origin']>>() : taskCommentOrigins(visible.map((r) => r.sourceTaskCommentId)),
   ])
   return visible.map((c) => {
     const author = c.authorId ? people.get(c.authorId) : undefined
@@ -170,6 +172,7 @@ export async function toCommentDTOs(rows: CommentRow[], viewer?: TicketViewer | 
       createdAt: c.createdAt,
       editedAt: c.editedAt,
       attachments: files.get(c.id) ?? [],
+      origin: (c.sourceTaskCommentId && origins.get(c.sourceTaskCommentId)) || null,
     }
   })
 }
@@ -315,10 +318,7 @@ export async function broadcastComment(
 ) {
   const [full] = await toCommentDTOs([comment])
   if (comment.internal) return publish(event, channels.members, { type, body: full! })
-  await publishToTicket(event, ticket, { type, body: full! }, (userId) => ({
-    type,
-    body: { ...full!, authorId: full!.authorId === userId ? userId : null },
-  }))
+  await publishToTicket(event, ticket, { type, body: full! }, (userId) => ({ type, body: commentForOutsider(full!, userId) }))
 }
 
 /** Case-insensitive "contains" match with `%`, `_` and `\` in the search text taken literally. */
