@@ -164,6 +164,21 @@ await check('a reply on the ticket also reaches the chat and the task', async ()
   assert(task.data.comments.some((c) => c.body === `Fixed ${stamp}`), 'the reply did not reach the task')
 })
 
+await check('a task comment reaches the ticket and the chat as a reply, without echoes or task references for the guest', async () => {
+  const body = `Shipped ${stamp}`
+  await admin.call('POST', `/api/tasks/${taskId}/comments`, { body, toTicket: 'true', ticketAs: 'reply', toConversation: 'true' }, { form: true })
+  const ticket = await admin.call('GET', `/api/tickets/${ticketId}`)
+  const posted = ticket.data.comments.filter((c) => c.body === body)
+  assert(posted.length === 1 && !posted[0].internal && posted[0].origin?.type === 'task', 'the task comment did not reach the ticket once, as a reply from the task')
+  assert(ticket.data.comments.filter((c) => c.body === `Fixed ${stamp}`).length === 1, 'the ticket reply came back from the task')
+  const seen = await guest.call('GET', `/api/tickets/${ticketId}`)
+  assert(seen.data.comments.some((c) => c.body === body && !c.origin), 'the guest did not get the reply, or learned which task it came from')
+  const chat = await guest.call('GET', `/api/conversations/${conversationId}`)
+  assert(chat.data.messages.some((m) => m.body === body), 'the reply did not reach the chat')
+  const task = await admin.call('GET', `/api/tasks/${taskId}`)
+  assert(task.data.comments.filter((c) => c.body === body).length === 1, 'the task comment came back to the task')
+})
+
 await check('search, the audit log and the main pages answer', async () => {
   const found = await admin.call('GET', `/api/tickets?q=${encodeURIComponent(stamp)}`)
   assert(JSON.stringify(found.data).includes(String(ticketId)), 'ticket search did not find the new ticket')

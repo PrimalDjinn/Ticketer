@@ -111,6 +111,16 @@ function onPosted(comment: CommentDTO) {
             <UIcon name="i-lucide-lock" class="size-3" />
             Internal
           </span>
+          <!-- Posted from the other end of a ticket ↔ task link; the server only sends this to the team. -->
+          <ULink
+            v-if="comment.origin"
+            :to="comment.origin.link"
+            class="flex items-center gap-1 self-center text-xs text-muted hover:text-highlighted hover:underline"
+            :aria-label="comment.origin.type === 'task' ? `Posted from task ${comment.origin.ref}` : `Posted from ticket ${comment.origin.ref}`"
+          >
+            <UIcon :name="comment.origin.type === 'task' ? 'i-lucide-square-kanban' : 'i-lucide-life-buoy'" class="size-3" />
+            from {{ comment.origin.type }} {{ comment.origin.ref }}
+          </ULink>
           <NuxtTime v-if="comment.createdAt" :datetime="comment.createdAt" relative :title="formatDateTime(comment.createdAt)" class="text-xs text-muted" />
           <UTooltip v-if="comment.editedAt && !removed" :text="`Edited ${formatDateTime(comment.editedAt)}`">
             <span class="text-xs text-dimmed">(edited)</span>

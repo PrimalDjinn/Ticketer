@@ -150,6 +150,11 @@ Both boxes start ticked. Untick one to keep a comment on the ticket only; Tenzi 
 comment. The comment's files go along. Task followers who weren't already notified about the ticket comment are
 notified. Replies to a comment stay on the ticket.
 
+Comments can come the other way too: a comment on a task can be posted to the ticket, as an internal note unless the
+person writing it chooses **as a reply**. Such a comment shows **from task** *WEB-12* next to the author's name,
+linking to the task comment. Only the team sees this label; to the reporter, a reply from a task looks like any other
+team reply. See [Post a task comment to the ticket](/use/projects#post-a-task-comment-to-the-ticket).
+
 ## Follow a ticket
 
 Select **Follow** on the ticket to get notifications about replies and changes; select **Unfollow** to stop. You follow

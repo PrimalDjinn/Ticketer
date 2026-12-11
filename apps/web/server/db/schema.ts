@@ -261,6 +261,8 @@ export const comments = sqliteTable(
     createdAt: createdAt(),
     /** Last time the author changed the text; null when never edited. */
     editedAt: integer('edited_at', { mode: 'timestamp_ms' }),
+    /** Posted from a task comment ("from task WEB-12", shown to the team only); never mirrored back to that task. */
+    sourceTaskCommentId: integer('source_task_comment_id').references((): AnySQLiteColumn => taskComments.id, { onDelete: 'set null' }),
   },
   (t) => [index('comments_ticket_idx').on(t.ticketId)],
 )
@@ -564,6 +566,8 @@ export const taskComments = sqliteTable(
     githubCommentId: integer('github_comment_id'),
     externalAuthor: text('external_author'),
     externalUrl: text('external_url'),
+    /** Carried over from a ticket comment ("from ticket #REF"); never posted back to that ticket. */
+    sourceCommentId: integer('source_comment_id').references((): AnySQLiteColumn => comments.id, { onDelete: 'set null' }),
   },
   (t) => [index('task_comments_task_idx').on(t.taskId), uniqueIndex('task_comments_github_idx').on(t.githubCommentId)],
 )
