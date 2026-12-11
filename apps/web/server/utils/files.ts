@@ -27,14 +27,14 @@ export async function readMultipart(event: H3Event, field = 'files') {
 }
 
 /**
- * Validates the text fields read by `readMultipart`. An invalid value is the caller's mistake, so it answers 400 naming
- * the field (a bare `shape.parse` would throw and answer 500).
+ * Validates the text fields read by `readMultipart`. An invalid value is the caller's mistake, so it answers 400
+ * `Validation Error` listing each problem, like h3's validated readers (a bare `shape.parse` would answer 500).
  */
 export function parseFormFields<T extends z.ZodType>(shape: T, value: unknown): z.output<T> {
   const parsed = shape.safeParse(value)
   if (parsed.success) return parsed.data
-  const issue = parsed.error.issues[0]
-  throw createError({ status: 400, message: `Invalid ${issue?.path.join('.') || 'input'}: ${issue?.message ?? 'check the fields'}` })
+  const problems = parsed.error.issues.map((issue) => `${issue.path.join('.') || 'input'}: ${issue.message}`)
+  throw createError({ status: 400, statusMessage: 'Validation Error', message: `Invalid ${problems.join('; ')}` })
 }
 
 /**
